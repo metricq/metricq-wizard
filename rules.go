@@ -20,6 +20,9 @@ const (
 	ruleActionLiveOnly = "live-only"
 	ruleActionIgnore   = "ignore"
 	ruleActionFields   = "set-fields"
+	// ruleActionIgnoreIssues suppresses health issues of matching metrics or
+	// clients; it makes no Inbox proposal.
+	ruleActionIgnoreIssues = "ignore-issues"
 )
 
 var ruleActions = []selectOption{
@@ -27,6 +30,7 @@ var ruleActions = []selectOption{
 	{ruleActionLiveOnly, "mark live-only"},
 	{ruleActionIgnore, "ignore (no proposal)"},
 	{ruleActionFields, "set metadata fields"},
+	{ruleActionIgnoreIssues, "ignore health issues"},
 }
 
 type rule struct {
@@ -47,6 +51,8 @@ type rule struct {
 	IntervalFactor int64  `json:"interval_factor,omitempty"`
 	// set-fields; values may use {name} captures
 	Fields map[string]string `json:"fields,omitempty"`
+	// ignore-issues: issue types; empty means all
+	Issues []string `json:"issues,omitempty"`
 
 	regex *regexp.Regexp
 }
@@ -111,7 +117,7 @@ func (r *rule) validate() error {
 				return err
 			}
 		}
-	case ruleActionLiveOnly, ruleActionIgnore:
+	case ruleActionLiveOnly, ruleActionIgnore, ruleActionIgnoreIssues:
 	case ruleActionFields:
 		if len(r.Fields) == 0 {
 			return fmt.Errorf("set at least one field")
@@ -201,6 +207,11 @@ func (r *rule) Describe() string {
 			parts = append(parts, k+"="+r.Fields[k])
 		}
 		return "set " + strings.Join(parts, ", ")
+	case ruleActionIgnoreIssues:
+		if len(r.Issues) == 0 {
+			return "ignore all health issues"
+		}
+		return "ignore health issues " + strings.Join(r.Issues, ", ")
 	case ruleActionLiveOnly:
 		return "mark live-only"
 	case ruleActionIgnore:
@@ -220,6 +231,11 @@ func ruleFromDoc(id string, doc map[string]any) rule {
 	r.Pattern, r.Source, r.Unit = str("pattern"), str("source"), str("unit")
 	r.Database, r.IntervalMin, r.IntervalMax = str("database"), str("interval_min"), str("interval_max")
 	r.Order, r.IntervalFactor = int(numberInt64(doc["order"])), numberInt64(doc["interval_factor"])
+	if issues, ok := doc["issues"].([]any); ok {
+		for _, issue := range issues {
+			r.Issues = append(r.Issues, fmt.Sprint(issue))
+		}
+	}
 	if fields, ok := doc["fields"].(map[string]any); ok {
 		r.Fields = map[string]string{}
 		for k, v := range fields {
@@ -245,6 +261,13 @@ func (r rule) doc() map[string]any {
 		if r.IntervalFactor != 0 {
 			doc["interval_factor"] = r.IntervalFactor
 		}
+	}
+	if r.Action == ruleActionIgnoreIssues && len(r.Issues) > 0 {
+		issues := []any{}
+		for _, issue := range r.Issues {
+			issues = append(issues, issue)
+		}
+		doc["issues"] = issues
 	}
 	if r.Action == ruleActionFields {
 		fields := map[string]any{}
@@ -332,3 +355,23 @@ func (s *service) ensureDB(ctx context.Context, db string) error {
 }
 
 func durationText(ns int64) string { return time.Duration(ns).String() }
+
+// ignoresIssue reports whether an ignore-issues rule suppresses an issue
+// type for a metric or client.
+func (r *rule) ignoresIssue(scope string, metadata map[string]any, issueType string) bool {
+	if !r.Enabled || r.Action != ruleActionIgnoreIssues {
+		return false
+	}
+	if _, ok := r.match(scope, metadata); !ok {
+		return false
+	}
+	if len(r.Issues) == 0 {
+		return true
+	}
+	for _, t := range r.Issues {
+		if t == issueType {
+			return true
+		}
+	}
+	return false
+}

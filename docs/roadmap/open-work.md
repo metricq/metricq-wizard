@@ -28,7 +28,7 @@ discovery state ([Metric Library](../usage/metric-library.md),
   users.
 - Facet counts ignore the search text.
 - Issue facets reflect the last health scan, not the current state
-  ([Phase 5](#phase-5-health)).
+  ([Phase 5](#phase-5-health-done)).
 
 ## Phase 3: Metadata curation — done
 
@@ -54,18 +54,19 @@ before every application ([Inbox and rules](../usage/inbox.md)). Left over:
 - Store and live-only rules consider undecided metrics only; moving metrics
   between databases is [Phase 7](#phase-7-lifecycle-operations).
 - The archive proposal depends on the last health scan; continuous checks are
-  [Phase 5](#phase-5-health).
+  [Phase 5](#phase-5-health-done).
 
-## Phase 5: Health
+## Phase 5: Health — done
 
-- Continuous background checks instead of a scan button, with history (first
-  seen, last seen) and ignore rules.
-- Port the missing checks: `timeout`, `errored`, `serious_clock_error`,
-  confirmed `stale`.
-- Client health (discovery, reconfigure failures) and database health (queue
-  backlog from the RabbitMQ API).
-- Filter and group issues by client; remove issues with deleted metadata.
-- Prometheus endpoint for alerting.
+Background scans with history, the missing checks of the legacy wizard, client
+checks (discovery, reconfigure, backlog), ignore rules, issue filters by
+client, and a Prometheus endpoint ([Cluster Health](../usage/cluster-health.md),
+[Monitoring](../operations/monitoring.md)). Left over:
+
+- Scan state lives in memory; with several wizard instances each scans on its
+  own.
+- Database health beyond queue backlogs (e.g. disk, ingest rate) needs metrics
+  the databases export themselves.
 
 ## Phase 6: Derived metrics and links
 

@@ -18,7 +18,8 @@ Set `WIZARD_HTPASSWD` to an htpasswd file or `WIZARD_USERS` to
 htpasswd -B -c metricq-wizard.htpasswd alice
 ```
 
-All pages and API endpoints then require basic auth, except `/api/health`.
+All pages and API endpoints then require basic auth, except `/api/health` and
+`/prometheus`, which expose only status and counts.
 Successful logins are cached for 10 minutes, so bcrypt runs once per user and
 password, not per request. Use TLS (for example in the proxy): basic auth sends
 the password with every request.

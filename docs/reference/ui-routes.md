@@ -1,5 +1,8 @@
 # UI routes
 
+`/prometheus` (metrics for Prometheus, [Monitoring](../operations/monitoring.md))
+and `/api/health` need no authentication; all other routes do.
+
 Page routes return HTML. With `HX-Request: true` they return the fragment
 only; otherwise the fragment is wrapped in the full layout. Write routes take
 form-encoded bodies and do not write: they answer with the
@@ -106,7 +109,7 @@ scan answer with `202 Accepted` and a job placeholder.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/cluster/health` | issues and scan status |
-| POST | `/cluster/health/scan` | start scan job |
+| GET | `/cluster/health?severity=&type=&scope=&owner=` | issues and scan status; `scope` is `metric` or `client`, `owner` a client |
+| POST | `/cluster/health/scan` | start a scan now (job) |
 | DELETE | `/cluster/issues/<id>` | dismiss issue |
 | GET | `/jobs/<id>` | job status fragment |

@@ -12,7 +12,6 @@ import (
 	"math"
 	"net/http"
 	"net/url"
-	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -267,8 +266,13 @@ func structuredConfigMap(name string, items map[string]any) bool {
 }
 
 type issuesPage struct {
-	Issues []map[string]any
-	Scan   healthScanState
+	Issues                       []map[string]any
+	Shown, Total                 int
+	Scan                         healthScanState
+	Severity, Type, Scope, Owner string
+	Types, Severities            []facetValue
+	Owners                       []issueOwner
+	Error                        string
 }
 type workshopPage struct {
 	FromSelection                   bool
@@ -300,6 +304,8 @@ func newUI(service *service, files fs.FS) (*ui, error) {
 		},
 		"stateOptions": func() []selectOption { return stateOptions },
 		"ruleActions":  func() []selectOption { return ruleActions },
+		"join":         strings.Join,
+		"issueDetails": issueDetails,
 		"facetHas": func(values []facetValue, value string) bool {
 			for _, v := range values {
 				if v.Value == value {
@@ -1469,12 +1475,19 @@ func (u *ui) deleteSourceMapItem(w http.ResponseWriter, r *http.Request, token, 
 	u.preview(w, r, sourceReturn(plan, token), err)
 }
 func (u *ui) issues(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	page := issuesPage{Scan: u.service.scanStatus(), Severity: q.Get("severity"), Type: q.Get("type"), Scope: q.Get("scope"), Owner: q.Get("owner")}
 	docs, err := u.service.couch.list(r.Context(), "issues")
 	if err != nil {
-		apiError(w, 502, err)
-		return
+		page.Error = err.Error()
 	}
-	u.render(w, r, "issues", "Cluster Health", issuesPage{docs, u.service.scanStatus()})
+	page.Total = len(docs)
+	page.Issues, page.Types, page.Severities, page.Owners = filterIssues(docs, page.Severity, page.Type, page.Scope, page.Owner)
+	page.Shown = len(page.Issues)
+	if len(page.Issues) > issuesShown {
+		page.Issues = page.Issues[:issuesShown]
+	}
+	u.render(w, r, "issues", "Cluster Health", page)
 }
 func (u *ui) deleteIssue(w http.ResponseWriter, r *http.Request, id string) {
 	doc, err := u.service.couch.get(r.Context(), "issues", id)
@@ -1487,155 +1500,16 @@ func (u *ui) deleteIssue(w http.ResponseWriter, r *http.Request, id string) {
 	}
 }
 
-var validMetricName = regexp.MustCompile(`^([a-zA-Z][a-zA-Z0-9_]*\.)+[a-zA-Z][a-zA-Z0-9_]*$`)
-
-func positiveNumber(value any) bool {
-	switch v := value.(type) {
-	case float64:
-		return v > 0
-	case json.Number:
-		f, e := v.Float64()
-		return e == nil && f > 0
-	case string:
-		f, e := strconv.ParseFloat(v, 64)
-		return e == nil && f > 0
-	}
-	return false
-}
-func (u *ui) setIssue(ctx context.Context, active bool, issueType, severity, metric string, extra map[string]any) error {
-	id := issueType + "-metric-" + metric
-	old, getErr := u.service.couch.get(ctx, "issues", id)
-	if !active {
-		if getErr == nil {
-			return u.service.couch.del(ctx, "issues", id, fmt.Sprint(old["_rev"]))
-		}
-		return nil
-	}
-	doc := map[string]any{"scope_type": "metric", "scope": metric, "type": issueType, "severity": severity}
-	for k, v := range extra {
-		doc[k] = v
-	}
-	if getErr == nil {
-		doc["_rev"] = old["_rev"]
-	}
-	return u.service.couch.put(ctx, "issues", id, doc)
-}
 func (u *ui) healthScan(w http.ResponseWriter, r *http.Request) {
-	job := u.service.startJob("Metadata and history scan", 30*time.Minute, func(ctx context.Context) error {
-		docs, err := u.service.couch.list(ctx, "metadata")
-		if err != nil {
-			return err
-		}
-		for _, m := range docs {
-			name := fmt.Sprint(m["id"])
-			source := m["source"]
-			_, hasHistoric := m["historic"].(bool)
-			_ = u.setIssue(ctx, !hasHistoric, "missing_historic", "warning", name, map[string]any{"source": source})
-			missing := []string{}
-			if !positiveNumber(m["rate"]) {
-				missing = append(missing, "rate")
-			}
-			for _, field := range []string{"description", "unit", "source"} {
-				if value, ok := m[field].(string); !ok || value == "" {
-					missing = append(missing, field)
-				}
-			}
-			severity := "info"
-			for _, field := range missing {
-				if field == "source" {
-					severity = "error"
-				}
-			}
-			_ = u.setIssue(ctx, len(missing) > 0, "missing_metadata", severity, name, map[string]any{"source": source, "missing_metadata": missing})
-			_ = u.setIssue(ctx, !validMetricName.MatchString(name), "invalid_name", "info", name, map[string]any{"source": source})
-			missingFields := []string{}
-			for _, field := range u.service.cfg.RequiredFields {
-				if value, ok := m[field]; !ok || value == nil || value == "" {
-					missingFields = append(missingFields, field)
-				}
-			}
-			_ = u.setIssue(ctx, len(missingFields) > 0, "missing_taxonomy", "info", name, map[string]any{"source": source, "missing_fields": missingFields})
-		}
-		u.startHistoryScan(docs)
-		return nil
+	if u.service.scanStatus().Running {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = w.Write([]byte(`<span class="job running">A health scan is already running.</span>`))
+		return
+	}
+	job := u.service.startJob("Health scan", 2*time.Hour, func(ctx context.Context) error {
+		return u.service.runHealthScan(ctx, "manual")
 	})
 	u.jobAccepted(w, job)
-}
-func (u *ui) startHistoryScan(metadata []map[string]any) {
-	u.service.scanMu.Lock()
-	if u.service.scan.Running {
-		u.service.scanMu.Unlock()
-		return
-	}
-	if u.service.history == nil {
-		u.service.scan = healthScanState{Error: "History service unavailable"}
-		u.service.scanMu.Unlock()
-		return
-	}
-	historic := []map[string]any{}
-	for _, m := range metadata {
-		if value, ok := m["historic"].(bool); ok && value {
-			historic = append(historic, m)
-		}
-	}
-	u.service.scan = healthScanState{Running: true, Total: len(historic), Started: time.Now()}
-	u.service.scanMu.Unlock()
-	go func() {
-		sem := make(chan struct{}, 8)
-		var wg sync.WaitGroup
-		for _, metadata := range historic {
-			m := metadata
-			wg.Add(1)
-			go func() {
-				defer wg.Done()
-				sem <- struct{}{}
-				defer func() { <-sem; u.service.scanMu.Lock(); u.service.scan.Done++; u.service.scanMu.Unlock() }()
-				u.checkHistoricMetric(m)
-			}()
-		}
-		wg.Wait()
-		u.service.scanMu.Lock()
-		u.service.scan.Running = false
-		u.service.scan.Finished = time.Now()
-		u.service.scanMu.Unlock()
-	}()
-}
-func (u *ui) checkHistoricMetric(metadata map[string]any) {
-	name := fmt.Sprint(metadata["id"])
-	source := metadata["source"]
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-	value, timestamp, _, err := u.service.history.RequestLastValue(ctx, name)
-	noValue := err != nil
-	_ = u.setIssue(context.Background(), noValue, "no_value", "warning", name, map[string]any{"source": source, "error": fmt.Sprint(err)})
-	if err == nil {
-		rate := 1.0
-		switch v := metadata["rate"].(type) {
-		case float64:
-			rate = v
-		case string:
-			if parsed, e := strconv.ParseFloat(v, 64); e == nil {
-				rate = parsed
-			}
-		}
-		allowed := time.Minute
-		if rate > 0 {
-			allowed += time.Duration(float64(time.Second) / rate)
-		}
-		stale := time.Since(timestamp) > allowed && metadata["archived"] == nil
-		_ = u.setIssue(context.Background(), stale, "stale", "error", name, map[string]any{"source": source, "last_timestamp": timestamp.Format(time.RFC3339)})
-		undead := false
-		if archived, ok := metadata["archived"].(string); ok {
-			if at, e := time.Parse(time.RFC3339, archived); e == nil {
-				undead = timestamp.After(at)
-			}
-		}
-		_ = u.setIssue(context.Background(), undead, "undead", "warning", name, map[string]any{"source": source, "last_timestamp": timestamp.Format(time.RFC3339), "archived": metadata["archived"]})
-		_ = value
-	}
-	agg, _, aggErr := u.service.history.RequestAggregate(ctx, name, time.Now().Add(-7*24*time.Hour), time.Now())
-	infinite := aggErr == nil && (math.IsInf(agg.GetMinimum(), 0) || math.IsNaN(agg.GetMinimum()) || math.IsInf(agg.GetMaximum(), 0) || math.IsNaN(agg.GetMaximum()))
-	_ = u.setIssue(context.Background(), infinite, "infinite", "info", name, map[string]any{"source": source})
 }
 func configsByPrefix(ctx context.Context, c *couch, prefix string) ([]map[string]any, error) {
 	docs, err := c.list(ctx, "config")

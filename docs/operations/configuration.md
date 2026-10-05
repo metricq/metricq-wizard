@@ -16,6 +16,8 @@ back to the default.
 | `WIZARD_USERS` | empty | `user:bcrypt-hash,…`; enables basic auth, in addition to `WIZARD_HTPASSWD` |
 | `WIZARD_WEBVIEW_URL` | empty | Base URL of MetricQ WebView; enables *Open in WebView* (`<url>#.now-1h*now*<metric>*…`) |
 | `WIZARD_REQUIRED_FIELDS` | empty | Comma-separated taxonomy fields every metric should have, e.g. `site,room`; marked on the [Metadata](../usage/metadata.md) page and reported by the health scan |
+| `WIZARD_HEALTH_INTERVAL` | `15m` | Interval of the background [health scan](../usage/cluster-health.md) (Go duration); `0` disables it |
+| `WIZARD_BACKLOG_THRESHOLD` | `10000` | Ready messages in a client's data queues from which a `backlog` issue is reported |
 | `WIZARD_USER_HEADER` | empty | Request header with the user name set by an authenticating proxy, used when the wizard does not authenticate itself |
 
 Fixed values (not configurable yet): CouchDB and RPC request timeout 20 s, HTTP
@@ -26,7 +28,7 @@ read timeout 15 s, write timeout 60 s, idle timeout 60 s.
 | System | Needs |
 | --- | --- |
 | RabbitMQ (AMQP) | the permissions of a regular MetricQ client: RPCs to `metricq.management`, publish to `metricq.broadcast` and the default exchange, declare its own queues, bind sink queues to `metricq.data` |
-| RabbitMQ management API | read bindings of `metricq.data` in `RABBITMQ_DATA_VHOST` (the `monitoring` tag is sufficient) |
+| RabbitMQ management API | read bindings of `metricq.data` and queues in `RABBITMQ_DATA_VHOST` (the `monitoring` tag is sufficient) |
 | CouchDB | read and write `config`, `clients`, `metadata`, `config_backup`, `issues`, `wizard_changes` and `wizard_rules`; create `wizard_changes`, its design document and `wizard_rules` once |
 
 The databases `config_backup` and `issues` must exist. At startup the wizard

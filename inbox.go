@@ -120,7 +120,7 @@ func (s *service) inbox(ctx context.Context) (*inbox, error) {
 		decided := false
 		for i := range rules {
 			r := &rules[i]
-			if !r.Enabled || r.regex == nil || r.Action == ruleActionFields {
+			if !r.Enabled || r.regex == nil || (r.Action != ruleActionPersist && r.Action != ruleActionLiveOnly && r.Action != ruleActionIgnore) {
 				continue
 			}
 			if _, ok := r.match(m.Name, m.Metadata); !ok {

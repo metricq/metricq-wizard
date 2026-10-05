@@ -41,6 +41,7 @@
     <label>Intervals<select name="intervals" onchange="this.form.dataset.intervals=this.value"><option value="auto" {{if not .Rule.IntervalMin}}selected{{end}}>automatic from the rate</option><option value="fixed" {{if .Rule.IntervalMin}}selected{{end}}>fixed</option></select></label></div>
     <div class="row for-fixed"><label>Interval min<input name="interval_min" value="{{.Rule.IntervalMin}}" placeholder="1s"></label><label>Interval max<input name="interval_max" value="{{.Rule.IntervalMax}}" placeholder="27h46m40s"></label><label>Factor<input name="interval_factor" type="number" value="{{if .Rule.IntervalFactor}}{{.Rule.IntervalFactor}}{{else}}10{{end}}" min="2"></label></div>
   </div>
+  <div class="for-ignore-issues"><label>Issue types <small>comma-separated, e.g. <code>stale, no_value</code>; empty ignores all issues. The pattern is matched against metric names and client tokens.</small><input name="issues" value="{{join .Rule.Issues ", "}}" placeholder="all issue types"></label></div>
   <div class="for-fields"><label>Fields <small>one <code>field=value</code> per line; values may use the pattern's <code>{name}</code> captures</small><textarea class="editor short" name="fields" placeholder="room={room}&#10;rack={rack}">{{.Fields}}</textarea></label></div>
   <div class="actions modal-actions"><button>Review…</button><button type="button" class="secondary" hx-post="/rules/test" hx-target="#rule-test">Test</button></div>
   <div id="rule-test"></div>

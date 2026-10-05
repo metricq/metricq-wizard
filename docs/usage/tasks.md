@@ -63,7 +63,10 @@ Tasks marked *not yet supported* are tracked in [Open work](../roadmap/open-work
 
 | Task | How |
 | --- | --- |
-| Find stale, dead or broken metrics | **Cluster Health** → *Run health scan* |
+| Find stale, dead or broken metrics | **Cluster Health** (scanned in the background; *Scan now* for a fresh result) |
+| See which clients cause the most problems | Cluster Health → *By client* |
+| Stop reporting expected problems | Rules → *ignore health issues* |
+| Alert on MetricQ problems | Prometheus scrapes `/prometheus` ([Monitoring](../operations/monitoring.md)) |
 | Find metrics with missing metadata | same scan, issue type `missing_metadata` |
 | Dismiss an issue | Cluster Health → *Dismiss* |
 | See issues of one metric | Metric page → *Associated Issues* |

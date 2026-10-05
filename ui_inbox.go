@@ -70,6 +70,13 @@ func ruleFromForm(r *http.Request) (rule, error) {
 	if r.FormValue("intervals") == "fixed" {
 		rl.IntervalMin, rl.IntervalMax, rl.IntervalFactor = strings.TrimSpace(r.FormValue("interval_min")), strings.TrimSpace(r.FormValue("interval_max")), factor
 	}
+	if rl.Action == ruleActionIgnoreIssues {
+		for _, issue := range strings.Split(r.FormValue("issues"), ",") {
+			if issue = strings.TrimSpace(issue); issue != "" {
+				rl.Issues = append(rl.Issues, issue)
+			}
+		}
+	}
 	if rl.Action == ruleActionFields {
 		rl.Fields = map[string]string{}
 		for _, line := range strings.Split(r.FormValue("fields"), "\n") {

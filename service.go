@@ -26,12 +26,6 @@ type service struct {
 	jobs      jobStore
 	pending   pendingStore
 }
-type healthScanState struct {
-	Running           bool
-	Done, Total       int
-	Started, Finished time.Time
-	Error             string
-}
 
 func newService(ctx context.Context, cfg config) (*service, error) {
 	a, err := metricq.NewAgent(cfg.MetricQToken, cfg.MetricQServer)
@@ -67,11 +61,6 @@ func (s *service) Close() {
 		}
 		s.agent.Close()
 	})
-}
-func (s *service) scanStatus() healthScanState {
-	s.scanMu.RLock()
-	defer s.scanMu.RUnlock()
-	return s.scan
 }
 
 type rpcMessage struct {

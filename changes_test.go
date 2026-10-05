@@ -154,7 +154,7 @@ func testService(t *testing.T) (*service, *fakeCouch) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, db := range []string{"config", "clients", "metadata", "config_backup", changesDB} {
+	for _, db := range []string{"config", "clients", "metadata", "config_backup", "issues", rulesDB, changesDB} {
 		fake.dbs[db] = map[string]map[string]any{}
 	}
 	return &service{couch: c, cfg: config{RequestTimeout: time.Second}}, fake

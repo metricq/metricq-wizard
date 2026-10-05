@@ -1,42 +1,79 @@
 # Cluster Health
 
-Cluster Health (`/cluster/health`) lists issue reports stored in the CouchDB
-`issues` database and runs the scan that creates them.
+Cluster Health (`/cluster/health`) shows what needs attention in metrics and
+clients. The findings of the **health scan** are stored as issue documents in
+the CouchDB database `issues`.
 
 ## Health scan
 
-*Run health scan* starts a [background job](../architecture/jobs.md) with two
-phases.
+The scan runs in the background every `WIZARD_HEALTH_INTERVAL` (default 15
+minutes, the first time one minute after the start; `0` disables it). *Scan now*
+starts it immediately; only one scan runs at a time. The page shows the current
+phase and progress, the time and duration of the last complete scan, and
+whether the history service was available.
 
-**Metadata phase** (all documents of `metadata`):
+A scan
+
+1. runs a client discovery (5 s),
+2. checks the metadata of every metric,
+3. removes issues of metrics that no longer have metadata,
+4. checks the history of every historic metric (8 in parallel, 30 s per request),
+5. checks the clients.
+
+Each check creates its issue when the condition holds and deletes it when it no
+longer holds, so fixed problems disappear with the next scan. An issue keeps
+`first_seen` from its first occurrence; `last_seen` is updated by every scan
+that still finds it.
+
+### Metric metadata
 
 | Issue | Severity | Condition |
 | --- | --- | --- |
-| `missing_historic` | warning | `historic` is not a boolean (the metric was never declared live-only or persisted) |
-| `missing_metadata` | error if `source` is missing, otherwise info | missing positive `rate`, or missing/empty `description`, `unit` or `source`; the missing fields are listed in `missing_metadata` |
+| `missing_historic` | warning | `historic` is not a boolean (undecided metric) |
+| `missing_metadata` | error if `source` is missing, otherwise info | missing positive `rate`, or missing/empty `description`, `unit` or `source`; the fields are listed in `missing_metadata` |
 | `invalid_name` | info | the name does not match `([a-zA-Z][a-zA-Z0-9_]*\.)+[a-zA-Z][a-zA-Z0-9_]*` |
 | `missing_taxonomy` | info | a field of `WIZARD_REQUIRED_FIELDS` has no value; listed in `missing_fields` ([Metadata](metadata.md#coverage)) |
 
-**History phase** (metrics with `historic: true`, 8 in parallel, 30 s per
-metric) through the MetricQ history API:
+### History of historic metrics
 
 | Issue | Severity | Condition |
 | --- | --- | --- |
-| `no_value` | warning | the last-value request failed (no data, error or timeout); `error` holds the message |
-| `stale` | error | the last value is older than 1 min + 1/rate and the metric is not archived |
+| `timeout` | warning | the last-value request got no answer within 30 s (often broken bindings of the metric) |
+| `errored` | error | the database answered with an error, or the request failed; `error` holds the message |
+| `no_value` | warning | the database answered without a value |
+| `stale` | error | the last value is older than 1 min + one sampling interval (`1/rate`, or `interval`) + the runtime of the request, and the metric is not archived; `stale_confirmed` is true when the previous scan saw the same last value |
+| `serious_clock_error` | error | the last value lies in the future, after the answer arrived |
 | `undead` | warning | the metric is archived but has a value newer than its `archived` time |
-| `infinite` | info | minimum or maximum of the last 7 days is not finite |
+| `infinite` | info | minimum or maximum over the whole history is not finite; only checked for metrics that have values (an empty aggregate is not reported) |
 
-Each check creates its issue when the condition holds and deletes it when it
-no longer holds, so a rerun clears fixed problems. The page shows the progress
-of the history phase (refresh to update) and the time of the last completed
-scan. If the history client could not be created at startup, the history
-phase is skipped and the page says so.
+### Clients
+
+| Issue | Severity | Condition |
+| --- | --- | --- |
+| `not_answering` | warning | a configured client that answered an earlier discovery did not answer the scan's discovery |
+| `never_discovered` | info | a configured client has never answered a discovery |
+| `reconfigure_failed` | warning | the last recorded [reconfigure](changes.md) of the client failed; `change` and `error` say which and why |
+| `backlog` | warning | the client's data queues (`<token>…-data`) hold at least `WIZARD_BACKLOG_THRESHOLD` (default 10,000) ready messages; `queues` and `messages_ready` give details |
+
+Client issues have `scope_type: "client"` and the token as `scope`.
+
+## Ignoring issues
+
+Rules with the proposal *ignore health issues* ([Inbox and rules](inbox.md#rules))
+suppress issues: their pattern is matched against metric names and client
+tokens, and their issue types (comma-separated; empty means all) are not
+reported for matching metrics and clients. Existing issues of these types are
+removed by the next scan.
 
 ## Issues
 
-Issue documents have the id `<type>-metric-<metric>` and contain `scope_type`
-(`metric`), `scope` (the metric), `type`, `severity`, `source` and
-type-specific fields such as `last_timestamp`. *Dismiss* deletes the document;
-the next scan recreates it if the problem persists. Issues of a metric are
-also shown on its [metric page](metric-library.md#metric-page).
+The page filters issues by severity, type, scope (metrics or clients) and
+client; each filter shows its counts. *By client* summarizes errors, warnings
+and info per client — the source of a metric, or the client itself — sorted by
+errors. The list shows up to 500 issues, errors first, with their details and
+since when they exist. *Dismiss* deletes an issue; the next scan recreates it if
+the problem persists.
+
+Issues of a metric are also shown on its [metric page](metric-library.md#metric-page),
+and the Metric Library can filter by issue type. Issue counts are exported for
+alerting ([Monitoring](../operations/monitoring.md)).

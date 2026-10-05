@@ -1,0 +1,151 @@
+package main
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestIssueStoreKeepsFirstSeen(t *testing.T) {
+	s, fake := testService(t)
+	fake.put("issues", "stale-metric-m", map[string]any{"type": "stale", "first_seen": "2026-01-01T00:00:00Z"})
+	store, err := s.loadIssues(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	store.set(context.Background(), true, "stale", "error", "metric", "m", map[string]any{"last_timestamp": "t"})
+	doc := fake.get("issues", "stale-metric-m")
+	if doc["first_seen"] != "2026-01-01T00:00:00Z" || doc["last_seen"] != store.now || doc["last_timestamp"] != "t" {
+		t.Fatalf("issue %v", doc)
+	}
+	store.set(context.Background(), true, "stale", "error", "metric", "m", nil)
+	if fake.get("issues", "stale-metric-m")["first_seen"] != "2026-01-01T00:00:00Z" {
+		t.Fatal("second update lost first_seen (revision not tracked?)")
+	}
+	store.set(context.Background(), false, "stale", "", "metric", "m", nil)
+	if fake.get("issues", "stale-metric-m") != nil {
+		t.Fatal("resolved issue not deleted")
+	}
+}
+
+func TestIgnoreRulesSuppressIssues(t *testing.T) {
+	s, fake := testService(t)
+	store, _ := s.loadIssues(context.Background())
+	ignore := rule{Name: "lab", Enabled: true, Pattern: "lab.*", Action: ruleActionIgnoreIssues, Issues: []string{"stale"}}
+	_ = ignore.validate()
+	c := &issueChecker{store: store, ignore: []rule{ignore}}
+	c.set(context.Background(), true, "stale", "error", "metric", "lab.x", map[string]any{}, nil)
+	c.set(context.Background(), true, "no_value", "warning", "metric", "lab.x", map[string]any{}, nil)
+	c.set(context.Background(), true, "stale", "error", "metric", "prod.x", map[string]any{}, nil)
+	if fake.get("issues", "stale-metric-lab.x") != nil || fake.get("issues", "no_value-metric-lab.x") == nil || fake.get("issues", "stale-metric-prod.x") == nil {
+		t.Fatal("ignore rule applied wrongly")
+	}
+}
+
+func TestCheckMetadata(t *testing.T) {
+	s, fake := testService(t)
+	s.cfg.RequiredFields = []string{"site"}
+	store, _ := s.loadIssues(context.Background())
+	c := &issueChecker{store: store}
+	s.checkMetadata(context.Background(), c, "Bad-Name", map[string]any{"rate": 1.0, "unit": "W", "description": "d"})
+	for _, id := range []string{"missing_historic-metric-Bad-Name", "missing_metadata-metric-Bad-Name", "invalid_name-metric-Bad-Name", "missing_taxonomy-metric-Bad-Name"} {
+		if fake.get("issues", id) == nil {
+			t.Errorf("missing issue %s", id)
+		}
+	}
+	if fake.get("issues", "missing_metadata-metric-Bad-Name")["severity"] != "error" {
+		t.Fatal("missing source must be an error")
+	}
+}
+
+func TestAllowedAge(t *testing.T) {
+	if got := allowedAge(map[string]any{"rate": 0.1}); got != time.Minute+10*time.Second {
+		t.Fatalf("rate: %v", got)
+	}
+	if got := allowedAge(map[string]any{"interval": "5m"}); got != 6*time.Minute {
+		t.Fatalf("interval string: %v", got)
+	}
+	if got := allowedAge(map[string]any{"interval": 30.0}); got != time.Minute+30*time.Second {
+		t.Fatalf("interval seconds: %v", got)
+	}
+	if got := allowedAge(map[string]any{}); got != time.Minute {
+		t.Fatalf("default: %v", got)
+	}
+}
+
+func TestFilterIssues(t *testing.T) {
+	docs := []map[string]any{
+		{"type": "stale", "severity": "error", "scope_type": "metric", "scope": "a", "source": "source-a"},
+		{"type": "no_value", "severity": "warning", "scope_type": "metric", "scope": "b", "source": "source-a"},
+		{"type": "backlog", "severity": "warning", "scope_type": "client", "scope": "db-x"},
+	}
+	out, types, severities, owners := filterIssues(docs, "warning", "", "", "")
+	if len(out) != 2 || len(types) != 2 || len(severities) != 2 {
+		t.Fatalf("out %v types %v severities %v", out, types, severities)
+	}
+	if owners[0].Name != "db-x" && owners[0].Name != "source-a" || len(owners) != 2 {
+		t.Fatalf("owners %v", owners)
+	}
+	out, _, _, _ = filterIssues(docs, "", "", "", "source-a")
+	if len(out) != 2 || out[0]["type"] != "stale" {
+		t.Fatalf("owner filter %v", out)
+	}
+}
+
+func TestIssueDetails(t *testing.T) {
+	got := issueDetails(map[string]any{"type": "backlog", "messages_ready": 12.0, "queues": []any{"a", "b"}, "error": ""})
+	if got != "messages_ready: 12 · queues: a, b" {
+		t.Fatalf("got %q", got)
+	}
+}
+
+func TestPrometheus(t *testing.T) {
+	s, fake := testService(t)
+	s.cfg.HealthInterval = 15 * time.Minute
+	fake.put("issues", "stale-metric-a", map[string]any{"type": "stale", "severity": "error", "scope_type": "metric", "scope": "a", "source": "source-a"})
+	w := httptest.NewRecorder()
+	s.handlePrometheus(w, httptest.NewRequest("GET", "/prometheus", nil))
+	body := w.Body.String()
+	for _, want := range []string{
+		`metricq_wizard_couchdb_up 1`,
+		`metricq_wizard_issues{scope_type="metric",type="stale",severity="error"} 1`,
+		`metricq_wizard_client_issues{client="source-a",severity="error"} 1`,
+		`metricq_wizard_health_scan_interval_seconds 900`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("missing %q in\n%s", want, body)
+		}
+	}
+}
+
+func TestCheckClients(t *testing.T) {
+	s, fake := testService(t)
+	rabbit := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`[{"name":"db-a-data","messages_ready":500},{"name":"sink-b-1234-data","messages_ready":5},{"name":"unrelated","messages_ready":9999}]`))
+	}))
+	t.Cleanup(rabbit.Close)
+	s.cfg.RabbitMQAPIURL, s.cfg.RabbitMQDataVHost, s.cfg.BacklogThreshold = rabbit.URL, "/", 100
+	fake.put("config", "db-a", map[string]any{})
+	fake.put("config", "sink-b", map[string]any{})
+	fake.put("config", "source-new", map[string]any{})
+	fake.put("clients", "sink-b", map[string]any{"lastseen": "2026-10-01T00:00:00Z"})
+	fake.put("clients", "_local/wizard-discovery", map[string]any{"time": "2026-10-05T00:00:00Z", "answered": []any{"db-a"}})
+	store, _ := s.loadIssues(context.Background())
+	if err := s.checkClients(context.Background(), &issueChecker{store: store}); err != nil {
+		t.Fatal(err)
+	}
+	for id, want := range map[string]bool{
+		"backlog-client-db-a":                true,
+		"backlog-client-sink-b":              false,
+		"not_answering-client-sink-b":        true,
+		"not_answering-client-db-a":          false,
+		"never_discovered-client-source-new": true,
+	} {
+		if got := fake.get("issues", id) != nil; got != want {
+			t.Errorf("%s: got %v, want %v", id, got, want)
+		}
+	}
+}

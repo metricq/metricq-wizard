@@ -98,7 +98,7 @@ func (a *authenticator) check(user, password string) bool {
 
 func (a *authenticator) wrap(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/api/health" {
+		if r.URL.Path == "/api/health" || r.URL.Path == "/prometheus" {
 			next.ServeHTTP(w, r)
 			return
 		}

@@ -10,7 +10,7 @@ only background jobs and changes waiting for review.
 | `clients` | wizard | client token; `_local/wizard-discovery` | client list, consumer mapping, last discovery round | discovery answers and round, deleted with the client |
 | `metadata` | manager | metric name | lifecycle, health scan, topology | lifecycle actions |
 | `config_backup` | wizard | `backup-<token>-<time>` | backup lists and views | before every configuration change |
-| `issues` | wizard | `<type>-metric-<metric>` | Cluster Health, metric page | health scan, dismiss |
+| `issues` | wizard | `<type>-metric-<metric>`, `<type>-client-<token>` | Cluster Health, metric page, catalog, Inbox, `/prometheus` | health scan, dismiss |
 | `wizard_rules` | wizard | `rule-<name>-<time>` | Inbox, rules | rule changes |
 | `wizard_changes` | wizard | `change-<UTC time>-<random>` | change lists and pages, rollback | every change |
 
@@ -74,5 +74,7 @@ interval_min?, interval_max?, interval_factor?, fields?}`; see
 
 ## Issues (`issues`)
 
-`{scope_type: "metric", scope, type, severity, source, …}` with
-type-specific fields; see [Cluster Health](../usage/cluster-health.md).
+`{scope_type: "metric" | "client", scope, type, severity, source, first_seen,
+last_seen, …}` with type-specific fields; see
+[Cluster Health](../usage/cluster-health.md). The legacy wizard wrote the same
+ids and fields (without `first_seen`/`last_seen` and client issues).

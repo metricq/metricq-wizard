@@ -16,7 +16,7 @@ review, record and rollback.
 | Name, order, enabled | Rules are evaluated by ascending order; disabled rules are skipped. |
 | Pattern | Matches the whole metric name. `*` matches anything (including dots), `?` one character, `{name}` one part without dots, which is captured. Empty means every metric. |
 | Source, unit | Optional: the metric's `source` or `unit` must be equal. |
-| Proposal | *store in a database*, *mark live-only*, *ignore* or *set metadata fields* |
+| Proposal | *store in a database*, *mark live-only*, *ignore*, *set metadata fields* or *ignore health issues* |
 
 | Proposal | Settings | Applies to |
 | --- | --- | --- |
@@ -24,6 +24,7 @@ review, record and rollback.
 | mark live-only | — | same |
 | ignore | — | same; the metric gets no proposal and is not listed as undecided |
 | set metadata fields | `field=value` lines; values may use the pattern's captures, e.g. pattern `elab.{room}.rack{rack}.*` with `room={room}` and `rack={rack}` | every metric that does not have the field yet; every matching rule proposes |
+| ignore health issues | issue types, comma-separated; empty means all | no proposal; the [health scan](cluster-health.md#ignoring-issues) does not report these issues for matching metrics and client tokens |
 
 *Test* on the rule form shows how many metrics would get the proposal now and
 up to 20 examples with the resulting intervals or field values. A rule is

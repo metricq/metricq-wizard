@@ -22,8 +22,10 @@ func main() {
 		log.Fatal(err)
 	}
 	defer svc.Close()
+	svc.startHealthScheduler(ctx)
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/health", svc.handleHealth)
+	mux.HandleFunc("/prometheus", svc.handlePrometheus)
 	mux.HandleFunc("/api/metrics", svc.handleMetrics)
 	mux.HandleFunc("/api/metrics/", svc.handleMetric)
 	mux.HandleFunc("/api/lifecycle", svc.handleLifecycle)

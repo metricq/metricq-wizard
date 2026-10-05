@@ -8,7 +8,7 @@ background jobs:
 | Client discovery | 5 s |
 | BACnet discovery | 15 s |
 | HTTP metric discovery | 20 s |
-| Metadata and history scan | 30 min (metadata phase; the history phase continues independently) |
+| Health scan (*Scan now*) | 2 h |
 
 Starting a job returns `202 Accepted` and an HTML placeholder that polls
 `GET /jobs/<id>` once per second until the job is `done` or `failed`. Finished
@@ -18,10 +18,9 @@ of the placeholder.
 Jobs live in memory only. They are lost on restart and never removed while the
 process runs; with typical usage this is a few hundred small entries.
 
-The history phase of the health scan keeps its own state (`running`,
-`done/total`, start and end time). Only one history phase runs at a time; a
-second scan request runs the metadata phase but does not start another history
-phase.
+The health scan keeps its own state (running, phase, progress, last complete
+scan) and runs at most once at a time; besides *Scan now* it is started by a
+scheduler every `WIZARD_HEALTH_INTERVAL` ([Cluster Health](../usage/cluster-health.md)).
 
 Reconfiguring is not a job: it runs while a change is applied, in parallel for
 all selected clients with a timeout of 20 s each, and its answers are part of

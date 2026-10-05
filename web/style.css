@@ -5,3 +5,5 @@
 .client-summary{padding:8px 18px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:.9em}.client-summary label{display:flex;gap:5px;align-items:center}.client-summary input{width:auto;margin:0}.chip.bad{background:#fdecea;color:#b42318}
 .rule-form:not([data-action="persist"]) .for-persist{display:none}.rule-form:not([data-action="set-fields"]) .for-fields{display:none}.rule-form:not([data-intervals="fixed"]) .for-fixed{display:none}.rule-form>.row,.rule-form .for-persist>.row{display:flex;flex-wrap:wrap;align-items:end}.rule-form .row>label{flex:1 1 200px}.rule-form .row>label.grow{flex:3 1 320px}.rule-form .row>label.check{flex:0 0 auto}.proposal details{padding:0 18px}.rule-test{padding:0 18px 14px}
 a.button{display:inline-block;background:var(--blue);border-radius:7px;color:#fff;padding:10px 16px;font-weight:650;text-decoration:none;line-height:1.2}a.button.secondary{background:#5b6773;color:#fff}a.button.danger{background:var(--danger)}a.button:hover{filter:brightness(1.1)}
+.rule-form:not([data-action="ignore-issues"]) .for-ignore-issues{display:none}
+.rule-form:not([data-action="ignore-issues"]) .for-ignore-issues{display:none}

@@ -17,6 +17,7 @@ api_changes.go       JSON API: applying plans, dry runs, /api/changes
 ui_changes.go        UI: review dialog, apply, change list and pages, rollback
 auth.go              basic auth, user of a request
 catalog.go           Metric Library catalog: metrics.resolve/search/suggest, facets, paging
+health.go            health scan (metadata, history, clients), issue store, scheduler, issue filters, /prometheus
 rules.go             rules: model, patterns with captures, storage
 inbox.go             Inbox proposals from rules and clean-up checks, planning their application
 ui_inbox.go          UI: Inbox, rule list and form, rule test

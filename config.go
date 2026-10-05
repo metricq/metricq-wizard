@@ -2,6 +2,7 @@ package main
 
 import (
 	"os"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -13,11 +14,12 @@ type config struct {
 	Users, HtpasswdFile, UserHeader         string
 	WebviewURL                              string
 	RequiredFields                          []string
-	RequestTimeout                          time.Duration
+	RequestTimeout, HealthInterval          time.Duration
+	BacklogThreshold                        int
 }
 
 func configFromEnv() config {
-	c := config{ListenAddr: ":8080", MetricQServer: "amqp://admin:admin@localhost:5672/", MetricQToken: "metricq-wizard", CouchDBURL: "http://admin:admin@localhost:5984", RabbitMQAPIURL: "http://admin:admin@localhost:15672/api", RabbitMQDataVHost: "/", RequestTimeout: 20 * time.Second}
+	c := config{ListenAddr: ":8080", MetricQServer: "amqp://admin:admin@localhost:5672/", MetricQToken: "metricq-wizard", CouchDBURL: "http://admin:admin@localhost:5984", RabbitMQAPIURL: "http://admin:admin@localhost:15672/api", RabbitMQDataVHost: "/", RequestTimeout: 20 * time.Second, HealthInterval: 15 * time.Minute, BacklogThreshold: 10000}
 	set := func(key string, dst *string) {
 		if v := strings.TrimSpace(os.Getenv(key)); v != "" {
 			*dst = v
@@ -34,6 +36,16 @@ func configFromEnv() config {
 	set("WIZARD_HTPASSWD", &c.HtpasswdFile)
 	set("WIZARD_USER_HEADER", &c.UserHeader)
 	set("WIZARD_WEBVIEW_URL", &c.WebviewURL)
+	if v := strings.TrimSpace(os.Getenv("WIZARD_HEALTH_INTERVAL")); v != "" {
+		if d, err := time.ParseDuration(v); err == nil {
+			c.HealthInterval = d
+		} else if v == "0" {
+			c.HealthInterval = 0
+		}
+	}
+	if v, err := strconv.Atoi(strings.TrimSpace(os.Getenv("WIZARD_BACKLOG_THRESHOLD"))); err == nil && v > 0 {
+		c.BacklogThreshold = v
+	}
 	required := ""
 	set("WIZARD_REQUIRED_FIELDS", &required)
 	for _, field := range strings.Split(required, ",") {

@@ -12,6 +12,7 @@ The unit tests need no running services. They cover:
 | --- | --- |
 | `catalog_test.go` | catalog query parsing and URLs, state, flag and name matching, manager arguments for facets, legacy manager answers, taxonomy tags |
 | `changes_test.go` | diff, pending plans, applying with record and backup, conflicts, failing backup or record, lifecycle guards, rollback, client deletion, basic auth and user names (with an in-memory CouchDB) |
+| `health_test.go` | issue history, ignore rules, metadata and client checks (with a RabbitMQ API stub), allowed age, issue filters, Prometheus output |
 | `rules_test.go` | rule patterns and captures, conditions, validation, storage format, default intervals, combinator inputs, rule plans, database clean-up |
 | `taxonomy_test.go` | similar values, the no-value filter, setting and removing fields, fields set in the wizard |
 | `couch_test.go` | `_all_docs` listing, design documents, `stripCouch` |

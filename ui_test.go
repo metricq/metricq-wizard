@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestUITemplatesRender(t *testing.T) {
@@ -42,6 +43,7 @@ func TestUITemplatesRender(t *testing.T) {
 		{"bacnet_devices", bacnetDevicesPage{Token: "source-x", Devices: []bacnetDevice{{IP: "127.0.0.1", Name: "device", ID: 1, Config: map[string]any{}}}}},
 		{"bacnet_objects", bacnetObjectsPage{Token: "source-x", IP: "127.0.0.1", Objects: []bacnetObject{{ID: "analog-input-1", Name: "value", Interval: 60}}}},
 		{"issues", issuesPage{Issues: []map[string]any{{"id": "issue-x", "severity": "warning"}}}},
+		{"issues", issuesPage{Scan: healthScanState{Running: true, Phase: "history", Done: 1, Total: 3, LastSuccess: time.Now(), LastDuration: time.Minute, HistoryUnavailable: true, Interval: time.Minute}, Issues: []map[string]any{{"id": "stale-metric-m", "type": "stale", "severity": "error", "scope_type": "metric", "scope": "m", "source": "source-a", "first_seen": "2026-10-05T10:00:00Z", "stale_confirmed": true, "last_timestamp": "x"}, {"id": "backlog-client-db", "type": "backlog", "severity": "warning", "scope_type": "client", "scope": "db-a", "queues": []any{"q"}}}, Owners: []issueOwner{{Name: "source-a", Errors: 1}}, Types: []facetValue{{"stale", 1}}, Severities: []facetValue{{"error", 1}}, Shown: 2, Total: 2}},
 		{"workshop", workshopPage{Metrics: []uiMetric{{Name: "x", Metadata: map[string]any{"historic": false}}}, Sources: []map[string]any{{"id": "source-x"}}}},
 		{"workshop_metrics", workshopPage{Metrics: []uiMetric{{Name: "x", Metadata: map[string]any{"source": "source-x"}, Min: "1s", Max: "1d", Factor: 10}}, Databases: []map[string]any{{"id": "db-main"}}}},
 		{"change_preview", previewPage{ID: "p1", Plan: &changePlan{Summary: "Edit x", Docs: []docChange{{DB: "config", ID: "x", Before: map[string]any{"a": 1.0}, After: map[string]any{"a": 2.0}}}, Reconfigure: []string{"x"}, Skipped: map[string]string{"m": "historic"}, Warnings: []string{"w"}}, ReconfigureChecked: true}},
