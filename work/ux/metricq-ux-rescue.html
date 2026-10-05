@@ -1,0 +1,101 @@
+<style>
+#mq-ux { --mq-bg:light-dark(#ffffff,#17212b);--mq-side:light-dark(#f4f6f8,#1c2935);--mq-ink:light-dark(#1a2e3c,#edf3f7);--mq-muted:light-dark(#596d7b,#b1c0cc);--mq-line:light-dark(#dce3e9,#364754);--mq-active:light-dark(#e9f1f6,#293f50);--mq-brand:light-dark(#164d70,#a5d9f7);--mq-button:light-dark(#174e70,#a5d9f7);--mq-button-text:light-dark(#ffffff,#142a39);--mq-row-pad:14px; font:14px/1.5 system-ui,sans-serif;color:var(--mq-ink);background:var(--mq-bg);border:1px solid var(--mq-line);border-radius:12px;overflow:hidden; }
+#mq-ux *{box-sizing:border-box}#mq-ux [hidden]{display:none!important}#mq-ux button,#mq-ux input,#mq-ux select{font:inherit}#mq-ux button{cursor:inherit}#mq-ux button:focus-visible,#mq-ux input:focus-visible,#mq-ux select:focus-visible{outline:2px solid var(--mq-brand);outline-offset:3px}#mq-ux .mq-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:16px 20px;border-bottom:1px solid var(--mq-line)}#mq-ux .mq-brand{font-weight:650;color:var(--mq-brand)}#mq-ux .mq-muted{color:var(--mq-muted)}#mq-ux .mq-small{font-size:12px}#mq-ux .mq-shell{display:grid;grid-template-columns:145px minmax(0,1fr);min-height:510px}#mq-ux .mq-nav{background:var(--mq-side);padding:20px 10px;display:flex;flex-direction:column;gap:5px;border-right:1px solid var(--mq-line)}#mq-ux .mq-nav button{background:transparent;color:var(--mq-muted);border:0;border-radius:6px;text-align:left;padding:10px 12px;font-weight:550}#mq-ux .mq-nav button[aria-current=page]{background:var(--mq-active);color:var(--mq-brand)}#mq-ux .mq-main{padding:24px;min-width:0}#mq-ux h2{font-size:23px;line-height:1.25;margin:0 0 8px;font-weight:600}#mq-ux h3{font-size:16px;margin:0 0 10px;font-weight:600}#mq-ux p{margin:0 0 16px}#mq-ux .mq-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0 14px;align-items:center}#mq-ux .mq-input,#mq-ux .mq-select{padding:9px 11px;min-width:0;border:1px solid var(--mq-line);border-radius:6px;background:var(--mq-bg);color:var(--mq-ink)}#mq-ux .mq-search{flex:1 1 220px}#mq-ux .mq-btn{padding:9px 12px;border:1px solid var(--mq-line);border-radius:6px;background:var(--mq-bg);color:var(--mq-ink);display:inline-flex;gap:7px;align-items:center;justify-content:center;text-align:center}#mq-ux .mq-primary{background:var(--mq-button);color:var(--mq-button-text);border-color:transparent}#mq-ux .mq-link{background:none;border:0;padding:0;color:var(--mq-brand);text-align:left;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}#mq-ux .mq-split{display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:20px;align-items:start}#mq-ux .mq-count{padding:6px 0 10px;color:var(--mq-muted);font-size:12px}#mq-ux .mq-table{width:100%;border-collapse:collapse;table-layout:fixed}#mq-ux .mq-table th{font-size:12px;color:var(--mq-muted);text-align:left;font-weight:500;padding:10px 8px;border-bottom:1px solid var(--mq-line)}#mq-ux .mq-table td{padding:var(--mq-row-pad) 8px;border-bottom:1px solid var(--mq-line);vertical-align:top;overflow-wrap:anywhere}#mq-ux .mq-table th:last-child{width:90px}#mq-ux .mq-table tr[aria-selected=true]{background:var(--mq-active)}#mq-ux .mq-metric-name{font-weight:550;line-height:1.4;text-decoration:none}#mq-ux .mq-desc{display:block;font-size:12px;color:var(--mq-muted);margin-top:4px}#mq-ux .mq-detail{border:1px solid var(--mq-line);border-radius:8px;padding:18px;background:var(--mq-bg);min-width:0}#mq-ux .mq-detail .mq-btn{width:100%}#mq-ux .mq-detail-name{overflow-wrap:anywhere;margin:8px 0 18px;font-size:16px;font-weight:600}#mq-ux .mq-detail dl{margin:16px 0}#mq-ux .mq-detail dt{color:var(--mq-muted);font-size:12px;margin-top:14px}#mq-ux .mq-detail dd{margin:3px 0;overflow-wrap:anywhere}#mq-ux .mq-status{display:inline-block;font-size:12px;color:var(--mq-muted)}#mq-ux .mq-form{max-width:650px;margin-top:22px}#mq-ux .mq-field{display:grid;gap:6px;margin:18px 0}#mq-ux .mq-field input{width:100%}#mq-ux .mq-context{background:var(--mq-side);border-left:3px solid var(--mq-brand);padding:12px 14px;margin:18px 0;overflow-wrap:anywhere}#mq-ux .mq-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px}#mq-ux .mq-diff{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:18px 0;border-top:1px solid var(--mq-line);border-bottom:1px solid var(--mq-line);overflow-wrap:anywhere}#mq-ux .mq-step{color:var(--mq-muted);font-size:12px;margin-bottom:10px}#mq-ux .mq-check{display:flex;align-items:flex-start;gap:9px;margin-top:18px}#mq-ux .mq-check input{margin-top:4px;accent-color:var(--mq-brand)}#mq-ux .mq-notice{padding:12px 14px;background:var(--mq-active);margin:16px 0;overflow-wrap:anywhere}#mq-ux .mq-empty{padding:20px 8px;color:var(--mq-muted)}#mq-ux details{margin-top:18px}#mq-ux summary{color:var(--mq-brand)}#mq-ux code{font:12px/1.5 ui-monospace,monospace;overflow-wrap:anywhere}#mq-ux .mq-back{margin-bottom:20px}#mq-ux .mq-footer{padding:10px 20px;border-top:1px solid var(--mq-line);font-size:12px;color:var(--mq-muted)}#mq-ux[data-density=compact]{--mq-row-pad:9px}#mq-ux[data-detail=below] .mq-split{grid-template-columns:1fr}#mq-ux[data-detail=below] .mq-detail{max-width:none}
+@media(max-width:850px){#mq-ux .mq-shell{grid-template-columns:1fr}#mq-ux .mq-nav{flex-direction:row;flex-wrap:wrap;padding:8px 12px;border-right:0;border-bottom:1px solid var(--mq-line)}#mq-ux .mq-main{padding:18px}#mq-ux .mq-split{grid-template-columns:minmax(0,1fr) 260px}}
+@media(max-width:650px){#mq-ux .mq-split,#mq-ux .mq-diff{grid-template-columns:1fr}#mq-ux .mq-main{padding:14px}#mq-ux .mq-header{padding:14px}#mq-ux .mq-nav{gap:0}#mq-ux .mq-nav button{padding:9px}#mq-ux .mq-btn{min-height:42px}#mq-ux .mq-search{flex-basis:100%}#mq-ux .mq-input,#mq-ux .mq-select{font-size:16px}}
+@media(pointer:coarse){#mq-ux button{min-height:44px}}
+</style>
+<div id="mq-ux" aria-label="MetricQ: Entwurf für den Metrik-zu-Source-Ablauf">
+  <div class="mq-header"><span class="mq-brand">MetricQ Wizard</span><span class="mq-muted mq-small">UX-Entwurf · Beispieldaten</span></div>
+  <div class="mq-shell">
+    <nav class="mq-nav" aria-label="Hauptnavigation">
+      <button type="button" data-section="metrics" aria-current="page">Metriken</button>
+      <button type="button" data-section="clients">Clients</button>
+      <button type="button" data-section="operations">Betrieb</button>
+      <button type="button" data-section="changes">Änderungen</button>
+    </nav>
+    <main class="mq-main">
+      <section id="mq-metrics">
+        <h2>Metriken</h2><p class="mq-muted">Finden, prüfen und an der Quelle bearbeiten.</p>
+        <div id="mq-done" class="mq-notice" hidden role="status"></div>
+        <div class="mq-toolbar">
+          <input id="mq-search" class="mq-input mq-search" type="search" aria-label="Metriken durchsuchen" placeholder="Name oder Beschreibung suchen…">
+          <select id="mq-state" class="mq-select" aria-label="Statusfilter"><option value="all">Alle Zustände</option><option value="historic">Gespeichert</option><option value="live">Nur live</option></select>
+          <button type="button" class="mq-btn" id="mq-filter-toggle" aria-expanded="false" aria-controls="mq-more-filters">Filter</button>
+        </div>
+        <div id="mq-more-filters" hidden><label class="mq-field">Source<select id="mq-source-filter" class="mq-select"><option value="">Alle Sources</option><option value="source-http-elab">source-http-elab</option><option value="source-bacnet-elab">source-bacnet-elab</option></select></label></div>
+        <div class="mq-split">
+          <div><div id="mq-count" class="mq-count" aria-live="polite"></div><table class="mq-table"><thead><tr><th>Metrik</th><th>Zustand</th></tr></thead><tbody id="mq-rows"></tbody></table></div>
+          <aside id="mq-detail" class="mq-detail" aria-label="Ausgewählte Metrik"></aside>
+        </div>
+      </section>
+      <section id="mq-editor" hidden>
+        <button class="mq-link mq-back" type="button" data-back>← Zur Ergebnisliste</button>
+        <div class="mq-step">1 · An der Quelle bearbeiten</div><h2>Metrikdefinition</h2>
+        <div class="mq-context"><div class="mq-small mq-muted">Verantwortliche Source</div><strong id="mq-editor-source"></strong><div id="mq-editor-metric" class="mq-small"></div></div>
+        <form id="mq-edit-form" class="mq-form">
+          <label class="mq-field">Beschreibung<input id="mq-description" class="mq-input" required></label>
+          <p class="mq-muted mq-small" id="mq-unit"></p>
+          <div class="mq-actions"><button class="mq-btn mq-primary" type="submit">Änderung prüfen</button><button class="mq-btn" type="button" data-back>Abbrechen</button></div>
+        </form>
+      </section>
+      <section id="mq-review" hidden>
+        <button id="mq-review-back" class="mq-link mq-back" type="button">← Weiter bearbeiten</button>
+        <div class="mq-step">2 · Änderung prüfen</div><h2>Beschreibung ändern</h2>
+        <p id="mq-review-summary" class="mq-muted"></p>
+        <div class="mq-diff"><div><div class="mq-small mq-muted">Bisher</div><div id="mq-before"></div></div><div><div class="mq-small mq-muted">Neu</div><div id="mq-after"></div></div></div>
+        <label class="mq-check"><input type="checkbox" id="mq-activate" checked><span>Source anschließend neu konfigurieren</span></label>
+        <details><summary>Technische Details</summary><p class="mq-small mq-muted">Änderungsziel ist die Konfiguration der Source. Die Source deklariert die Metadaten anschließend erneut. Der konkrete Konfigurationspfad hängt vom Source-Typ ab.</p></details>
+        <div class="mq-actions"><button id="mq-apply" class="mq-btn mq-primary" type="button">Übernehmen (Demo)</button><button class="mq-btn" type="button" data-back>Abbrechen</button></div>
+      </section>
+      <section id="mq-clients" hidden><h2>Clients</h2><p class="mq-muted">Ein Einstieg für Quellen, Transformer und Datenbanken.</p><table class="mq-table"><thead><tr><th>Client</th><th>Typ</th></tr></thead><tbody><tr><td><button type="button" class="mq-link" data-source-list="source-http-elab">source-http-elab</button><span class="mq-desc">Metriken dieser Source öffnen</span></td><td>Source</td></tr><tr><td><button type="button" class="mq-link" data-source-list="source-bacnet-elab">source-bacnet-elab</button><span class="mq-desc">Metriken dieser Source öffnen</span></td><td>Source</td></tr></tbody></table></section>
+      <section id="mq-operations" hidden><h2>Betrieb</h2><p class="mq-muted">Befunde führen zur zuständigen Metrik und Source.</p><div class="mq-context"><h3>Beschreibung fehlt</h3><p>elab.rack12.current</p><button class="mq-link" type="button" data-open="3">Metrik und Source prüfen →</button></div></section>
+      <section id="mq-changes" hidden><h2>Änderungen</h2><p class="mq-muted">Nachvollziehbare Änderungen mit ihrem Ergebnis.</p><div id="mq-history" class="mq-empty">In diesem Entwurf wurde noch keine Änderung durchgespielt.</div></section>
+    </main>
+  </div>
+  <div class="mq-footer">Interaktionskonzept · Source-Zuordnung und Formular beispielhaft · keine Verbindung zum Cluster</div>
+</div>
+<script>
+(() => {
+ const root=document.getElementById('mq-ux');
+ const $=id=>root.querySelector('#'+id);
+ const metrics=[
+  {name:'elab.rack12.power',description:'Leistungsaufnahme Rack 12',unit:'kW',source:'source-http-elab',state:'historic'},
+  {name:'elab.rack12.energy',description:'Energiezähler Rack 12',unit:'kWh',source:'source-http-elab',state:'historic'},
+  {name:'elab.rack12.voltage',description:'Versorgungsspannung Rack 12',unit:'V',source:'source-http-elab',state:'historic'},
+  {name:'elab.rack12.current',description:'',unit:'A',source:'source-http-elab',state:'live'},
+  {name:'elab.room1.temperature',description:'Raumtemperatur Labor 1',unit:'°C',source:'source-bacnet-elab',state:'historic'},
+  {name:'elab.room1.humidity',description:'Relative Luftfeuchte Labor 1',unit:'%',source:'source-bacnet-elab',state:'live'}
+ ];
+ const design={density:'comfortable',detail:'side'};
+ let selected=0,view='metrics',draft='',history=null;
+ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ function save(){if(window.openai?.setWidgetState)window.openai.setWidgetState({modelContent:{screen:view,metric:metrics[selected].name,proposal:'Metric to source workflow'},privateContent:{selected,view,q:$('mq-search').value,filter:$('mq-state').value,source:$('mq-source-filter').value,draft:$('mq-description').value,density:design.density,detail:design.detail,history}}).catch(()=>{});}
+ function show(next){view=next;['metrics','editor','review','clients','operations','changes'].forEach(k=>$('mq-'+k).hidden=k!==next);root.querySelectorAll('[data-section]').forEach(b=>{if(b.dataset.section===(['editor','review'].includes(next)?'metrics':next))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});}
+ function rows(){const q=$('mq-search').value.toLowerCase(),f=$('mq-state').value,source=$('mq-source-filter').value;const found=metrics.map((m,i)=>({m,i})).filter(({m})=>(m.name+' '+m.description).toLowerCase().includes(q)&&(f==='all'||m.state===f)&&(!source||m.source===source));$('mq-detail').hidden=found.length===0;if(found.length&&!found.some(x=>x.i===selected)){selected=found[0].i;detail();}$('mq-count').textContent=found.length+' Metriken · Beispieldaten';$('mq-rows').innerHTML=found.map(({m,i})=>'<tr aria-selected="'+(selected===i)+'"><td><button type="button" class="mq-link mq-metric-name" data-open="'+i+'">'+esc(m.name)+'</button><span class="mq-desc">'+esc(m.description||'Beschreibung fehlt')+'</span></td><td><span class="mq-status">'+(m.state==='historic'?'Gespeichert':'Nur live')+'</span></td></tr>').join('')||'<tr><td colspan="2" class="mq-empty">Keine passenden Metriken.</td></tr>';}
+ function detail(){const m=metrics[selected];$('mq-detail').innerHTML='<div class="mq-small mq-muted">Metrikdetails</div><div class="mq-detail-name">'+esc(m.name)+'</div><dl><dt>Beschreibung</dt><dd>'+esc(m.description||'Nicht von der Source geliefert')+'</dd><dt>Einheit</dt><dd>'+esc(m.unit)+'</dd><dt>Source</dt><dd>'+esc(m.source)+'</dd><dt>Speicherung</dt><dd>'+(m.state==='historic'?'Historische Daten verfügbar':'Nur Live-Daten')+'</dd></dl><button type="button" id="mq-edit" class="mq-btn mq-primary">An der Source bearbeiten</button>';}
+ function startEdit(){const m=metrics[selected];$('mq-editor-source').textContent=m.source;$('mq-editor-metric').textContent=m.name;$('mq-description').value=m.description;$('mq-unit').textContent='Einheit: '+m.unit+' · wird von der Source erzeugt';show('editor');save();}
+ function review(){const m=metrics[selected];draft=$('mq-description').value;$('mq-before').textContent=m.description||'Keine Beschreibung';$('mq-after').textContent=draft;$('mq-review-summary').textContent='1 Metrik · '+m.source+' · '+m.name;show('review');}
+ function renderHistory(){if(history)$('mq-history').textContent='Demo durchgespielt: '+history.name+' — Beschreibung „'+history.before+'“ → „'+history.after+'“. '+(history.activate?'Source-Reconfigure vorgesehen.':'Nur Konfiguration speichern vorgesehen.');}
+ root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.section){show(b.dataset.section);renderHistory();}
+  else if(b.hasAttribute('data-open')){selected=Number(b.dataset.open);show('metrics');rows();detail();}
+  else if(b.hasAttribute('data-source-list')){$('mq-source-filter').value=b.dataset.sourceList;$('mq-more-filters').hidden=false;$('mq-filter-toggle').setAttribute('aria-expanded','true');$('mq-search').value='';$('mq-state').value='all';selected=metrics.findIndex(m=>m.source===b.dataset.sourceList);show('metrics');rows();detail();}
+  else if(b.hasAttribute('data-back')){show('metrics');}
+  else if(b.id==='mq-edit'){startEdit();}
+  else if(b.id==='mq-review-back'){show('editor');}
+  else if(b.id==='mq-filter-toggle'){$('mq-more-filters').hidden=!$('mq-more-filters').hidden;b.setAttribute('aria-expanded',String(!$('mq-more-filters').hidden));}
+  else if(b.id==='mq-apply'){history={name:metrics[selected].name,before:metrics[selected].description||'Keine Beschreibung',after:draft,activate:$('mq-activate').checked};$('mq-done').hidden=false;$('mq-done').textContent='Demo abgeschlossen. Die Source-Konfiguration würde gespeichert'+(history.activate?' und die Source neu konfiguriert. Die erneute Metadatendeklaration müsste anschließend bestätigt werden.':'. Die Aktivierung würde noch ausstehen.');show('metrics');renderHistory();}
+  save();
+ });
+ $('mq-edit-form').addEventListener('submit',e=>{e.preventDefault();review();save();});
+ $('mq-search').addEventListener('input',()=>{rows();save();});
+ ['mq-state','mq-source-filter'].forEach(id=>$(id).addEventListener('change',()=>{rows();save();}));
+ $('mq-description').addEventListener('input',save);
+ function designRender(){root.dataset.density=design.density;root.dataset.detail=design.detail;}
+ function restore(snapshot){const s=snapshot?.privateContent;if(!s)return;selected=Number.isInteger(s.selected)&&s.selected>=0&&s.selected<metrics.length?s.selected:0;$('mq-search').value=s.q||'';$('mq-state').value=s.filter||'all';$('mq-source-filter').value=s.source||'';$('mq-more-filters').hidden=!s.source;$('mq-filter-toggle').setAttribute('aria-expanded',String(Boolean(s.source)));design.density=s.density||'comfortable';design.detail=s.detail||'side';history=s.history||null;const m=metrics[selected];$('mq-editor-source').textContent=m.source;$('mq-editor-metric').textContent=m.name;$('mq-unit').textContent='Einheit: '+m.unit+' · wird von der Source erzeugt';$('mq-description').value=s.draft??m.description;draft=$('mq-description').value;if(s.view==='review')review();else show(['metrics','editor','clients','operations','changes'].includes(s.view)?s.view:'metrics');rows();detail();designRender();renderHistory();}
+ rows();detail();designRender();restore(window.openai?.widgetState);
+ window.addEventListener('openai:set_globals',e=>{if(e.detail?.globals?.widgetState)restore(e.detail.globals.widgetState);});
+ if(globalThis.Tweak){const tweak=new Tweak({container:root,onChange:()=>{designRender();save();}});tweak.addSelect(design,'density',{label:'Zeilendichte',options:[{label:'Normal',value:'comfortable'},{label:'Kompakt',value:'compact'}]});tweak.addSelect(design,'detail',{label:'Metrikdetails',options:[{label:'Neben der Liste',value:'side'},{label:'Unter der Liste',value:'below'}]});}
+})();
+</script>

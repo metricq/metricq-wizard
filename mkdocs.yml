@@ -43,6 +43,7 @@ nav:
   - Overview: index.md
   - Concept:
       - Vision: concept/vision.md
+      - UX review: concept/ux-review.md
   - Usage:
       - Typical tasks: usage/tasks.md
       - Inbox and rules: usage/inbox.md
