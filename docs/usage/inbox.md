@@ -5,6 +5,11 @@ decided about, missing metadata fields, and clean-up candidates. **Rules**
 prepare these decisions as proposals. Nothing happens until an administrator
 reviews and applies a proposal; rules never change anything by themselves.
 
+Set-fields proposals currently write directly to stored metadata. This is a
+known ownership error: ordinary metadata must be changed at the producing
+source, including fields that are missing. See
+[Metadata ownership](../architecture/metadata-ownership.md).
+
 ## Rules
 
 Rules (`/rules`) are stored in the CouchDB database `wizard_rules`. Creating,

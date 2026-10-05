@@ -13,6 +13,7 @@ not a 1:1 port of the legacy wizard; the legacy feature set is kept only as a
 | Authentication | HTTP basic auth, by the wizard or by the reverse proxy (nginx). The user name is recorded with every change. |
 | Manager | May be extended where the wizard needs it. |
 | Clients | No protocol changes that every client must implement. Client-specific extensions are decided case by case, weighing the feature against the migration effort. |
+| Metadata ownership | Source/transformer owns metric definitions; changes go through the producer. Only the documented administrative fields are managed separately. |
 | Source plugins | Not ported. Configurations are edited generically. |
 | Automation | The wizard **proposes** changes (rules, clean-up); it applies them only after an administrator confirms. |
 
@@ -99,18 +100,18 @@ Filterable fields: `site`, `room`, `rack`, `feed`, `asset_type`, `asset_id`,
 `source`, `cluster`, `system`, `service`, `team`, `criticality`,
 `description`, `display_name`.
 
-The taxonomy has consumers but no curator: no source in the MetricQ
-repositories sets these fields. The wizard is the natural place to maintain
-them:
+Taxonomy fields belong to the producing source, including when the source
+has not supplied them yet. The wizard can inspect coverage and inconsistent
+vocabulary and prepare changes, but must apply corrections to the metric's
+source-side definition. Bulk assignment and rules require a source-aware
+configuration path, followed by reconfiguration/redeclaration and checking
+the resulting metadata. The current direct taxonomy writes are a known
+implementation deviation.
 
-1. **Coverage.** Show per field how many metrics have a value, and list
-   metrics without one (also as a health check).
-2. **Vocabulary.** Offer the existing values of a field (`metrics.suggest`)
-   when assigning, and point out near-duplicates (`Room 1` vs. `room1`).
-3. **Bulk assignment.** Set fields for a selection; persistence rules can
-   also propose field values (`elab.rack12.*` → `room: elab, rack: 12`).
-4. **Attribution.** Assignments are changes like any other, with diff,
-   audit and rollback.
+[Metadata ownership](../architecture/metadata-ownership.md) records the
+administrative exceptions (`source`, `historic`, `archived`, `hidden`) and
+the conditional manager default for `date`, with evidence from the manager
+and legacy wizard backend.
 
 With 200,000 synthetic metrics, the indexed RPCs answer selective filters in
 5–200 ms instead of about 4 s, value counts without a filter in about 20 ms
@@ -119,8 +120,8 @@ ignores case in all modes (a regex can opt out with `(?-i:…)`). Building the i
 36 s; the manager starts it in the background at startup.
 
 `declare_metrics` merges the declared fields into the metadata document and
-keeps fields the source does not declare, so values set by the wizard survive
-as long as the source does not declare the same field.
+keeps fields the source does not declare, so omitted values can survive in storage. This merge behaviour does not
+transfer configuration ownership to the wizard.
 
 ## Required manager extensions
 
@@ -133,7 +134,6 @@ as long as the source does not declare the same field.
 | ~~Indexed lookups~~ — implemented: design document `taxonomy` with the views `fields` (reduce `_count`) and `text` replaces Mango full scans | Facet counts on large installations |
 | ~~`states`, `archived`, `hidden`, `names` and `database` for the three RPCs~~ — implemented | Catalog filters for lifecycle state, flags, issues and databases |
 | ~~`missing` filter and `metrics.coverage`~~ — implemented | Metadata coverage and metrics without a field |
-| Metadata overrides (fields set by administrators that a later `declare_metrics` does not overwrite) | correcting fields a source declares, e.g. unit and description |
 | Defined behaviour when a metric is removed from a database configuration (`historic`) | removing and moving persisted metrics |
 
 Renaming a metric with its data needs support in the database (for example

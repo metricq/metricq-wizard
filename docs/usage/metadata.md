@@ -1,10 +1,17 @@
 # Metadata
 
-The **Metadata** page (`/metadata`) maintains the
+The **Metadata** page (`/metadata`) inspects the
 [metadata taxonomy](../concept/vision.md#metadata-taxonomy) — `site`, `room`,
 `rack`, `asset_type`, … — that codex, the Grafana data source and gombinator use
-to find metrics. Sources rarely set these fields, so the wizard is where they
-are curated.
+to find metrics. These fields belong to the source, whether it currently
+supplies them or not. Changes must be made to its metric definition and then
+redeclared. See [Metadata ownership](../architecture/metadata-ownership.md)
+for the administrative exceptions.
+
+The current *Set metadata*, *Unify* and Inbox set-fields workflows described
+below still write directly to stored metadata. This is a known implementation
+error; they have not yet been changed to edit source definitions. Their
+values can be overwritten on redeclaration.
 
 ## Coverage
 

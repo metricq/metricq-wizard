@@ -10,7 +10,7 @@ Tasks marked *not yet supported* are tracked in [Open work](../roadmap/open-work
 | --- | --- |
 | See what needs a decision | **Inbox** |
 | Persist new metrics of a kind automatically proposed | **Inbox** → *Rules* → *New rule* (store in a database) |
-| Derive site, room, rack, … from metric names | *New rule* (set metadata fields) with a pattern like `elab.{room}.rack{rack}.*` |
+| Derive site, room, rack, … from metric names | Configure the producing source; current set-fields rules write to storage and need an ownership correction |
 | Clean up leftovers of removed sources and databases | **Inbox** → clean-up proposals |
 
 ## Metrics
@@ -22,8 +22,8 @@ Tasks marked *not yet supported* are tracked in [Open work](../roadmap/open-work
 | Find metrics nobody has decided about | Metric Library → state *undecided* |
 | Find metrics of a database or with problems | Metric Library → facets *database*, *issue* |
 | See which metadata fields are missing | **Metadata** → coverage → *… without value* |
-| Set site, room, rack, … for many metrics | Select them in the Metric Library → *Set metadata…* |
-| Clean up inconsistent spellings | **Metadata** → field → *Similar values* → *Unify…* |
+| Set site, room, rack, … for many metrics | Edit the producing source definitions and redeclare; current *Set metadata…* bypasses source ownership |
+| Clean up inconsistent spellings | **Metadata** → field → *Similar values* to inspect; correct producer definitions (*Unify…* still writes directly to storage) |
 | Work on many metrics at once | Metric Library → select rows or *Select all … results* → selection bar |
 | See who produces a metric | Metric page → *Source* panel |
 | See who consumes a metric | Metric page → *Consumers* panel (from RabbitMQ bindings) |

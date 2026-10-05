@@ -56,6 +56,7 @@ nav:
   - Architecture:
       - Components: architecture/overview.md
       - Data model: architecture/data-model.md
+      - Metadata ownership: architecture/metadata-ownership.md
       - Metric lifecycle: architecture/metric-lifecycle.md
       - Background jobs: architecture/jobs.md
   - Operations:

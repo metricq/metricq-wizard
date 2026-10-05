@@ -30,16 +30,18 @@ discovery state ([Metric Library](../usage/metric-library.md),
 - Issue facets reflect the last health scan, not the current state
   ([Phase 5](#phase-5-health-done)).
 
-## Phase 3: Metadata curation — done
+## Phase 3: Metadata curation — source ownership correction pending
 
 Coverage per field, metrics without a field, setting fields for a selection
 with suggested values, unifying similar values, required fields in the health
 scan, and marks for fields set in the wizard ([Metadata](../usage/metadata.md)).
 Left over:
 
-- Fields a source declares itself are overwritten on its next declaration;
-  correcting them needs metadata overrides in the manager
-  ([Phase 7](#phase-7-lifecycle-operations)).
+- Replace direct taxonomy writes from bulk assignment, Unify and Inbox
+  set-fields proposals with changes to the producer's metric definition.
+  Reconfigure/redeclare and check the result. All ordinary metadata belongs
+  to the source, including missing fields; see
+  [Metadata ownership](../architecture/metadata-ownership.md).
 - Coverage of a filtered set is limited to 50,000 metrics (the manager reads
   their documents).
 
@@ -80,7 +82,6 @@ client, and a Prometheus endpoint ([Cluster Health](../usage/cluster-health.md),
 Depend on manager extensions; see the
 [vision](../concept/vision.md#required-manager-extensions).
 
-- Metadata overrides for fields a source declares (unit, description).
 - Remove a metric from a database; move it to another database.
 - Rename, once a database supports it.
 
