@@ -290,6 +290,10 @@ func allowedAge(metadata map[string]any) time.Duration {
 		if d, err := time.ParseDuration(interval); err == nil {
 			allowed += d
 		}
+	case json.Number:
+		if n, err := interval.Float64(); err == nil {
+			allowed += time.Duration(n * float64(time.Second))
+		}
 	case float64:
 		allowed += time.Duration(interval * float64(time.Second))
 	}

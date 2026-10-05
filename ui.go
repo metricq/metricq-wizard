@@ -853,7 +853,7 @@ func (u *ui) backups(ctx context.Context, token string) ([]string, error) {
 func (u *ui) saveRawConfig(w http.ResponseWriter, r *http.Request, token string) {
 	_ = r.ParseForm()
 	var config map[string]any
-	if err := json.Unmarshal([]byte(r.FormValue("config")), &config); err != nil {
+	if err := decodeJSONBytes([]byte(r.FormValue("config")), &config); err != nil {
 		u.preview(w, r, nil, fmt.Errorf("invalid JSON: %w", err))
 		return
 	}
@@ -1095,7 +1095,7 @@ func (u *ui) sourceDiscovery(w http.ResponseWriter, r *http.Request, token strin
 			return "", err
 		}
 		var value any
-		if json.Unmarshal(body, &value) == nil {
+		if decodeJSONBytes(body, &value) == nil {
 			pretty, _ := json.MarshalIndent(value, "", "  ")
 			return string(pretty), nil
 		}
@@ -1165,7 +1165,7 @@ func (u *ui) httpSourceMetrics(w http.ResponseWriter, r *http.Request, token str
 			return "", err
 		}
 		var object map[string]any
-		if err = json.Unmarshal(body, &object); err != nil {
+		if err = decodeJSONBytes(body, &object); err != nil {
 			return "", fmt.Errorf("response is not a JSON object: %w", err)
 		}
 		pretty, _ := json.Marshal(object)
@@ -1179,7 +1179,7 @@ func (u *ui) renderHTTPSourceMetrics(w http.ResponseWriter, job backgroundJob) {
 		Path string `json:"path"`
 	}
 	var values map[string]any
-	if json.Unmarshal([]byte(job.Param), &params) != nil || json.Unmarshal([]byte(job.Result), &values) != nil {
+	if decodeJSONBytes([]byte(job.Param), &params) != nil || decodeJSONBytes([]byte(job.Result), &values) != nil {
 		fmt.Fprintf(w, `<pre class="job-result">%s</pre>`, template.HTMLEscapeString(job.Result))
 		return
 	}
@@ -1306,7 +1306,7 @@ func (u *ui) renderBACnetObjects(w http.ResponseWriter, job backgroundJob) {
 }
 func decodeBACnetMap(data string) (map[string]map[string]any, error) {
 	var envelope map[string]json.RawMessage
-	if err := json.Unmarshal([]byte(data), &envelope); err != nil {
+	if err := decodeJSONBytes([]byte(data), &envelope); err != nil {
 		return nil, err
 	}
 	out := map[string]map[string]any{}
@@ -1315,7 +1315,7 @@ func decodeBACnetMap(data string) (map[string]map[string]any, error) {
 			continue
 		}
 		var value map[string]any
-		if err := json.Unmarshal(raw, &value); err == nil {
+		if err := decodeJSONBytes(raw, &value); err == nil {
 			out[key] = value
 		}
 	}
@@ -1425,7 +1425,7 @@ func (u *ui) sourceItem(w http.ResponseWriter, r *http.Request, token, group str
 func (u *ui) saveSourceItem(w http.ResponseWriter, r *http.Request, token, group string, index int) {
 	_ = r.ParseForm()
 	var item any
-	if err := json.Unmarshal([]byte(r.FormValue("item")), &item); err != nil {
+	if err := decodeJSONBytes([]byte(r.FormValue("item")), &item); err != nil {
 		u.preview(w, r, nil, fmt.Errorf("invalid item JSON: %w", err))
 		return
 	}
@@ -1439,7 +1439,7 @@ func (u *ui) deleteSourceItem(w http.ResponseWriter, r *http.Request, token, gro
 func (u *ui) addSourceItem(w http.ResponseWriter, r *http.Request, token, group string, mapped bool) {
 	_ = r.ParseForm()
 	var item any
-	if err := json.Unmarshal([]byte(r.FormValue("item")), &item); err != nil {
+	if err := decodeJSONBytes([]byte(r.FormValue("item")), &item); err != nil {
 		u.preview(w, r, nil, fmt.Errorf("invalid item JSON: %w", err))
 		return
 	}
@@ -1463,7 +1463,7 @@ func (u *ui) sourceMapItem(w http.ResponseWriter, r *http.Request, token, group,
 func (u *ui) saveSourceMapItem(w http.ResponseWriter, r *http.Request, token, group, key string) {
 	_ = r.ParseForm()
 	var item any
-	if err := json.Unmarshal([]byte(r.FormValue("item")), &item); err != nil {
+	if err := decodeJSONBytes([]byte(r.FormValue("item")), &item); err != nil {
 		u.preview(w, r, nil, fmt.Errorf("invalid item JSON: %w", err))
 		return
 	}
@@ -1698,7 +1698,7 @@ func (u *ui) saveDatabase(w http.ResponseWriter, r *http.Request) {
 func (u *ui) saveCombinator(w http.ResponseWriter, r *http.Request) {
 	_ = r.ParseForm()
 	var expression any
-	if err := json.Unmarshal([]byte(r.FormValue("expression")), &expression); err != nil || expression == nil {
+	if err := decodeJSONBytes([]byte(r.FormValue("expression")), &expression); err != nil || expression == nil {
 		u.preview(w, r, nil, fmt.Errorf("invalid expression JSON: %v", err))
 		return
 	}

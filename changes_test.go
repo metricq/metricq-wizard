@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
 	"reflect"
 	"sort"
 	"strings"
@@ -48,7 +47,7 @@ func (f *fakeCouch) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		reply(200, map[string]bool{"ok": true})
 		return
 	}
-	id, _ := url.PathUnescape(parts[1])
+	id := parts[1]
 	docs, ok := f.dbs[db]
 	if !ok {
 		reply(404, map[string]string{"error": "not_found"})
@@ -62,7 +61,7 @@ func (f *fakeCouch) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		rows := []map[string]any{}
 		for _, key := range body.Keys {
 			if _, ok := docs[key]; ok {
-				rows = append(rows, map[string]any{"id": key, "key": key})
+				rows = append(rows, map[string]any{"id": key, "key": key, "value": map[string]any{"rev": docs[key]["_rev"], "deleted": docs[key]["_deleted"] == true}})
 			} else {
 				rows = append(rows, map[string]any{"key": key, "error": "not_found"})
 			}
@@ -73,7 +72,9 @@ func (f *fakeCouch) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if id == "_all_docs" {
 		ids := []string{}
 		for id := range docs {
-			ids = append(ids, id)
+			if docs[id]["_deleted"] != true {
+				ids = append(ids, id)
+			}
 		}
 		sort.Strings(ids)
 		rows := []map[string]any{}
@@ -86,7 +87,7 @@ func (f *fakeCouch) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	current, exists := docs[id]
 	switch r.Method {
 	case "GET":
-		if !exists {
+		if !exists || current["_deleted"] == true {
 			reply(404, map[string]string{"error": "not_found"})
 			return
 		}
@@ -115,7 +116,9 @@ func (f *fakeCouch) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			reply(409, map[string]string{"error": "conflict"})
 			return
 		}
-		delete(docs, id)
+		rev := 0
+		fmt.Sscanf(fmt.Sprint(current["_rev"]), "%d-", &rev)
+		docs[id] = map[string]any{"_id": id, "_rev": fmt.Sprintf("%d-x", rev+1), "_deleted": true}
 		reply(200, map[string]bool{"ok": true})
 	}
 }
@@ -133,7 +136,7 @@ func (f *fakeCouch) put(db, id string, doc map[string]any) {
 func (f *fakeCouch) get(db, id string) map[string]any {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	if doc, ok := f.dbs[db][id]; ok {
+	if doc, ok := f.dbs[db][id]; ok && doc["_deleted"] != true {
 		return stripCouch(doc)
 	}
 	return nil
@@ -318,7 +321,7 @@ func TestRollbackRestoresAndWarns(t *testing.T) {
 		t.Fatal(err)
 	}
 	rollback, err := s.planRollback(context.Background(), record.ID)
-	if err != nil || len(rollback.Warnings) != 0 || rollback.Docs[0].After["x"] != 1.0 {
+	if err != nil || len(rollback.Warnings) != 0 || fmt.Sprint(rollback.Docs[0].After["x"]) != "1" {
 		t.Fatalf("rollback %+v %v", rollback, err)
 	}
 	if _, err = s.applyChange(context.Background(), rollback, "bob", "", nil); err != nil {
@@ -420,5 +423,50 @@ func TestEnsureChangesDBIsIdempotent(t *testing.T) {
 	}
 	if rev := fake.dbs[changesDB]["_design/changes"]["_rev"]; rev != "1-x" {
 		t.Fatalf("design document rewritten: rev %v", rev)
+	}
+}
+
+func TestRollbackRecreatesDeletedClient(t *testing.T) {
+	s, fake := testService(t)
+	fake.put("config", "sink-a", map[string]any{"label": "original"})
+	fake.put("clients", "sink-a", map[string]any{"hostname": "h"})
+	plan, err := s.planDeleteClient(context.Background(), "sink-a", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	record, err := s.applyChange(context.Background(), plan, "alice", "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rollback, err := s.planRollback(context.Background(), record.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rollback.Docs) != 2 {
+		t.Fatalf("rollback: %+v", rollback)
+	}
+	for _, doc := range rollback.Docs {
+		if doc.rev != "2-x" || doc.Before != nil {
+			t.Fatalf("missing tombstone revision: %+v", doc)
+		}
+	}
+	if _, err := s.applyChange(context.Background(), rollback, "alice", "", nil); err != nil {
+		t.Fatal(err)
+	}
+	if fake.get("config", "sink-a")["label"] != "original" || fake.get("clients", "sink-a")["hostname"] != "h" {
+		t.Fatal("client not restored")
+	}
+}
+
+func TestTombstoneRevisionDetectsConcurrentRecreation(t *testing.T) {
+	s, fake := testService(t)
+	fake.dbs["config"]["sink-a"] = map[string]any{"_id": "sink-a", "_rev": "2-x", "_deleted": true}
+	plan, err := s.planCreateClient(context.Background(), "sink-a")
+	if err != nil {
+		t.Fatal(err)
+	}
+	fake.dbs["config"]["sink-a"]["_rev"] = "4-x"
+	if _, err := s.applyChange(context.Background(), plan, "alice", "", nil); err == nil || !strings.Contains(err.Error(), "changed since") {
+		t.Fatalf("expected revision conflict: %v", err)
 	}
 }

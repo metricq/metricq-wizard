@@ -9,6 +9,7 @@ service.go           MetricQ agent, manager RPCs, discovery, RabbitMQ bindings, 
 couch.go             minimal CouchDB client (list, get, put, delete)
 handlers.go          JSON API: metrics, clients, backups, live WebSocket
 admin_handlers.go    JSON API: sources, issues
+expression.go        combinator expression validation, evaluation and construction
 workshop.go          JSON API: databases, combinators; interval validation
 lifecycle.go         metric-to-database lookup, lifecycle API handler
 changes.go           changes: plans, diff, pending plans, apply and record, rollback, wizard_changes
@@ -30,6 +31,7 @@ ui.go                HTML UI: router, page handlers, source helpers, health scan
 web/templates/*.html Go templates, one file per page plus fragments
 web/*.js             live chart, expression editor, topology filter; ui.js: error toasts and the metric selection
 web/htmx.min.js      vendored HTMX 2.0.9 (licence in web/HTMX-LICENSE)
+tests/               Node regression tests for the expression editor
 docs/                this documentation (MkDocs, published by GitHub Pages)
 ```
 
@@ -56,6 +58,8 @@ CouchDB themselves.
 - Writes go through `service.applyChange`; plans are built with
   `service.planEdit`/`planConfigEdit`, which work on copies of the current
   documents and keep their revision for the check before applying.
+- CouchDB paths encode each document ID once, including IDs with reserved URL characters.
+- Arbitrary JSON values use `json.Number` to preserve integer precision.
 - `stripCouch` removes `_id`, `_rev` and `x-metricq-id` before showing or
   comparing documents.
 - Edits that the user prepared on a loaded page carry `config_hash`

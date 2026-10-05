@@ -1,6 +1,9 @@
 package main
 
-import "testing"
+import (
+	"context"
+	"testing"
+)
 
 func TestParseDurationNS(t *testing.T) {
 	n, err := parseDurationNS("250ms")
@@ -20,5 +23,31 @@ func TestValidateDatabaseIntervals(t *testing.T) {
 		if err := validateDatabaseIntervals(tc.min, tc.max, tc.factor); err == nil {
 			t.Fatalf("accepted invalid intervals: %+v", tc)
 		}
+	}
+}
+
+func TestCombinatorRejectsInvalidExpressions(t *testing.T) {
+	s, fake := testService(t)
+	fake.put("config", "transformer-combinator", map[string]any{"metrics": map[string]any{}})
+	for _, raw := range []string{`true`, `{"operation":"foo"}`, `{"operation":"+","left":"a"}`, `{"operation":"sum","inputs":[]}`, `{"operation":"throttle","input":"a","cooldown_period":"bad"}`} {
+		var expression any
+		if err := decodeJSONBytes([]byte(raw), &expression); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.planCombinatorMetric(context.Background(), "transformer-combinator", "combined", expression, "", false); err == nil {
+			t.Fatalf("accepted %s", raw)
+		}
+	}
+	for _, raw := range []string{`42`, `"a"`, `{"operation":"+","left":"a","right":2}`, `{"operation":"sum","inputs":["a","b"]}`, `{"operation":"throttle","input":"a","cooldown_period":"10s"}`} {
+		var expression any
+		if err := decodeJSONBytes([]byte(raw), &expression); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.planCombinatorMetric(context.Background(), "transformer-combinator", "combined", expression, "", false); err != nil {
+			t.Fatalf("rejected %s: %v", raw, err)
+		}
+	}
+	if fake.count(changesDB) != 0 {
+		t.Fatal("planning wrote changes")
 	}
 }

@@ -463,6 +463,9 @@ func truthyValue(v any) bool {
 		return x
 	case string:
 		return x != ""
+	case json.Number:
+		n, err := x.Float64()
+		return err != nil || n != 0
 	case float64:
 		return x != 0
 	}

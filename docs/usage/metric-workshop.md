@@ -67,6 +67,11 @@ The expression is a tree of operations (`+`, `-`, `*`, `/`, `sum`, `min`,
 "<metric>": {"expression": {"operation": "sum", "inputs": ["a.power", "b.power"]}}
 ```
 
+The UI and JSON API validate expressions before planning a change: binary
+operations require both operands, `sum`/`min`/`max` require at least one input,
+and `throttle` requires an input and a duration such as `10s`. Unknown
+operations, empty metric names and invalid expression types are rejected.
+
 Saving an existing metric requires the hash of the entry as it was loaded; if
 someone else changed it in the meantime the save is rejected with *metric was
 changed by another user* ([concurrent edits](changes.md#concurrent-edits)).

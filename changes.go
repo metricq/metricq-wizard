@@ -89,7 +89,7 @@ func deepCopy(doc map[string]any) map[string]any {
 	}
 	b, _ := json.Marshal(doc)
 	var out map[string]any
-	_ = json.Unmarshal(b, &out)
+	_ = decodeJSONBytes(b, &out)
 	return out
 }
 
@@ -108,15 +108,12 @@ func (s *service) loadDoc(ctx context.Context, db, id string) (map[string]any, s
 	doc, err := s.couch.get(ctx, db, id)
 	if err != nil {
 		if isNotFound(err) {
-			return nil, "", nil
+			rev, lookupErr := s.couch.deletedRevision(ctx, db, id)
+			return nil, rev, lookupErr
 		}
 		return nil, "", err
 	}
 	return stripCouch(doc), fmt.Sprint(doc["_rev"]), nil
-}
-
-func isNotFound(err error) bool {
-	return err != nil && strings.Contains(err.Error(), "404")
 }
 
 // planEdit plans a modification of one document by mutate, which works on a
@@ -131,7 +128,7 @@ func (s *service) planEdit(ctx context.Context, db, id string, mutate func(curre
 	if err != nil {
 		return docChange{}, err
 	}
-	// normalize numbers (json.Number, int64) to what CouchDB returns
+	// Preserve JSON numbers through the plan and its copies.
 	return docChange{DB: db, ID: id, Before: current, After: deepCopy(after), rev: rev}, nil
 }
 
@@ -290,7 +287,7 @@ func changeID(now time.Time) string {
 func (s *service) saveChange(ctx context.Context, record *changeRecord, rev *string) error {
 	doc := map[string]any{}
 	b, _ := json.Marshal(record)
-	_ = json.Unmarshal(b, &doc)
+	_ = decodeJSONBytes(b, &doc)
 	delete(doc, "id")
 	if *rev != "" {
 		doc["_rev"] = *rev
@@ -409,7 +406,7 @@ func (s *service) change(ctx context.Context, id string) (*changeRecord, error) 
 func decodeChange(id string, doc map[string]any) (*changeRecord, error) {
 	b, _ := json.Marshal(stripCouch(doc))
 	var record changeRecord
-	if err := json.Unmarshal(b, &record); err != nil {
+	if err := decodeJSONBytes(b, &record); err != nil {
 		return nil, err
 	}
 	record.ID = id
@@ -485,7 +482,7 @@ func (s *service) ensureChangesDB(ctx context.Context) error {
 func jsonRoundTrip(v any) any {
 	b, _ := json.Marshal(v)
 	var out any
-	_ = json.Unmarshal(b, &out)
+	_ = decodeJSONBytes(b, &out)
 	return out
 }
 

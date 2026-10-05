@@ -413,6 +413,11 @@ func (s *service) planCombinatorMetric(ctx context.Context, token, name string, 
 	if name == "" {
 		return nil, fmt.Errorf("metric name is required")
 	}
+	if expression != nil {
+		if _, err := validateExpression(expression); err != nil {
+			return nil, err
+		}
+	}
 	summary := "Save combined metric " + name
 	if expression == nil {
 		summary = "Delete combined metric " + name

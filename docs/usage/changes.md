@@ -87,7 +87,9 @@ and are not recorded as changes.
 the change wrote to its content before the change — including deleting
 documents the change created and recreating documents it deleted. If a document
 was changed again afterwards, the dialog warns that those later changes are
-discarded too. Reconfiguring the affected clients is preselected.
+discarded too. Recreating a deleted document uses its CouchDB tombstone
+revision, which is also checked for concurrent changes. Integer values retain
+their exact precision in plans, backups and rollback records. Reconfiguring the affected clients is preselected.
 
 ## Backups
 
