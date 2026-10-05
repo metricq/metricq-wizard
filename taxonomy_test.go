@@ -26,28 +26,18 @@ func TestMissingFilter(t *testing.T) {
 	}
 }
 
-func TestPlanSetField(t *testing.T) {
+func TestPlanSetFieldRejectsDirectMetadataWrites(t *testing.T) {
 	s, fake := testService(t)
 	fake.put("metadata", "a.x", map[string]any{"site": "old"})
-	fake.put("metadata", "a.y", map[string]any{})
 	value := "dresden"
-	plan, err := s.planSetField(context.Background(), []string{"a.x", "a.y", "a.missing"}, "site", &value)
-	if err != nil {
-		t.Fatal(err)
+	for _, v := range []*string{&value, nil} {
+		plan, err := s.planSetField(context.Background(), []string{"a.x"}, "site", v)
+		if err == nil || plan != nil {
+			t.Fatal("direct metadata edit accepted")
+		}
 	}
-	if len(plan.Docs) != 2 || plan.Docs[0].After["site"] != "dresden" || plan.Docs[1].After["site"] != "dresden" || len(plan.Skipped) != 1 {
-		t.Fatalf("plan %+v", plan)
-	}
-	plan, _ = s.planSetField(context.Background(), []string{"a.x"}, "site", nil)
-	if _, ok := plan.Docs[0].After["site"]; ok || plan.Summary != "Remove site from a.x" {
-		t.Fatalf("remove plan %+v", plan)
-	}
-	if _, err := s.planSetField(context.Background(), []string{"a.x"}, "source", &value); err == nil {
-		t.Fatal("source must not be assignable")
-	}
-	empty := " "
-	if _, err := s.planSetField(context.Background(), []string{"a.x"}, "site", &empty); err == nil {
-		t.Fatal("empty value accepted")
+	if fake.get("metadata", "a.x")["site"] != "old" || fake.count(changesDB) != 0 {
+		t.Fatal("metadata was changed")
 	}
 }
 

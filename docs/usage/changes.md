@@ -22,7 +22,7 @@ Saving an editor, a lifecycle action, a database assignment, restoring a
 backup, deleting a client and every other write opens a dialog instead of
 writing immediately. It shows
 
-- the summary and, for each affected document, a field-level diff (removed
+- the summary and, for each affected document, an expandable field-level diff (removed
   values red, new values green),
 - metrics that are skipped and why (for example *historic metrics cannot be
   deleted*),
@@ -56,8 +56,10 @@ Applying a change
    records each answer,
 6. updates the record to `applied`.
 
-The result dialog shows the status, each reconfigure answer and a link to the
-change record; *Done* returns to the page the change started from.
+After applying, the review closes and the destination page refreshes. An
+inline result shows status, reconfigure answers and the change-record link;
+it stays visible until dismissed. HTTP metric edits also report whether the
+expected declaration was observed.
 
 ## Change records
 
@@ -68,7 +70,7 @@ the before/after diff of every document.
 
 | Field | Content |
 | --- | --- |
-| `kind` | `edit-config`, `create-client`, `delete-client`, `restore`, `reconfigure`, `lifecycle`, `metadata`, `database`, `combinator`, `rule`, `rollback` |
+| `kind` | `edit-config`, `create-client`, `delete-client`, `restore`, `reconfigure`, `lifecycle`, `metadata` (historical), `source-metadata`, `database`, `combinator`, `rule`, `rollback` |
 | `summary`, `reason` | what and why |
 | `user` | see [Security](../operations/security.md#users) |
 | `time` | RFC 3339 with nanoseconds |
@@ -76,6 +78,7 @@ the before/after diff of every document.
 | `documents` | `db`, `id`, `before`, `after` (`null` = absent) and `result` per document |
 | `skipped` | metric → reason |
 | `reconfigure` | `token`, `ok`, `error`, `time` per client |
+| `metadata_checks` | optional source-definition checks: `metric`, `source`, `expected`, `observed`, `status` (`not_requested`, `reconfigure_failed`, `pending`, `observed`), optional `error` |
 | `rollback_of` | the change a rollback reverts |
 
 Discovery answers, health-scan issues and dismissing issues are runtime data

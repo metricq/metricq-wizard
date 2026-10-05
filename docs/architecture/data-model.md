@@ -8,7 +8,7 @@ only background jobs and changes waiting for review.
 | --- | --- | --- | --- | --- |
 | `config` | manager, wizard | client token | all pages | configuration edits, client create/delete, database assignment, combined metrics |
 | `clients` | wizard | client token; `_local/wizard-discovery` | client list, consumer mapping, last discovery round | discovery answers and round, deleted with the client |
-| `metadata` | source definitions persisted by manager; administrative fields by manager/wizard | metric name | catalog, lifecycle, health scan, topology | lifecycle actions; current direct taxonomy writes are a known ownership deviation |
+| `metadata` | source definitions persisted by manager; administrative fields by manager/wizard | metric name | catalog, lifecycle, health scan, topology | lifecycle actions; source-owned fields are edited through source configurations |
 | `config_backup` | wizard | `backup-<token>-<time>` | backup lists and views | before every configuration change |
 | `issues` | wizard | `<type>-metric-<metric>`, `<type>-client-<token>` | Cluster Health, metric page, catalog, Inbox, `/prometheus` | health scan, dismiss |
 | `wizard_rules` | wizard | `rule-<name>-<time>` | Inbox, rules | rule changes |

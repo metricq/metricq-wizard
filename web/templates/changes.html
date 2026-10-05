@@ -1,19 +1,20 @@
 {{define "change_preview"}}
-<div class="modal-backdrop" onclick="if(event.target===this)this.parentNode.innerHTML=''"><section class="panel modal-dialog" role="dialog" aria-modal="true">
+<div class="modal-backdrop" data-modal-backdrop><section class="panel modal-dialog" role="dialog" aria-modal="true">
 {{if .Error}}
   <div class="panel-title"><b>Change not possible</b></div>
   <div class="list-item error">{{.Error}}</div>
-  <div class="actions modal-actions"><button type="button" class="secondary" onclick="document.getElementById('modal').innerHTML=''">Close</button></div>
+  <div class="actions modal-actions"><button type="button" class="secondary" data-close-modal>Close</button></div>
 {{else}}
   <div class="panel-title"><b>{{.Plan.Summary}}</b><span>Review before applying</span></div>
   {{range .Plan.Warnings}}<div class="list-item warning">{{.}}</div>{{end}}
   {{range .Plan.Notes}}<div class="list-item note">{{.}}</div>{{end}}
   {{if .Plan.Skipped}}<details class="skipped" open><summary>{{len .Plan.Skipped}} skipped</summary><table class="meta">{{range $name, $reason := .Plan.Skipped}}<tr><td>{{$name}}</td><td>{{$reason}}</td></tr>{{end}}</table></details>{{end}}
-  {{template "change_documents" .Plan.Docs}}
-  <form class="form" hx-post="/changes/pending/{{.ID}}" hx-target="#modal" hx-indicator="#apply-indicator">
+  <div class="review-summary"><p>{{len .Plan.Docs}} document(s) will change. Review the affected objects and activation below.</p><ul>{{range .Plan.Docs}}<li>{{.Operation}} <b>{{.ID}}</b>{{if eq .DB "config"}} configuration{{end}}</li>{{end}}</ul></div>
+  <details class="advanced"><summary>Review field changes</summary>{{template "change_documents" .Plan.Docs}}</details>
+  <form class="form" hx-post="/changes/pending/{{.ID}}" hx-target="#modal" hx-indicator="#apply-indicator" hx-disabled-elt="find button">
     <label>Reason <small>(optional, stored with the change)</small><input name="reason" maxlength="500" placeholder="Why is this changed?"></label>
     {{if .Plan.Reconfigure}}<div class="reconfigure-choice">{{$checked := .ReconfigureChecked}}{{range .Plan.Reconfigure}}<label class="check"><input type="checkbox" name="reconfigure_token" value="{{.}}" {{if $checked}}checked{{end}}> Reconfigure <b>{{.}}</b> afterwards</label>{{end}}</div>{{end}}
-    <div class="actions modal-actions"><button>Apply</button><button type="button" class="secondary" onclick="document.getElementById('modal').innerHTML=''">Cancel</button><span id="apply-indicator" class="htmx-indicator loading">Applying…</span></div>
+    <div class="actions modal-actions"><button>Apply</button><button type="button" class="secondary" data-close-modal>Cancel</button><span id="apply-indicator" class="htmx-indicator loading">Applying…</span></div>
   </form>
 {{end}}
 </section></div>
@@ -27,19 +28,24 @@
 {{end}}
 
 {{define "change_result"}}
-<div class="modal-backdrop"><section class="panel modal-dialog" role="dialog" aria-modal="true">
-  {{if .Change}}<div class="panel-title"><b>{{.Change.Summary}}</b><span class="chip {{if ne .Change.Status "applied"}}bad{{end}}">{{.Change.Status}}</span></div>{{else}}<div class="panel-title"><b>Change not applied</b></div>{{end}}
-  {{if .Error}}<div class="list-item error">{{.Error}}</div>{{end}}
-  {{if .Change}}{{template "reconfigure_results" .Change.Reconfigure}}
-  <div class="list-item"><a href="/changes/{{path .Change.ID}}">Change record {{.Change.ID}}</a></div>{{end}}
-  <div class="actions modal-actions">{{if .Return}}<a class="button" href="{{.Return}}">Done</a>{{else}}<button type="button" onclick="document.getElementById('modal').innerHTML=''">Close</button>{{end}}</div>
-</section></div>
+<section class="change-feedback {{if .Error}}has-error{{end}}" data-change-result data-return="{{.Return}}" {{if .Change}}{{if eq .Change.Status "applied"}}data-refresh="true"{{end}}{{end}} role="status">
+<div class="feedback-heading"><b>{{if .Change}}{{.Change.Summary}}{{else}}Change not applied{{end}}</b><button type="button" class="secondary compact" data-dismiss-feedback>Dismiss</button></div>
+{{if .Error}}<p class="error">{{.Error}}</p>{{end}}
+{{if .Change}}<p>{{if eq .Change.Status "applied"}}Saved.{{else}}The change did not complete. Review the record before retrying.{{end}}</p>{{template "reconfigure_results" .Change.Reconfigure}}
+{{template "metadata_checks" .Change.MetadataChecks}}
+<p><a href="/changes/{{path .Change.ID}}" hx-get="/changes/{{path .Change.ID}}" hx-target="#content" hx-push-url="true">View change record</a></p>{{end}}
+{{if .Return}}<a href="{{.Return}}" class="feedback-fallback">Return to previous view</a>{{end}}
+</section>
+{{end}}
+
+{{define "metadata_checks"}}
+{{range .}}<p class="metadata-check">{{if eq .Status "observed"}}Declared metadata matches the change for <b>{{.Metric}}</b>.{{else if eq .Status "not_requested"}}Configuration saved for <b>{{.Metric}}</b>; source reconfiguration was not requested.{{else if eq .Status "reconfigure_failed"}}The source did not accept reconfiguration. New metadata for <b>{{.Metric}}</b> has not been verified.{{else}}Reconfiguration accepted; matching metadata for <b>{{.Metric}}</b> has not yet been observed.{{if .Error}} {{.Error}}{{end}}{{end}} <a href="/metrics/{{path .Metric}}" hx-get="/metrics/{{path .Metric}}" hx-target="#content" hx-push-url="true">Inspect current metadata</a></p>{{end}}
 {{end}}
 
 {{define "reconfigure_results"}}{{range .}}<div class="list-item {{if not .OK}}error{{end}}">Reconfigure <b>{{.Token}}</b>: {{if .OK}}accepted by the client{{else}}failed — {{.Error}}{{end}}</div>{{end}}{{end}}
 
 {{define "changes"}}
-<section class="page-title"><h1>Changes 🗂️ <span class="lead">{{if .Token}}of {{.Token}}{{else}}Everything changed through the wizard{{end}}</span></h1>{{if .Token}}<a href="/changes" hx-get="/changes" hx-target="#content" hx-push-url="true">All changes</a>{{end}}</section>
+<section class="page-title"><h1>Changes <span class="lead">{{if .Token}}of {{.Token}}{{else}}Everything changed through the wizard{{end}}</span></h1>{{if .Token}}<a href="/changes" hx-get="/changes" hx-target="#content" hx-push-url="true">All changes</a>{{end}}</section>
 <section class="panel">{{template "change_table" .}}</section>
 {{end}}
 
@@ -65,6 +71,7 @@
 {{if .Change.RollbackOf}}<tr><td>Rolls back</td><td><a href="/changes/{{path .Change.RollbackOf}}">{{.Change.RollbackOf}}</a></td></tr>{{end}}
 </table></section>
 {{if .Change.Reconfigure}}<section class="panel"><div class="panel-title"><b>Reconfigure</b></div>{{template "reconfigure_results" .Change.Reconfigure}}</section>{{end}}
+{{template "metadata_checks" .Change.MetadataChecks}}
 {{if .Change.Skipped}}<section class="panel"><div class="panel-title"><b>Skipped</b></div><table class="meta">{{range $name, $reason := .Change.Skipped}}<tr><td>{{$name}}</td><td>{{$reason}}</td></tr>{{end}}</table></section>{{end}}
 <section class="panel"><div class="panel-title"><b>Documents</b></div>{{template "change_documents" .Change.Docs}}</section>
 {{end}}

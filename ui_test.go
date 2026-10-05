@@ -154,3 +154,17 @@ func TestBuildDependencyEdges(t *testing.T) {
 		}
 	}
 }
+
+func TestSourceClientWithoutConfigurationStillOffersCreation(t *testing.T) {
+	s, fake := testService(t)
+	fake.put("clients", "source-discovered", map[string]any{"hostname": "meter"})
+	u, err := newUI(s, os.DirFS("web"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := httptest.NewRecorder()
+	u.ServeHTTP(w, httptest.NewRequest("GET", "/clients/source-discovered", nil))
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "Create configuration") {
+		t.Fatalf("discovered source inaccessible: %d %s", w.Code, w.Body.String())
+	}
+}

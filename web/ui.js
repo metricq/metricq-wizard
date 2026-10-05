@@ -15,19 +15,14 @@
     toast(message);
   });
   document.addEventListener('htmx:sendError', () => toast('The wizard is not reachable.'));
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') { const modal = document.getElementById('modal'); if (modal && modal.querySelector('form, [data-selection-list]')) modal.innerHTML = ''; }
-  });
-
-  // The selection of metrics survives navigation; it is kept in this
-  // browser's localStorage.
-  const KEY = 'metricq-wizard-selection';
+  // Selections belong to this browser tab's task, not every future session.
+  const KEY = 'metricq-wizard-task-selection';
   const load = () => {
-    try { return new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch (_) { return new Set(); }
+    try { return new Set(JSON.parse(sessionStorage.getItem(KEY) || '[]')); } catch (_) { return new Set(); }
   };
   let selection = load();
   const save = () => {
-    try { localStorage.setItem(KEY, JSON.stringify([...selection].sort())); } catch (_) { /* private mode: selection lasts for this page only */ }
+    try { sessionStorage.setItem(KEY, JSON.stringify([...selection].sort())); } catch (_) { /* private mode: selection lasts for this page only */ }
     render();
   };
   const names = () => [...selection].sort();
@@ -36,6 +31,10 @@
     const bar = document.getElementById('selection-bar');
     if (bar) {
       bar.hidden = selection.size === 0;
+      const visible = new Set([...document.querySelectorAll('#catalog-results [data-select-metric]')].map(x => x.dataset.selectMetric));
+      const outside = [...selection].filter(n => !visible.has(n)).length;
+      const hint = bar.querySelector('[data-selection-outside]');
+      if (hint) hint.textContent = outside ? outside + ' outside this page · review the selection before applying' : '';
       bar.querySelectorAll('[data-selection-count]').forEach((x) => { x.textContent = selection.size === 1 ? '1 metric' : selection.size + ' metrics'; });
       const webview = bar.querySelector('[data-selection-webview]');
       if (webview) webview.href = bar.dataset.webview + '#.now-1h*now*' + names().join('*');
@@ -50,6 +49,7 @@
     root.querySelectorAll('[data-select-page]').forEach((box) => {
       const boxes = [...box.closest('table').querySelectorAll('[data-select-metric]')];
       box.checked = boxes.length > 0 && boxes.every((b) => b.checked);
+      box.indeterminate = boxes.some(b => b.checked) && !box.checked;
     });
     root.querySelectorAll('[data-selection-size]').forEach((x) => { x.textContent = selection.size; });
   };
@@ -99,13 +99,14 @@
         toast(answer.names.length + ' metrics added to the selection' + (answer.names.length >= answer.limit ? ' (limit reached)' : '') + '.', false);
       } catch (error) { toast(error.message); } finally { button.disabled = false; }
     } else if (button.matches('[data-selection-action]')) {
-      post('/metrics/lifecycle', { action: button.dataset.selectionAction, metric: names() }, '#modal');
+      post('/metrics/lifecycle', { action: button.dataset.selectionAction, metric: names() }, '#modal').catch(error => toast(error.message));
     } else if (button.matches('[data-selection-dialog]')) {
-      const response = await fetch(button.dataset.selectionDialog, { headers: { 'HX-Request': 'true' } });
-      const modal = document.getElementById('modal');
-      modal.innerHTML = await response.text();
-      htmx.process(modal);
-      render(modal);
+      try {
+        const response = await fetch(button.dataset.selectionDialog, { headers: { 'HX-Request': 'true' } });
+        if (!response.ok) throw new Error(response.status + ' ' + response.statusText);
+        const modal = document.getElementById('modal');
+        modal.innerHTML = await response.text(); htmx.process(modal); render(modal);
+      } catch (error) { toast(error.message); }
     } else if (button.matches('[data-selection-show]')) {
       const modal = document.getElementById('modal');
       const items = names().map((n) => '<tr><td><a href="/metrics/' + encodeURIComponent(n) + '">' + escapeHTML(n) + '</a></td><td><button type="button" class="secondary" data-selection-remove="' + escapeHTML(n) + '">Remove</button></td></tr>').join('');
@@ -119,7 +120,7 @@
       save();
     } else if (button.matches('[data-load-selection]')) {
       if (selection.size === 0) { toast('The selection is empty. Select metrics in the Metric Library first.'); return; }
-      post(button.dataset.loadSelection, { metric: names() }, button.dataset.target);
+      post(button.dataset.loadSelection, { metric: names() }, button.dataset.target).catch(error => toast(error.message));
     }
   });
 
@@ -133,7 +134,7 @@
     else event.detail.parameters.metric = list;
   });
 
-  window.addEventListener('storage', (event) => { if (event.key === KEY) { selection = load(); render(); } });
+  document.addEventListener('wizard:selection-refresh', () => render());
   document.addEventListener('htmx:afterSwap', (event) => {
     render(event.detail.target);
     const auto = event.detail.target.querySelector('[data-load-selection][data-auto]');

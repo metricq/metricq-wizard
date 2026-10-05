@@ -30,25 +30,23 @@ discovery state ([Metric Library](../usage/metric-library.md),
 - Issue facets reflect the last health scan, not the current state
   ([Phase 5](#phase-5-health-done)).
 
-## Phase 3: Metadata curation — source ownership correction pending
+## Phase 3: Metadata curation — source editing started
 
-Coverage per field, metrics without a field, setting fields for a selection
-with suggested values, unifying similar values, required fields in the health
-scan, and marks for fields set in the wizard ([Metadata](../usage/metadata.md)).
-Left over:
+Coverage, similar values and required-field health checks are available.
+Direct taxonomy writes are disabled. A metric can open its HTTP source
+definition, edit description/unit, review and reconfigure, and check the
+declared result ([Metadata](../usage/metadata.md)). Left over:
 
-- Replace direct taxonomy writes from bulk assignment, Unify and Inbox
-  set-fields proposals with changes to the producer's metric definition.
-  Reconfigure/redeclare and check the result. All ordinary metadata belongs
-  to the source, including missing fields; see
-  [Metadata ownership](../architecture/metadata-ownership.md).
+- Extend source-definition mapping beyond single literal HTTP hosts and
+  description/unit. Grouped definitions need a review of every affected metric.
+- Source-side taxonomy editing depends on each source's actual declaration
+  support; missing fields may require source-code changes.
 - Coverage of a filtered set is limited to 50,000 metrics (the manager reads
   their documents).
 
 ## Phase 4: Inbox and rules — done
 
-Rules for persisting, live-only, ignoring and setting fields (with name
-captures), the Inbox with grouped proposals and clean-up checks, and review
+Rules for persisting, live-only and ignoring, the Inbox with grouped proposals and clean-up checks, and review
 before every application ([Inbox and rules](../usage/inbox.md)). Left over:
 
 - Proposals are computed when the Inbox is opened; there is no count in the

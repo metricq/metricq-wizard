@@ -16,7 +16,7 @@ ported
 | Legacy feature | State | Notes |
 | --- | --- | --- |
 | Metric list and search | ✅ | Catalog with name and text search, lifecycle and flag filters, taxonomy, database and issue facets and paging; finds all metrics (legacy: historic only), given an updated manager. No fuzzy search; no unit or rate filters. |
-| Metric detail with metadata, source, consumers | ✅ | |
+| Metric detail with metadata, source, consumers | ✅ | Catalog inspector plus full details; HTTP description/unit editing at the source for unambiguous single-host definitions. |
 | Live chart | ✅ | Served by the wizard itself instead of `metricq-sink-websocket`. |
 | Issues on the metric page | ✅ | |
 | Archive (bulk) | ✅ | Plus *unarchive*, which the legacy UI did not offer. |

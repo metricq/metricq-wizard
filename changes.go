@@ -40,14 +40,15 @@ type docChange struct {
 }
 
 type changePlan struct {
-	Kind        string            `json:"kind"`
-	Summary     string            `json:"summary"`
-	Docs        []docChange       `json:"documents"`
-	Reconfigure []string          `json:"reconfigure_candidates,omitempty"`
-	Skipped     map[string]string `json:"skipped,omitempty"`
-	Warnings    []string          `json:"warnings,omitempty"`
-	Notes       []string          `json:"notes,omitempty"`
-	RollbackOf  string            `json:"rollback_of,omitempty"`
+	MetadataChecks []metadataCheck   `json:"metadata_checks,omitempty"`
+	Kind           string            `json:"kind"`
+	Summary        string            `json:"summary"`
+	Docs           []docChange       `json:"documents"`
+	Reconfigure    []string          `json:"reconfigure_candidates,omitempty"`
+	Skipped        map[string]string `json:"skipped,omitempty"`
+	Warnings       []string          `json:"warnings,omitempty"`
+	Notes          []string          `json:"notes,omitempty"`
+	RollbackOf     string            `json:"rollback_of,omitempty"`
 	// ReconfigureDefault preselects reconfiguring the candidates.
 	ReconfigureDefault bool `json:"-"`
 	// Return is the page to show after applying.
@@ -62,18 +63,19 @@ type reconfigureResult struct {
 }
 
 type changeRecord struct {
-	ID          string              `json:"id"`
-	Kind        string              `json:"kind"`
-	Summary     string              `json:"summary"`
-	Reason      string              `json:"reason,omitempty"`
-	User        string              `json:"user"`
-	Time        string              `json:"time"`
-	Status      string              `json:"status"`
-	Error       string              `json:"error,omitempty"`
-	Docs        []docChange         `json:"documents"`
-	Skipped     map[string]string   `json:"skipped,omitempty"`
-	Reconfigure []reconfigureResult `json:"reconfigure,omitempty"`
-	RollbackOf  string              `json:"rollback_of,omitempty"`
+	MetadataChecks []metadataCheck     `json:"metadata_checks,omitempty"`
+	ID             string              `json:"id"`
+	Kind           string              `json:"kind"`
+	Summary        string              `json:"summary"`
+	Reason         string              `json:"reason,omitempty"`
+	User           string              `json:"user"`
+	Time           string              `json:"time"`
+	Status         string              `json:"status"`
+	Error          string              `json:"error,omitempty"`
+	Docs           []docChange         `json:"documents"`
+	Skipped        map[string]string   `json:"skipped,omitempty"`
+	Reconfigure    []reconfigureResult `json:"reconfigure,omitempty"`
+	RollbackOf     string              `json:"rollback_of,omitempty"`
 }
 
 const (
@@ -328,6 +330,15 @@ func (s *service) applyChange(ctx context.Context, plan *changePlan, user, reaso
 		}
 	}
 
+	for _, check := range plan.MetadataChecks {
+		doc, err := s.couch.get(ctx, "metadata", check.Metric)
+		if err != nil {
+			return nil, err
+		}
+		if source, _ := metricSource(doc); source != check.Source {
+			return nil, fmt.Errorf("the source of %s changed since planning; reload before saving", check.Metric)
+		}
+	}
 	now := time.Now()
 	record := &changeRecord{ID: changeID(now), Kind: plan.Kind, Summary: plan.Summary, Reason: reason, User: user, Time: now.Format(time.RFC3339Nano), Status: changeApplying, Docs: docs, Skipped: plan.Skipped, RollbackOf: plan.RollbackOf}
 	recordRev := ""
@@ -367,6 +378,7 @@ func (s *service) applyChange(ctx context.Context, plan *changePlan, user, reaso
 		d.Result = "ok"
 	}
 	record.Reconfigure = s.reconfigureAll(ctx, reconfigure)
+	record.MetadataChecks = s.checkDeclarations(ctx, plan.MetadataChecks, record.Reconfigure)
 	record.Status = changeApplied
 	if err := s.saveChange(ctx, record, &recordRev); err != nil {
 		return record, fmt.Errorf("the change was applied, but updating its record failed: %w", err)

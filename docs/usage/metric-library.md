@@ -16,20 +16,22 @@ so a view can be bookmarked or shared.
 | **Search in: Description and text fields** | All words must occur, in any order and ignoring case, in `description`, `display_name`, `location_code` or `asset_id` (manager RPC `metrics.search`). |
 | **state** | *all* (default), *historic*, *not historic*, *live-only* or *undecided* ([Metric lifecycle](../architecture/metric-lifecycle.md)) |
 | **archived**, **hidden** | metrics with or without the flag |
-| **taxonomy facets** | one selection per [taxonomy field](../concept/vision.md#metadata-taxonomy) that has values (site, room, rack, …, source); *(no value)* selects metrics without the field |
+| **taxonomy facets** | one value per [taxonomy field](../concept/vision.md#metadata-taxonomy) (site, room, rack, …, source); `__missing__` selects metrics without the field |
 | **database** | metrics listed in a `db-*` configuration |
 | **issue** | metrics with an issue of a type from the last [health scan](cluster-health.md), or with *any* issue |
 
-Each facet value shows its number of metrics; choosing a value filters
-immediately. The counts of a facet take all other filters into account, but not
-the search text and not the facet's own selection, so other values stay
-selectable. Without a search term, the filtered metrics are listed
-(`metrics.resolve`). Results are shown 100 per page, sorted by name, with the
-total number of matches.
+Search and state stay above the results. **Additional filters** expands the less
+frequent controls and loads value suggestions on demand. Text fields apply on
+**Search** or Enter; select controls apply immediately. Active filters appear
+above the table and can be removed individually. Suggestion counts account for
+other filters, but not search text or their own field. Results are sorted by
+name, 100 per page, with a total count.
 
-The table shows description, source, unit, rate, the taxonomy fields set on
-the metric and the lifecycle chips `undecided`, `live-only`, `historic`,
-`archived` and `hidden`.
+The compact table shows name, description, unit and lifecycle state. Clicking
+a metric opens details beside the results, including its source, rate and
+**Edit at source**. Full details remain available through a separate link.
+The editor's return link preserves the catalog query and restores the recorded
+scroll position within the browser tab.
 
 !!! note "Manager version"
     The catalog needs a `metricq-manager` whose `metrics.resolve`,
@@ -48,21 +50,21 @@ metrics.
 Metrics are collected in a **selection** that survives navigation: tick the
 checkbox of a row, the header checkbox for the whole page, *Select all … results*
 for every match of the current search (at most 20,000), or *In selection* on a
-metric page. The selection is stored in the browser (local storage), per
-browser and user profile.
+metric page. The selection is stored in session storage for the current browser tab.
+The bar reports how many selected metrics are outside the visible results.
 
 While the selection is not empty, a bar below the navigation shows its size and
-these actions:
+**Store** and **Combine** as primary actions. **More** contains the other
+actions:
 
 | Action | Effect |
 | --- | --- |
 | Archive, Unarchive, Hide, Unhide, Mark live-only, Delete | lifecycle action for all selected metrics, see below |
-| Set metadata… | set or remove a taxonomy field ([Metadata](metadata.md#setting-fields)) |
 | Combine… | creates a combined metric from the selection ([Workshop](metric-workshop.md#creating-from-a-selection)) |
 | Store in database… | opens the [Workshop](metric-workshop.md) with the selection loaded |
 | Open in WebView | opens all selected metrics in WebView (only with `WIZARD_WEBVIEW_URL`) |
 | Open in codex | opens all selected metrics in metricq-codex for the last hour (only with `WIZARD_CODEX_URL`) |
-| Show | lists the selection; single metrics can be removed |
+| Review selection | lists the selection; single metrics can be removed |
 | Clear | empties the selection |
 
 The selection is kept after an action, so several actions can follow each
@@ -81,8 +83,7 @@ other.
 
 *Mark live-only* and *Delete* refuse metrics that are historic or configured in
 any `db-*` configuration. The [review](changes.md) lists refused metrics with
-their reasons and shows the metadata changes of the others; *Done* returns to
-the page the action was started from. The buttons on a metric page work the
+their reasons and shows the metadata changes of the others; after applying, the page refreshes and shows an inline result. The buttons on a metric page work the
 same way for that metric.
 
 ## Metric page

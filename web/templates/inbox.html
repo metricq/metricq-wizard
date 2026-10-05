@@ -35,7 +35,7 @@
   <div class="row"><label class="grow">Metric name pattern <small><code>*</code> anything, <code>?</code> one character, <code>{name}</code> captures a part without dots</small><input name="pattern" value="{{.Rule.Pattern}}" placeholder="elab.{room}.rack{rack}.*.power"></label></div>
   <div class="row"><label>Source<input name="source" value="{{.Rule.Source}}" list="rule-sources" placeholder="any"></label><label>Unit<input name="unit" value="{{.Rule.Unit}}" placeholder="any"></label></div>
   <datalist id="rule-sources">{{range .Sources}}<option value="{{.}}">{{end}}</datalist>
-  <div class="row"><label>Proposal<select name="action" onchange="this.form.dataset.action=this.value">{{$action := .Rule.Action}}{{range ruleActions}}<option value="{{.Value}}" {{if eq .Value $action}}selected{{end}}>{{.Label}}</option>{{end}}</select></label></div>
+  <div class="row"><label>Proposal<select name="action" onchange="this.form.dataset.action=this.value">{{$action := .Rule.Action}}{{if eq .Rule.Action "set-fields"}}<option value="set-fields" selected>Legacy metadata rule (inactive)</option>{{end}}{{range ruleActions}}<option value="{{.Value}}" {{if eq .Value $action}}selected{{end}}>{{.Label}}</option>{{end}}</select></label></div>
   <div class="for-persist">
     <div class="row"><label>Database<select name="database"><option value="">Choose…</option>{{$db := .Rule.Database}}{{range .Databases}}<option {{if eq . $db}}selected{{end}}>{{.}}</option>{{end}}</select></label>
     <label>Intervals<select name="intervals" onchange="this.form.dataset.intervals=this.value"><option value="auto" {{if not .Rule.IntervalMin}}selected{{end}}>automatic from the rate</option><option value="fixed" {{if .Rule.IntervalMin}}selected{{end}}>fixed</option></select></label></div>

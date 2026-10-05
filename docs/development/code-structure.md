@@ -23,8 +23,9 @@ health.go            health scan (metadata, history, clients), issue store, sche
 rules.go             rules: model, patterns with captures, storage
 inbox.go             Inbox proposals from rules and clean-up checks, planning their application
 ui_inbox.go          UI: Inbox, rule list and form, rule test
-taxonomy.go          metadata curation: coverage, values, similar values, setting fields, wizard-set fields
-ui_taxonomy.go       UI: Metadata page, field pages, Set metadata dialog
+taxonomy.go          metadata quality: coverage, similar values, historical attribution; rejects direct field writes
+ui_taxonomy.go       UI: metadata quality and legacy assignment explanation
+source_definition.go HTTP metric-to-source mapping, config edit plan and declaration checks
 jobs.go              in-memory background jobs
 websocket.go         minimal RFC 6455 server (text, ping/pong, close)
 http.go              JSON helpers, static file handler, headers
@@ -69,3 +70,8 @@ CouchDB themselves.
   `jobAccepted`.
 - Frontend code has no build step; scripts are plain ES5/ES2015 and must pass
   `node --check`.
+
+`web/workspace.css` styles the navigation, catalog workspace, inspector, tabs
+and inline change feedback. `web/workspace.js` handles those interactions,
+keyboard focus, unsaved-edit protection for marked forms and session context.
+Both are served as static assets alongside the existing UI scripts.

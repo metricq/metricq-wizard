@@ -105,7 +105,7 @@ has not supplied them yet. The wizard can inspect coverage and inconsistent
 vocabulary and prepare changes, but must apply corrections to the metric's
 source-side definition. Bulk assignment and rules require a source-aware
 configuration path, followed by reconfiguration/redeclaration and checking
-the resulting metadata. The current direct taxonomy writes are a known
+the resulting metadata. The former direct taxonomy writes were a known
 implementation deviation.
 
 [Metadata ownership](../architecture/metadata-ownership.md) records the

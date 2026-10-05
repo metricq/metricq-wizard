@@ -54,7 +54,7 @@ func main() {
 		frontend = sub
 	}
 	assets := spaFiles(frontend, devFrontend)
-	for _, asset := range []string{"/style.css", "/htmx.css", "/htmx.min.js", "/live.js", "/combinator.js", "/topology.js", "/ui.js", "/metricq-logo.png", "/HTMX-LICENSE"} {
+	for _, asset := range []string{"/workspace.css", "/workspace.js", "/style.css", "/htmx.css", "/htmx.min.js", "/live.js", "/combinator.js", "/topology.js", "/ui.js", "/metricq-logo.png", "/HTMX-LICENSE"} {
 		mux.Handle(asset, assets)
 	}
 	uiHandler, err := newUI(svc, frontend)

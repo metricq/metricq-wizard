@@ -8,22 +8,23 @@ Tasks marked *not yet supported* are tracked in [Open work](../roadmap/open-work
 
 | Task | How |
 | --- | --- |
-| See what needs a decision | **Inbox** |
-| Persist new metrics of a kind automatically proposed | **Inbox** → *Rules* → *New rule* (store in a database) |
-| Derive site, room, rack, … from metric names | Configure the producing source; current set-fields rules write to storage and need an ownership correction |
-| Clean up leftovers of removed sources and databases | **Inbox** → clean-up proposals |
+| See what needs a decision | **Operations → Proposals** |
+| Persist new metrics of a kind automatically proposed | **Operations → Proposals** → *Rules* → *New rule* (store in a database) |
+| Derive site, room, rack, … from metric names | Configure the producing source; legacy set-fields rules are inactive |
+| Clean up leftovers of removed sources and databases | **Operations → Proposals** → clean-up proposals |
 
 ## Metrics
 
 | Task | How |
 | --- | --- |
-| Find a metric and see its metadata | **Metric Library** → search by name or text → click the name |
+| Edit a metric description or unit | Metrics → metric → *Edit at source* (supported HTTP definitions; other types link to configuration) |
+| Find a metric and see its metadata | **Metrics** → search by name or text → click the name |
 | Find all metrics of a site, room, rack, … | Metric Library → choose facet values |
 | Find metrics nobody has decided about | Metric Library → state *undecided* |
 | Find metrics of a database or with problems | Metric Library → facets *database*, *issue* |
-| See which metadata fields are missing | **Metadata** → coverage → *… without value* |
-| Set site, room, rack, … for many metrics | Edit the producing source definitions and redeclare; current *Set metadata…* bypasses source ownership |
-| Clean up inconsistent spellings | **Metadata** → field → *Similar values* to inspect; correct producer definitions (*Unify…* still writes directly to storage) |
+| See which metadata fields are missing | **Metrics → Metadata quality** → coverage → *… without value* |
+| Set site, room, rack, … for many metrics | Edit the producing source definitions and redeclare |
+| Clean up inconsistent spellings | **Metrics → Metadata quality** → field → *Similar values* to inspect; correct producer definitions |
 | Work on many metrics at once | Metric Library → select rows or *Select all … results* → selection bar |
 | See who produces a metric | Metric page → *Source* panel |
 | See who consumes a metric | Metric page → *Consumers* panel (from RabbitMQ bindings) |
@@ -45,16 +46,16 @@ Tasks marked *not yet supported* are tracked in [Open work](../roadmap/open-work
 
 | Task | How |
 | --- | --- |
-| Refresh which clients are running | **Client Overview** → *Discover clients* |
+| Refresh which clients are running | **Clients** → *Refresh discovery* |
 | Find clients that should run but do not answer | Client Overview → *configured, not answering* |
 | Find running clients without configuration | Client Overview → *without configuration* |
 | See versions and hosts of clients | Client Overview table, or client page → *Discovery data* |
-| See data flow between clients | Client Overview → *Dependency topology* |
+| See data flow between clients | Clients → *Topology* |
 | See what a client produces and consumes | Client page → *Produced Metrics* / *Consumed Metrics* |
-| Create a configuration for a new client | Client Overview → *Create empty client configuration* |
-| Edit a configuration | Client or source page → *Raw Configuration* → *Save* |
+| Create a configuration for a new client | Client Overview → *Create client* |
+| Edit a configuration | Client or source page → *Configuration* → edit → *Review change* |
 | Apply a configuration to a running client | *Reconfigure* (or *Save & reconfigure* on sources) |
-| Edit one entry of a source configuration | **Sources** → source → *Edit →* next to the item |
+| Edit one entry of a source configuration | **Clients → Sources** → source → *Configuration* → *Edit →* next to the item |
 | Add an entry to a source configuration | Sources → source → *Add … item* |
 | Undo a change | **Changes** (or the *Changes* panel of a client) → change → *Roll back* |
 | Return to an older configuration | Client or source page → *Backups* → *Inspect* → *Restore backup* |
@@ -65,7 +66,7 @@ Tasks marked *not yet supported* are tracked in [Open work](../roadmap/open-work
 
 | Task | How |
 | --- | --- |
-| Find stale, dead or broken metrics | **Cluster Health** (scanned in the background; *Scan now* for a fresh result) |
+| Find stale, dead or broken metrics | **Operations → Health** (scanned in the background; *Scan now* for a fresh result) |
 | See which clients cause the most problems | Cluster Health → *By client* |
 | Stop reporting expected problems | Rules → *ignore health issues* |
 | Alert on MetricQ problems | Prometheus scrapes `/prometheus` ([Monitoring](../operations/monitoring.md)) |

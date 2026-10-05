@@ -1,14 +1,14 @@
 # Sources
 
-The Sources page (`/sources`) lists the configurations whose token starts with
-`source-`. A source page offers everything the [client page](clients.md#client-page)
+The Sources entry (`/sources`) redirects to `/clients?kind=source`, showing
+clients whose token starts with `source-`. A source page offers everything the [client page](clients.md#client-page)
 offers, plus a structured editor for the parts of the configuration.
 
 ## Generic configuration editor
 
 Source configurations usually consist of a few global settings and one list or
-map of entries (hosts, devices, channels, …). The wizard does not know the
-schema of any source; it derives the editor from the document:
+map of entries (hosts, devices, channels, …). Outside the specific metric editor below, the wizard derives its generic
+editor from the document:
 
 - every top-level **array** becomes a list of *configuration items*, edited by
   index (`/sources/<token>/items/<group>/<index>`);
@@ -28,7 +28,8 @@ by someone else since it was loaded.
 !!! info "No source plugins"
     The legacy wizard loaded one Python plugin per source type, which generated
     forms and could talk to the source. These plugins are deliberately not
-    ported; the generic editor is the intended way to configure sources.
+    ported; generic configuration editing remains available alongside the limited
+    HTTP metric editor.
 
 ## Source-specific helpers
 
@@ -43,3 +44,28 @@ the same configuration document and do not need anything installed.
 
 Whether these helpers stay, become generic, or move elsewhere is an open
 question; see [Open work](../roadmap/open-work.md#undecided).
+
+## Editing a metric definition
+
+**Edit at source** on a metric opens `/metrics/<name>/definition`. The first
+supported mapping is `source-http`: a metric named `<host names>.<metric key>`
+maps to `hosts[i].metrics[key]`. Both `hosts` and `names` must be single literal
+values (or single-element lists), and the metric must map uniquely. Grouped
+hosts, expanded names, ambiguous definitions and other source types show an
+explanation and a link to the source configuration instead of an editor.
+
+The editor changes only the metric's **description** and **unit** in the
+configuration. It shows the host description that the source prepends. Rate
+and interval still come from the sampling configuration. Clearing an existing
+unit is rejected: this source omits empty units from declarations, and the
+manager would retain the previous value.
+
+Review shows the configuration diff. Applying checks the configuration revision
+and producing source, backs up the configuration and reconfigures the source
+by default. The result distinguishes saved configuration, failed or unrequested
+reconfiguration, and matching declared metadata. The check reads metadata once
+after a successful RPC; a pending result requires inspecting the metric again.
+It does not poll or treat RPC acceptance as proof of a matching declaration.
+
+Source pages use **Metrics**, **Configuration** and **History** tabs. Raw JSON
+and backups are collapsed under their respective tabs.

@@ -52,20 +52,21 @@ document; it does not introduce another application field. Backup fields
 (`x-metricq-id`), discovery timestamps (`lastseen`) and health issues live in
 other databases and are outside this inventory.
 
-## Current Go wizard deviation
+## Current Go wizard behavior
 
 `operations.go:planLifecycle` writes the same administrative fields
 `historic`, `archived` and `hidden`, and additionally supports unarchive.
 It does not introduce another administrative field.
 
-However, `taxonomy.go:planSetField` currently writes arbitrary taxonomy
-values directly to `metadata`. Bulk assignment, Unify and Inbox set-fields
-proposals call it. This is a known ownership error in the current
-implementation, not an additional exception to source ownership. These
-workflows need to edit the producing source's metric definition instead.
+`taxonomy.go:planSetField` rejects direct taxonomy edits. Bulk assignment and
+Unify are no longer offered, and legacy Inbox set-fields rules are inactive.
 The existing wizard attribution marks describe historical direct writes;
-they do not establish ownership or protect the values from redeclaration.
-No runtime behaviour is changed by this documentation audit.
+they do not establish ownership or protect values from redeclaration.
+
+The HTTP metric editor in `source_definition.go` edits the producing source's
+configuration and checks declared metadata after reconfiguration. See
+[Sources](../usage/sources.md#editing-a-metric-definition) for its supported
+mapping and limits. No generic metadata-override mechanism is introduced.
 
 ## Code evidence
 

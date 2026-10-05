@@ -29,7 +29,6 @@ var ruleActions = []selectOption{
 	{ruleActionPersist, "store in a database"},
 	{ruleActionLiveOnly, "mark live-only"},
 	{ruleActionIgnore, "ignore (no proposal)"},
-	{ruleActionFields, "set metadata fields"},
 	{ruleActionIgnoreIssues, "ignore health issues"},
 }
 

@@ -98,44 +98,9 @@ func similarGroups(values []facetValue) [][]facetValue {
 	return out
 }
 
-// planSetField sets (value != nil) or removes a taxonomy field of metrics.
+// planSetField rejects legacy direct writes to source-owned metadata.
 func (s *service) planSetField(ctx context.Context, names []string, field string, value *string) (*changePlan, error) {
-	if !assignableField(field) {
-		return nil, fmt.Errorf("%q is not an assignable taxonomy field", field)
-	}
-	if len(names) == 0 {
-		return nil, fmt.Errorf("select at least one metric")
-	}
-	summary := fmt.Sprintf("Remove %s from %d metrics", field, len(names))
-	if value != nil {
-		if strings.TrimSpace(*value) == "" {
-			return nil, fmt.Errorf("value is empty; use remove to delete the field")
-		}
-		summary = fmt.Sprintf("Set %s=%s for %d metrics", field, *value, len(names))
-	}
-	if len(names) == 1 {
-		summary = strings.Replace(summary, "1 metrics", names[0], 1)
-	}
-	plan := &changePlan{Kind: "metadata", Summary: summary, Skipped: map[string]string{}}
-	for _, name := range names {
-		doc, err := s.planEdit(ctx, "metadata", name, func(d map[string]any) (map[string]any, error) {
-			if d == nil {
-				return nil, fmt.Errorf("metadata not found")
-			}
-			if value == nil {
-				delete(d, field)
-			} else {
-				d[field] = *value
-			}
-			return d, nil
-		})
-		if err != nil {
-			plan.Skipped[name] = err.Error()
-			continue
-		}
-		plan.Docs = append(plan.Docs, doc)
-	}
-	return plan, nil
+	return nil, fmt.Errorf("Metadata belongs to the producing source. Open the metric and choose Edit at source; direct taxonomy assignment is no longer supported.")
 }
 
 // planUnify replaces the values from of a field by to, in all metrics.

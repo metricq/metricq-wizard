@@ -1,40 +1,23 @@
 {{define "metadata"}}
-<section class="page-title"><h1>Metadata 🏷️ <span class="lead">Coverage and values of the metadata taxonomy</span></h1></section>
+<section class="page-title"><h1>Metadata <span class="lead">Coverage and values of the metadata taxonomy</span></h1></section>
 <section class="panel"><form class="form catalog-form" hx-get="/metadata" hx-target="#content" hx-push-url="true" hx-trigger="change"><div class="facets"><label>state<select name="state">{{$state := .State}}{{range stateOptions}}<option value="{{.Value}}" {{if eq .Value $state}}selected{{end}}>{{.Label}}</option>{{end}}</select></label></div></form></section>
 {{if .Error}}<section class="panel"><div class="list-item error">{{.Error}}</div></section>{{end}}
 <section class="panel"><div class="panel-title"><b>Coverage</b><span>{{.Coverage.Total}} metrics</span></div>
 <div style="overflow:auto"><table class="meta"><thead><tr><th>Field</th><th>Metrics with value</th><th></th><th>Distinct values</th><th></th></tr></thead><tbody>
 {{$total := .Coverage.Total}}{{$state := .State}}{{$required := .Required}}{{range .Coverage.Fields}}<tr><td><b>{{.Field}}</b>{{if index $required .Field}} <span class="chip">required</span>{{end}}</td><td>{{.Count}} ({{.Percent $total}} %)</td><td><div class="bar"><span style="width:{{.Percent $total}}%"></span></div></td><td>{{if .Values}}<a href="/metadata/fields/{{path .Field}}?state={{urlquery $state}}" hx-get="/metadata/fields/{{path .Field}}?state={{urlquery $state}}" hx-target="#content" hx-push-url="true">{{.Values}} values →</a>{{else}}—{{end}}</td><td>{{if lt .Count $total}}<a href="/metrics?state={{urlquery $state}}&f.{{.Field}}=__missing__" hx-get="/metrics?state={{urlquery $state}}&f.{{.Field}}=__missing__" hx-target="#content" hx-push-url="true">{{minus $total .Count}} without value →</a>{{end}}</td></tr>{{else}}<tr><td colspan="5">No coverage data.</td></tr>{{end}}
 </tbody></table></div></section>
-<section class="panel"><div class="list-item">To set a field for many metrics, select them in the <a href="/metrics" hx-get="/metrics" hx-target="#content" hx-push-url="true">Metric Library</a> and use <b>Set metadata…</b> in the selection bar.</div></section>
+<section class="panel"><div class="list-item">Metadata is declared by the source. Open a metric in the catalog and choose <b>Edit at source</b> to correct supported fields.</div></section>
 {{end}}
 
 {{define "metadata_field"}}
 <section class="page-title"><a href="/metadata?state={{urlquery .State}}" hx-get="/metadata?state={{urlquery .State}}" hx-target="#content" hx-push-url="true">← Metadata</a><h1>{{.Field}} <span class="lead">{{len .Values}} values</span></h1></section>
 {{if .Error}}<section class="panel"><div class="list-item error">{{.Error}}</div></section>{{end}}
 {{if .Similar}}<section class="panel"><div class="panel-title"><b>Similar values</b><span>Values that differ only in case, spaces or punctuation</span></div>
-{{range .Similar}}<form class="form similar-group" hx-post="/metadata/fields/{{path $.Field}}/unify">
-  <div class="row">{{range $i, $v := .}}<label class="check"><input type="radio" name="to" value="{{$v.Value}}" {{if eq $i 0}}checked{{end}}> keep <code>{{$v.Value}}</code> ({{$v.Count}})</label><input type="hidden" name="from" value="{{$v.Value}}">{{end}}
-  <label>or another value<input name="custom" placeholder="value"></label><label class="button-label">&nbsp;<button>Unify…</button></label></div>
-</form>{{end}}</section>{{end}}
+{{range .Similar}}<div class="list-item">{{range .}}<a href="/metrics?f.{{$.Field}}={{urlquery .Value}}" hx-get="/metrics?f.{{$.Field}}={{urlquery .Value}}" hx-target="#content" hx-push-url="true">{{.Value}} ({{.Count}})</a> {{end}}</div>{{end}}<p class="list-item">Inspect these metrics and correct their definitions at the responsible sources.</p></section>{{end}}
 <section class="panel"><div class="panel-title"><b>Values</b></div><div style="overflow:auto"><table class="meta"><thead><tr><th>Value</th><th>Metrics</th></tr></thead><tbody>
 {{range .Values}}<tr><td><a href="/metrics?state={{urlquery $.State}}&f.{{$.Field}}={{urlquery .Value}}" hx-get="/metrics?state={{urlquery $.State}}&f.{{$.Field}}={{urlquery .Value}}" hx-target="#content" hx-push-url="true"><code>{{.Value}}</code></a></td><td>{{.Count}}</td></tr>{{else}}<tr><td colspan="2">No values.</td></tr>{{end}}
 </tbody></table></div></section>
 {{end}}
 
-{{define "metadata_assign"}}
-<div class="modal-backdrop" onclick="if(event.target===this)this.parentNode.innerHTML=''"><section class="panel modal-dialog" role="dialog" aria-modal="true">
-  <div class="panel-title"><b>Set metadata</b><span>for <span data-selection-size>0</span> selected metrics</span></div>
-  <form class="form" hx-post="/metadata/assign" hx-target="#modal" data-with-selection>
-    <div class="row">
-      <label>Field<select name="field" required hx-get="/metadata/assign?values=1" hx-target="#assign-values" hx-trigger="change"><option value="">Choose…</option>{{range .Fields}}<option value="{{.}}">{{.}}</option>{{end}}</select></label>
-      <label>Value<input name="value" list="assign-value-list" placeholder="new or existing value" autocomplete="off"></label>
-    </div>
-    <div id="assign-values">{{template "metadata_values" .}}</div>
-    <label class="check"><input type="checkbox" name="remove" value="true"> Remove the field instead</label>
-    <div class="actions modal-actions"><button>Review…</button><button type="button" class="secondary" onclick="document.getElementById('modal').innerHTML=''">Cancel</button></div>
-  </form>
-</section></div>
-{{end}}
-
+{{define "metadata_assign"}}<div class="modal-backdrop"><section class="panel modal-dialog" role="dialog" aria-modal="true"><div class="panel-title"><b>Edit metadata at the source</b></div><p class="list-item">Open a metric and choose Edit at source. Direct metadata assignment is no longer supported.</p><div class="modal-actions"><button type="button" data-close-modal>Close</button></div></section></div>{{end}}
 {{define "metadata_values"}}<datalist id="assign-value-list">{{range .Values}}<option value="{{.Value}}">{{.Value}} ({{.Count}})</option>{{end}}</datalist>{{if .Values}}<div class="assign-hint">Existing values: {{range $i, $v := .Values}}{{if lt $i 12}}<code>{{$v.Value}}</code> ({{$v.Count}}) {{end}}{{end}}{{if gt (len .Values) 12}}…{{end}}</div>{{end}}{{end}}

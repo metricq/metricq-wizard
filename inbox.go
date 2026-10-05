@@ -151,35 +151,10 @@ func (s *service) inbox(ctx context.Context) (*inbox, error) {
 		}
 	}
 
-	// missing taxonomy fields, from set-fields rules
-	type fieldQuery struct{ field, source string }
-	candidates := map[fieldQuery]managerMetricList{}
-	for i := range rules {
-		r := &rules[i]
-		if !r.Enabled || r.regex == nil || r.Action != ruleActionFields {
-			continue
-		}
-		for field := range r.Fields {
-			key := fieldQuery{field, r.Source}
-			list, ok := candidates[key]
-			if !ok {
-				args := map[string]any{"states": catalogStates[catalogStateAll], "historic": nil, "missing": []string{field}}
-				if r.Source != "" {
-					args["filter"] = map[string]any{"source": r.Source}
-				}
-				if list, err = s.resolveAll(ctx, args); err != nil {
-					return nil, err
-				}
-				candidates[key] = list
-			}
-			for _, m := range list.Metrics {
-				captures, ok := r.match(m.Name, m.Metadata)
-				if !ok {
-					continue
-				}
-				value := r.fieldValues(captures)[field]
-				add(proposalField+":"+field+"="+value, proposalField, fmt.Sprintf("Set %s=%s", field, value), "rule "+r.Name, proposalMetric{Name: m.Name})
-			}
+	// Legacy set-fields rules remain readable but cannot configure source-owned metadata.
+	for _, r := range rules {
+		if r.Enabled && r.Action == ruleActionFields {
+			box.Warnings = append(box.Warnings, fmt.Sprintf("Rule %q sets source-owned metadata. Edit the metric definitions at their sources instead.", r.Name))
 		}
 	}
 

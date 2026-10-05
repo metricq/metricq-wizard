@@ -1,36 +1,52 @@
 {{define "metrics"}}
-<section class="page-title"><h1>Metric Library 📚 <span class="lead">Find metrics by name, text and metadata</span></h1></section>
+<section class="page-title"><h1>Metrics</h1><p>Find a metric, inspect it and edit its definition at the source.</p></section>
 {{template "catalog" .}}
 {{end}}
 
 {{define "catalog"}}
 <div id="catalog">
-<section class="panel">
-  <form class="form catalog-form" action="/metrics" hx-get="/metrics/results" hx-target="#catalog" hx-swap="outerHTML" hx-trigger="submit, change" hx-indicator="#catalog-loading">
-    <div class="row">
-      <label class="grow">Search<input name="q" value="{{.Query}}" placeholder="{{if eq .Mode "text"}}Words in description, display name, location or asset{{else}}Beginning of a name component, e.g. cpu{{end}}" autofocus></label>
-      <label>Search in<select name="mode"><option value="name" {{if eq .Mode "name"}}selected{{end}}>Metric name</option><option value="text" {{if eq .Mode "text"}}selected{{end}}>Description and text fields</option></select></label>
-      <label class="button-label">&nbsp;<button>Search</button></label>
-    </div>
-    <div class="facets">
-      <label>state<select name="state">{{$state := .State}}{{range stateOptions}}<option value="{{.Value}}" {{if eq .Value $state}}selected{{end}}>{{.Label}}</option>{{end}}</select></label>
-      <label>archived<select name="archived"><option value="">any</option><option value="yes" {{if eq .Archived "yes"}}selected{{end}}>archived</option><option value="no" {{if eq .Archived "no"}}selected{{end}}>not archived</option></select></label>
-      <label>hidden<select name="hidden"><option value="">any</option><option value="yes" {{if eq .Hidden "yes"}}selected{{end}}>hidden</option><option value="no" {{if eq .Hidden "no"}}selected{{end}}>not hidden</option></select></label>
-      {{range .Facets}}<label>{{.Label}}<select name="{{.Field}}"><option value="">any</option>{{$selected := .Selected}}{{if hasPrefix .Field "f."}}<option value="__missing__" {{if eq $selected "__missing__"}}selected{{end}}>(no value)</option>{{end}}{{range .Values}}<option value="{{.Value}}" {{if eq .Value $selected}}selected{{end}}>{{.Value}} ({{.Count}})</option>{{end}}{{if and $selected (ne $selected "__missing__") (not (facetHas .Values $selected))}}<option value="{{$selected}}" selected>{{$selected}} (0)</option>{{end}}</select></label>{{end}}
-    </div>
-    <div class="catalog-hint"><a href="/metrics" hx-get="/metrics" hx-target="#content" hx-push-url="true">Reset</a> · Facet counts follow the other filters, not the search text. <span id="catalog-loading" class="htmx-indicator loading">Loading…</span></div>
-  </form>
-</section>
-{{if .Error}}<section class="panel"><div class="list-item error">{{.Error}}</div></section>{{end}}
-{{if .Notice}}<section class="panel"><div class="list-item">{{.Notice}}</div></section>{{end}}
-<section class="panel">
-  <div class="panel-title"><span>{{if .Metrics}}{{.First}}–{{.Last}} of {{.Total}}{{if not .Exact}}+{{end}} metrics{{else}}No metrics{{end}}</span>{{if .Metrics}}<div class="actions"><button type="button" class="secondary" data-select-all="/metrics/names?{{.Return}}">Select all {{.Total}}{{if not .Exact}}+{{end}} results</button></div>{{end}}</div>
-  <div style="overflow:auto"><table class="meta"><thead><tr><th><input type="checkbox" data-select-page title="Select all metrics on this page"></th><th>Metric</th><th>Description</th><th>Source</th><th>Unit</th><th>Rate</th><th>Metadata</th><th>Status</th></tr></thead><tbody>
-  {{range .Metrics}}<tr><td><input type="checkbox" data-select-metric="{{.Name}}"></td><td><a href="/metrics/{{path .Name}}" hx-get="/metrics/{{path .Name}}" hx-target="#content" hx-push-url="true"><b>{{.Name}}</b></a></td><td>{{index .Metadata "description"}}</td><td>{{index .Metadata "source"}}</td><td>{{index .Metadata "unit"}}</td><td>{{index .Metadata "rate"}}</td><td>{{range .Tags}}<span class="chip tag">{{.}}</span> {{end}}</td><td>{{template "lifecycle_chips" .Metadata}}</td></tr>{{else}}<tr><td colspan="8">No metrics found.</td></tr>{{end}}
-  </tbody></table></div>
-  {{if or .PrevURL .NextURL}}<div class="pager">{{if .PrevURL}}<a class="button secondary" href="{{.PrevURL}}" hx-get="{{.PrevURL}}" hx-target="#content" hx-push-url="true">← Previous</a>{{end}}{{if .NextURL}}<a class="button secondary" href="{{.NextURL}}" hx-get="{{.NextURL}}" hx-target="#content" hx-push-url="true">Next →</a>{{end}}</div>{{end}}
-</section>
+<form id="catalog-form" class="catalog-search" action="/metrics" hx-get="/metrics/results" hx-target="#catalog-results" hx-swap="outerHTML" hx-trigger="submit, change[event.target.tagName === 'SELECT']" hx-sync="this:replace" hx-indicator="#catalog-loading">
+  <div class="search-row"><label class="grow" for="metric-search">Search<input id="metric-search" name="q" value="{{.Query}}" placeholder="Metric name or text…" type="search"></label><label for="metric-search-mode">Search in<select id="metric-search-mode" name="mode"><option value="name" {{if eq .Mode "name"}}selected{{end}}>Name</option><option value="text" {{if eq .Mode "text"}}selected{{end}}>Description &amp; text</option></select></label><label for="metric-state">State<select id="metric-state" name="state">{{$state := .State}}{{range stateOptions}}<option value="{{.Value}}" {{if eq .Value $state}}selected{{end}}>{{.Label}}</option>{{end}}</select></label><button>Search</button></div>
+  <details class="catalog-extra" data-catalog-filters><summary>Additional filters</summary><div id="catalog-filters">{{template "catalog_filters" .}}</div></details>
+  <div class="search-meta"><a href="/metrics" hx-get="/metrics" hx-target="#content" hx-push-url="true">Reset filters</a><span id="catalog-loading" class="htmx-indicator">Loading results…</span></div>
+</form>
+<div class="catalog-workspace">
+  {{template "catalog_results" .}}
+  <aside id="metric-inspector" class="metric-inspector" aria-label="Metric details" {{if .Inspect}}hx-get="/metrics/{{path .Inspect}}?panel=1&amp;back={{urlquery (printf "/metrics?%s" .Return)}}" hx-trigger="load"{{else}}hidden{{end}}></aside>
+</div>
 </div>
 {{end}}
 
-{{define "lifecycle_chips"}}{{if not (hasKey . "historic")}}<span class="chip">undecided</span>{{else if index . "historic"}}<span class="chip">historic</span>{{else}}<span class="chip">live-only</span>{{end}}{{if index . "archived"}} <span class="chip">archived</span>{{end}}{{if index . "hidden"}} <span class="chip">hidden</span>{{end}}{{end}}
+{{define "catalog_filters"}}
+{{if .Error}}<p role="alert">Filter suggestions unavailable: {{.Error}}</p>{{end}}
+<div class="filter-grid">
+<label>Archived<select name="archived"><option value="">Any</option><option value="yes" {{if eq .Archived "yes"}}selected{{end}}>Archived</option><option value="no" {{if eq .Archived "no"}}selected{{end}}>Not archived</option></select></label>
+<label>Hidden<select name="hidden"><option value="">Any</option><option value="yes" {{if eq .Hidden "yes"}}selected{{end}}>Hidden</option><option value="no" {{if eq .Hidden "no"}}selected{{end}}>Not hidden</option></select></label>
+{{range .Facets}}<label>{{.Label}}<input name="{{.Field}}" value="{{.Selected}}" list="facet-{{.Field}}" placeholder="Any" data-filter-value></label>{{end}}
+</div><div id="catalog-suggestions">{{template "catalog_suggestions" .}}</div><button class="secondary">Apply filters</button>
+{{end}}
+
+{{define "catalog_results"}}
+<section class="panel" id="catalog-results" data-catalog-query="{{.Return}}">
+{{if .Error}}<div class="list-item error" role="alert">{{.Error}}</div>{{end}}
+{{if .Notice}}<div class="list-item">{{.Notice}}</div>{{end}}
+<div class="panel-title"><span>{{if .Metrics}}{{.First}}–{{.Last}} of {{.Total}}{{if not .Exact}}+{{end}} metrics{{else}}No metrics{{end}}</span>{{if .Metrics}}<button type="button" class="secondary compact" data-select-all="/metrics/names?{{.Return}}">Select all results</button>{{end}}</div>
+<div class="active-filters">{{if .Query}}<a class="chip" href="{{withoutFilter .Return "q"}}" hx-get="{{withoutFilter .Return "q"}}" hx-target="#content" hx-push-url="true">Search: {{.Query}} ×</a>{{end}}{{if .Archived}}<a class="chip" href="{{withoutFilter .Return "archived"}}" hx-get="{{withoutFilter .Return "archived"}}" hx-target="#content" hx-push-url="true">Archived: {{.Archived}} ×</a>{{end}}{{if .Hidden}}<a class="chip" href="{{withoutFilter .Return "hidden"}}" hx-get="{{withoutFilter .Return "hidden"}}" hx-target="#content" hx-push-url="true">Hidden: {{.Hidden}} ×</a>{{end}}{{range .Facets}}{{if .Selected}}<a class="chip" href="{{withoutFilter $.Return .Field}}" hx-get="{{withoutFilter $.Return .Field}}" hx-target="#content" hx-push-url="true">{{.Label}}: {{.Selected}} ×</a>{{end}}{{end}}</div>
+<div class="table-scroll"><table class="meta data-table"><thead><tr><th class="select-column"><input type="checkbox" data-select-page aria-label="Select this page"></th><th>Metric</th><th>Unit</th><th>State</th></tr></thead><tbody>
+{{range .Metrics}}<tr><td class="select-column"><input type="checkbox" data-select-metric="{{.Name}}" aria-label="Select {{.Name}}"></td><td><a class="metric-name" href="/metrics/{{path .Name}}?back={{urlquery (printf "/metrics?%s" $.Return)}}" hx-get="/metrics/{{path .Name}}?panel=1&amp;back={{urlquery (printf "/metrics?%s" $.Return)}}" hx-target="#metric-inspector" hx-sync="#metric-inspector:replace" data-inspect-metric="{{.Name}}">{{.Name}}</a><span class="metric-description">{{index .Metadata "description"}}</span></td><td>{{index .Metadata "unit"}}</td><td>{{template "lifecycle_chips" .Metadata}}</td></tr>{{else}}<tr><td colspan="4" class="empty-state">No metrics match these filters. Change the search or reset the filters.</td></tr>{{end}}
+</tbody></table></div>
+{{if or .PrevURL .NextURL}}<div class="pager">{{if .PrevURL}}<a class="button secondary" href="{{.PrevURL}}" hx-get="{{.PrevURL}}" hx-target="#content" hx-push-url="true">← Previous</a>{{end}}{{if .NextURL}}<a class="button secondary" href="{{.NextURL}}" hx-get="{{.NextURL}}" hx-target="#content" hx-push-url="true">Next →</a>{{end}}</div>{{end}}
+</section>
+{{end}}
+
+{{define "metric_inspector"}}
+<div class="inspector-heading"><span>Metric details</span><button type="button" class="secondary compact" data-close-inspector aria-label="Close metric details">Close</button></div>
+<h2>{{.Name}}</h2><p>{{index .Metadata "description"}}</p><div class="chips">{{template "lifecycle_chips" .Metadata}}</div>
+<dl class="key-values"><dt>Unit</dt><dd>{{with index .Metadata "unit"}}{{.}}{{else}}—{{end}}</dd><dt>Source</dt><dd>{{if .Source}}<a href="{{clientURL .Source}}" hx-get="{{clientURL .Source}}" hx-target="#content" hx-push-url="true">{{.Source}}</a>{{else}}Not declared{{end}}</dd><dt>Rate</dt><dd>{{with index .Metadata "rate"}}{{.}} Hz{{else}}—{{end}}</dd></dl>
+{{if .Source}}<a class="button" href="/metrics/{{path .Name}}/definition?back={{urlquery .Back}}" hx-get="/metrics/{{path .Name}}/definition?back={{urlquery .Back}}" hx-target="#content" hx-push-url="true">Edit at source</a>{{end}}
+<a class="inspector-full" href="/metrics/{{path .Name}}?back={{urlquery .Back}}" hx-get="/metrics/{{path .Name}}?back={{urlquery .Back}}" hx-target="#content" hx-push-url="true">Full details, live data &amp; history →</a>
+{{end}}
+
+{{define "lifecycle_chips"}}{{if not (hasKey . "historic")}}<span class="chip">Undecided</span>{{else if index . "historic"}}<span class="chip">Stored</span>{{else}}<span class="chip">Live only</span>{{end}}{{if index . "archived"}} <span class="chip">Archived</span>{{end}}{{if index . "hidden"}} <span class="chip">Hidden</span>{{end}}{{end}}
+
+{{define "catalog_suggestions"}}{{if .Error}}<p class="error">{{.Error}}</p>{{end}}{{range .Facets}}<datalist id="facet-{{.Field}}">{{if hasPrefix .Field "f."}}<option value="__missing__">No value</option>{{end}}{{range .Values}}<option value="{{.Value}}">{{.Value}} ({{.Count}})</option>{{end}}</datalist>{{end}}{{end}}

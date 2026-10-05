@@ -16,9 +16,11 @@ scan answer with `202 Accepted` and a job placeholder.
 | --- | --- | --- |
 | GET | `/`, `/metrics?q=&mode=&state=&archived=&hidden=&database=&issue=&f.<field>=&offset=` | Library page; `mode` is `name` (default) or `text`; `state` is `all` (default), `historic`, `other` (not historic), `live` or `undecided`; `archived`, `hidden` are `yes` or `no`; `issue` is an issue type or `any`; `f.<field>=__missing__` selects metrics without the field |
 | GET | `/metrics/names?…` | JSON `{"names": […], "limit": 20000}`: all results of a catalog query, for *Select all* |
-| GET | `/metrics/results?…` | catalog fragment for the same parameters (offset reset), sets `HX-Push-Url` |
+| GET | `/metrics/results?…` | results fragment for the same parameters (including offset), sets `HX-Push-Url` |
 | POST | `/metrics/lifecycle` | bulk action; form `metric` (repeated), `action`, optional `return` (catalog query string; default: the current page) |
-| GET | `/metrics/<name>` | metric page |
+| GET | `/metrics/filters?…` | lazily loaded facet suggestions for the catalog query |
+| GET | `/metrics/<name>` | metric page; `panel=1` returns the catalog inspector; `back` carries a catalog URL |
+| GET, POST | `/metrics/<name>/definition` | source definition editor / review; POST fields `source`, `config_hash`, `description`, `unit`, `back` |
 | POST | `/metrics/<name>/lifecycle` | single-metric action; form `action` |
 | GET | `/metrics/<name>/consumers` | consumers panel |
 | GET | `/metrics/<name>/storage` | storage panel |
@@ -44,7 +46,7 @@ scan answer with `202 Accepted` and a job placeholder.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/clients?q=&show=` | Client Overview, filtered by token substring; `show` is `silent` (configured, not answering) or `unconfigured` |
+| GET | `/clients?q=&show=&kind=` | Client Overview, filtered by token substring and kind (`source`, `db`, `transformer`, `sink`); `show` is `silent` (configured, not answering) or `unconfigured` |
 | PUT | `/clients` | create empty configuration; form `token` |
 | POST | `/clients/discover` | discovery job |
 | GET | `/clients/dependencies` | dependency wheel and table |
@@ -60,7 +62,7 @@ scan answer with `202 Accepted` and a job placeholder.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/sources` | source list |
+| GET | `/sources` | redirect to `/clients?kind=source` |
 | GET | `/sources/<token>` | source page |
 | GET | `/sources/<token>/metrics` | produced metrics |
 | PUT | `/sources/<token>/config` | save raw configuration; form `config`, `config_hash`, `reconfigure` |
@@ -94,9 +96,9 @@ scan answer with `202 Accepted` and a job placeholder.
 | --- | --- | --- |
 | GET | `/metadata?state=` | coverage of the taxonomy fields |
 | GET | `/metadata/fields/<field>?state=` | values and similar values of a field |
-| POST | `/metadata/fields/<field>/unify` | review of unifying values; form `from` (repeated), `to`, `custom` |
-| GET | `/metadata/assign` | dialog *Set metadata…*; `?field=…&values=1` answers the value suggestions |
-| POST | `/metadata/assign` | review of setting a field; form `metric` (repeated), `field`, `value`, `remove` |
+| POST | `/metadata/fields/<field>/unify` | legacy endpoint; direct metadata changes are rejected |
+| GET | `/metadata/assign` | legacy explanation directing edits to the source; `?field=…&values=1` answers value suggestions |
+| POST | `/metadata/assign` | legacy endpoint; direct metadata changes are rejected |
 
 ## Changes
 

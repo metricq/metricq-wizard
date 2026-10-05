@@ -24,6 +24,7 @@ type ui struct {
 	templates *template.Template
 }
 type uiPage struct {
+	Nav                         string
 	Title, WebviewURL, CodexURL string
 	Body                        template.HTML
 }
@@ -46,6 +47,7 @@ type uiClient struct {
 	StartingTime, DiscoverTime, LastSeenTime string
 }
 type metricsPage struct {
+	Inspect string
 	catalogQuery
 	Metrics          []uiMetric
 	Facets           []catalogFacet
@@ -57,6 +59,7 @@ type metricsPage struct {
 	Return           string
 }
 type metricPage struct {
+	Back                   string
 	Name, Source, Database string
 	WebviewURL, CodexLink  string
 	WizardFields           map[string]wizardField
@@ -65,7 +68,7 @@ type metricPage struct {
 	Issues                 []map[string]any
 }
 type clientsPage struct {
-	Query, Show                     string
+	Query, Show, Kind               string
 	Round                           *discoveryRound
 	Answering, Silent, Unconfigured int
 	Clients                         []uiClient
@@ -183,6 +186,7 @@ type sourcesPage struct{ Sources []map[string]any }
 type sourcePage struct {
 	Token             string
 	Config            map[string]any
+	Discovery         map[string]any
 	Produced, Backups []string
 	Groups            []sourceConfigGroup
 	MapGroups         []sourceConfigMapGroup
@@ -293,7 +297,15 @@ type combinatorEditorPage struct {
 
 func newUI(service *service, files fs.FS) (*ui, error) {
 	funcs := template.FuncMap{
+		"withoutFilter": func(query, field string) string {
+			q, _ := url.ParseQuery(query)
+			q.Del(field)
+			q.Del("offset")
+			return "/metrics?" + q.Encode()
+		},
 		"path":            url.PathEscape,
+		"clientURL":       clientURL,
+		"taxonomyFields":  func() []string { return taxonomyFields },
 		"json":            func(v any) string { b, _ := json.Marshal(v); return string(b) },
 		"jsonPretty":      func(v any) string { b, _ := json.MarshalIndent(v, "", "  "); return string(b) },
 		"urlquery":        url.QueryEscape,
@@ -343,10 +355,13 @@ func (u *ui) render(w http.ResponseWriter, r *http.Request, name, title string, 
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if r.Header.Get("HX-Request") == "true" {
+		if r.Header.Get("HX-Target") == "content" {
+			fmt.Fprintf(w, "<title>%s · MetricQ Wizard</title>", template.HTMLEscapeString(title))
+		}
 		_, _ = w.Write(body.Bytes())
 		return
 	}
-	if err := u.templates.ExecuteTemplate(w, "base", uiPage{Title: title, WebviewURL: u.service.cfg.WebviewURL, CodexURL: u.service.cfg.CodexURL, Body: template.HTML(body.String())}); err != nil {
+	if err := u.templates.ExecuteTemplate(w, "base", uiPage{Nav: navigationArea(r.URL.Path), Title: title, WebviewURL: u.service.cfg.WebviewURL, CodexURL: u.service.cfg.CodexURL, Body: template.HTML(body.String())}); err != nil {
 		apiError(w, 500, err)
 	}
 }
@@ -359,6 +374,10 @@ func (u *ui) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case p == "/metrics" && r.Method == http.MethodGet:
 		u.metrics(w, r)
+	case p == "/metrics/filters" && r.Method == http.MethodGet:
+		u.metricFilters(w, r)
+	case strings.HasPrefix(p, "/metrics/") && strings.HasSuffix(p, "/definition") && (r.Method == http.MethodGet || r.Method == http.MethodPost):
+		u.metricDefinition(w, r, strings.TrimSuffix(strings.TrimPrefix(p, "/metrics/"), "/definition"))
 	case p == "/metrics/names" && r.Method == http.MethodGet:
 		u.metricNames(w, r)
 	case p == "/metrics/results" && r.Method == http.MethodGet:
@@ -384,7 +403,7 @@ func (u *ui) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case strings.HasPrefix(p, "/clients/"):
 		u.client(w, r, strings.TrimPrefix(p, "/clients/"))
 	case p == "/sources" && r.Method == http.MethodGet:
-		u.sources(w, r)
+		http.Redirect(w, r, "/clients?kind=source", http.StatusSeeOther)
 	case strings.HasPrefix(p, "/sources/"):
 		u.source(w, r, strings.TrimPrefix(p, "/sources/"))
 	case p == "/cluster/health" && r.Method == http.MethodGet:
@@ -516,31 +535,19 @@ func sortedMetrics(metrics map[string]map[string]any) []uiMetric {
 }
 func (u *ui) catalogPage(ctx context.Context, q catalogQuery) metricsPage {
 	page := metricsPage{catalogQuery: q, Return: q.values(q.Offset).Encode()}
+	for _, field := range taxonomyFields {
+		page.Facets = append(page.Facets, catalogFacet{Field: "f." + field, Label: field, Selected: q.Filter[field]})
+	}
+	page.Facets = append(page.Facets, catalogFacet{Field: "database", Label: "Database", Selected: q.Database}, catalogFacet{Field: "issue", Label: "Issue", Selected: q.Issue})
 	issues, err := u.service.issueNames(ctx)
 	if err != nil {
 		page.Error = "Issues unavailable: " + err.Error()
 		issues = nil
 	}
-	databases := []string{}
-	if docs, err := configsByPrefix(ctx, u.service.couch, "db-"); err == nil {
-		for _, doc := range docs {
-			databases = append(databases, fmt.Sprint(doc["id"]))
-		}
-		sort.Strings(databases)
-	}
-	var result catalogResult
-	var resultErr, facetErr error
-	var wg sync.WaitGroup
-	wg.Add(2)
-	go func() { defer wg.Done(); result, resultErr = u.service.catalog(ctx, q, issues) }()
-	go func() { defer wg.Done(); page.Facets, facetErr = u.service.catalogFacets(ctx, q, issues, databases) }()
-	wg.Wait()
+	result, resultErr := u.service.catalog(ctx, q, issues)
 	if resultErr != nil {
 		page.Error = resultErr.Error()
 		return page
-	}
-	if facetErr != nil {
-		page.Error = "Facets unavailable: " + facetErr.Error()
 	}
 	for i := range result.Metrics {
 		result.Metrics[i].Tags = taxonomyTags(result.Metrics[i].Metadata)
@@ -580,18 +587,25 @@ func (u *ui) metricNames(w http.ResponseWriter, r *http.Request) {
 }
 func (u *ui) metrics(w http.ResponseWriter, r *http.Request) {
 	q := parseCatalogQuery(r.URL.Query())
-	u.render(w, r, "metrics", "Metric Library", u.catalogPage(r.Context(), q))
+	page := u.catalogPage(r.Context(), q)
+	page.Inspect = r.URL.Query().Get("inspect")
+	u.render(w, r, "metrics", "Metrics", page)
 }
 func (u *ui) metricResults(w http.ResponseWriter, r *http.Request) {
 	q := parseCatalogQuery(r.URL.Query())
-	q.Offset = 0
-	w.Header().Set("HX-Push-Url", "/metrics?"+q.values(0).Encode())
-	u.render(w, r, "catalog", "Metric Library", u.catalogPage(r.Context(), q))
+	w.Header().Set("HX-Push-Url", "/metrics?"+q.values(q.Offset).Encode())
+	u.render(w, r, "catalog_results", "Metrics", u.catalogPage(r.Context(), q))
 }
 func (u *ui) metric(w http.ResponseWriter, r *http.Request, name string) {
 	m, err := u.service.metric(r.Context(), name)
 	if err != nil {
 		apiError(w, 404, err)
+		return
+	}
+	back := metricBack(r.URL.Query().Get("back"))
+	source, _ := metricSource(m)
+	if r.URL.Query().Get("panel") == "1" {
+		u.render(w, r, "metric_inspector", name, metricPage{Name: name, Source: source, Metadata: m, Back: back})
 		return
 	}
 	issues := []map[string]any{}
@@ -603,7 +617,7 @@ func (u *ui) metric(w http.ResponseWriter, r *http.Request, name string) {
 		}
 	}
 	changes, _ := u.service.changes(r.Context(), "metric:"+name, 50)
-	u.render(w, r, "metric_detail", name, metricPage{Name: name, Source: fmt.Sprint(m["source"]), Metadata: m, Issues: issues, WebviewURL: u.service.cfg.WebviewURL, CodexLink: u.codexLink(name), WizardFields: wizardFields(changes, name, m)})
+	u.render(w, r, "metric_detail", name, metricPage{Back: back, Name: name, Source: source, Metadata: m, Issues: issues, WebviewURL: u.service.cfg.WebviewURL, CodexLink: u.codexLink(name), WizardFields: wizardFields(changes, name, m)})
 }
 func (u *ui) metricStorage(w http.ResponseWriter, r *http.Request, name string) {
 	database, err := u.service.metricDatabase(r.Context(), name)
@@ -676,7 +690,7 @@ func (u *ui) clients(w http.ResponseWriter, r *http.Request) {
 		apiError(w, 502, err)
 		return
 	}
-	page := clientsPage{Query: q, Show: show, Round: round}
+	page := clientsPage{Query: q, Show: show, Kind: r.URL.Query().Get("kind"), Round: round}
 	for _, x := range all {
 		if x.Active {
 			page.Answering++
@@ -686,7 +700,7 @@ func (u *ui) clients(w http.ResponseWriter, r *http.Request) {
 		if !x.Configured {
 			page.Unconfigured++
 		}
-		match := q == "" || strings.Contains(strings.ToLower(x.ID), q)
+		match := (q == "" || strings.Contains(strings.ToLower(x.ID), q)) && (page.Kind == "" || strings.HasPrefix(x.ID, page.Kind+"-"))
 		switch show {
 		case "silent":
 			match = match && x.Configured && !x.Active
@@ -697,7 +711,11 @@ func (u *ui) clients(w http.ResponseWriter, r *http.Request) {
 			page.Clients = append(page.Clients, x)
 		}
 	}
-	u.render(w, r, "clients", "Client Overview", page)
+	if r.Header.Get("HX-Target") == "client-results" {
+		u.render(w, r, "client_results", "Clients", page)
+	} else {
+		u.render(w, r, "clients", "Clients", page)
+	}
 }
 func (u *ui) clientDependencies(w http.ResponseWriter, r *http.Request) {
 	all, _, err := u.clientList(r.Context())
@@ -804,6 +822,10 @@ func (u *ui) client(w http.ResponseWriter, r *http.Request, rest string) {
 		cfg, _, err := u.service.loadDoc(r.Context(), "config", token)
 		if err != nil {
 			apiError(w, 502, err)
+			return
+		}
+		if cfg != nil && strings.HasPrefix(token, "source-") {
+			u.source(w, r, rest)
 			return
 		}
 		discovery := map[string]any{}
@@ -1057,7 +1079,8 @@ func (u *ui) source(w http.ResponseWriter, r *http.Request, rest string) {
 		}
 		sort.Slice(groups, func(i, j int) bool { return groups[i].Name < groups[j].Name })
 		sort.Slice(mapGroups, func(i, j int) bool { return mapGroups[i].Name < mapGroups[j].Name })
-		u.render(w, r, "source_detail", token, sourcePage{Token: token, Config: clean, Backups: backups, Groups: groups, MapGroups: mapGroups, HTTPItems: httpItems})
+		discovery, _ := u.service.couch.get(r.Context(), "clients", token)
+		u.render(w, r, "source_detail", token, sourcePage{Token: token, Discovery: stripCouch(discovery), Config: clean, Backups: backups, Groups: groups, MapGroups: mapGroups, HTTPItems: httpItems})
 		return
 	}
 	if len(parts) > 1 && parts[1] == "metrics" && r.Method == http.MethodGet {
@@ -1750,4 +1773,43 @@ func (u *ui) saveCombinator(w http.ResponseWriter, r *http.Request) {
 	metadata := map[string]string{"unit": strings.TrimSpace(r.FormValue("unit")), "description": strings.TrimSpace(r.FormValue("description"))}
 	plan, err := u.service.planCombinatorMetric(r.Context(), r.FormValue("combinator"), strings.TrimSpace(r.FormValue("metric")), expression, metadata, r.FormValue("config_hash"), true)
 	u.preview(w, r, plan, err)
+}
+
+func navigationArea(path string) string {
+	switch {
+	case strings.HasPrefix(path, "/clients"), strings.HasPrefix(path, "/sources"), strings.HasPrefix(path, "/workshop"):
+		return "clients"
+	case strings.HasPrefix(path, "/cluster"), strings.HasPrefix(path, "/inbox"), strings.HasPrefix(path, "/rules"):
+		return "operations"
+	case strings.HasPrefix(path, "/changes"):
+		return "changes"
+	default:
+		return "metrics"
+	}
+}
+func clientURL(token string) string { return "/clients/" + url.PathEscape(token) }
+func (u *ui) metricFilters(w http.ResponseWriter, r *http.Request) {
+	q := parseCatalogQuery(r.URL.Query())
+	issues, _ := u.service.issueNames(r.Context())
+	databases := []string{}
+	if docs, err := configsByPrefix(r.Context(), u.service.couch, "db-"); err == nil {
+		for _, doc := range docs {
+			databases = append(databases, fmt.Sprint(doc["id"]))
+		}
+	}
+	facets, err := u.service.catalogFacets(r.Context(), q, issues, databases)
+	present := map[string]bool{}
+	for _, facet := range facets {
+		present[facet.Field] = true
+	}
+	for _, field := range taxonomyFields {
+		if !present["f."+field] {
+			facets = append(facets, catalogFacet{Field: "f." + field})
+		}
+	}
+	page := metricsPage{catalogQuery: q, Facets: facets}
+	if err != nil {
+		page.Error = err.Error()
+	}
+	u.render(w, r, "catalog_suggestions", "Filters", page)
 }

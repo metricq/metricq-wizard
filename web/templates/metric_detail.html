@@ -1,9 +1,9 @@
 {{define "metric_detail"}}
 <section class="page-title">
-  <a href="/metrics" hx-get="/metrics" hx-target="#content" hx-push-url="true">← Metric Library</a>
+  <a href="{{if .Back}}{{.Back}}{{else}}/metrics{{end}}" hx-get="{{if .Back}}{{.Back}}{{else}}/metrics{{end}}" hx-target="#content" hx-push-url="true" data-catalog-back>← Back to results</a>
   <h1>{{.Name}}</h1>
-  <div class="actions"><label class="check"><input type="checkbox" data-select-metric="{{.Name}}"> In selection</label>{{if .WebviewURL}}<a class="button secondary" href="{{.WebviewURL}}#.now-1h*now*{{.Name}}" target="_blank" rel="noopener">Open in WebView</a>{{end}}{{if .CodexLink}}<a class="button secondary" href="{{.CodexLink}}" target="_blank" rel="noopener">Open in codex</a>{{end}}</div>
-  <form class="actions" hx-post="/metrics/{{path .Name}}/lifecycle" hx-target="#content">
+  <div class="actions">{{if .Source}}<a class="button" href="/metrics/{{path .Name}}/definition?back={{urlquery .Back}}" hx-get="/metrics/{{path .Name}}/definition?back={{urlquery .Back}}" hx-target="#content" hx-push-url="true">Edit at source</a>{{end}}<label class="check"><input type="checkbox" data-select-metric="{{.Name}}"> In selection</label>{{if .WebviewURL}}<a class="button secondary" href="{{.WebviewURL}}#.now-1h*now*{{.Name}}" target="_blank" rel="noopener">Open in WebView</a>{{end}}{{if .CodexLink}}<a class="button secondary" href="{{.CodexLink}}" target="_blank" rel="noopener">Open in codex</a>{{end}}</div>
+  <details class="action-menu"><summary>Lifecycle actions</summary><form class="actions" hx-post="/metrics/{{path .Name}}/lifecycle" hx-target="#content">
     {{if index .Metadata "archived"}}
       <button name="action" value="unarchive">Unarchive</button>
     {{else}}
@@ -16,11 +16,11 @@
     {{end}}
     {{if not (hasKey .Metadata "historic")}}<button class="secondary" name="action" value="live-only">Mark live-only</button>{{end}}
     {{if not (index .Metadata "historic")}}<button class="danger" name="action" value="delete">Delete metadata</button>{{end}}
-  </form>
+  </form></details>
 </section>
 <div class="metric-detail-grid">
   <section class="panel"><div class="panel-title"><b>Details</b><span>{{template "lifecycle_chips" .Metadata}}</span></div><table class="meta">{{$wizard := .WizardFields}}{{range $key,$value := .Metadata}}<tr><td>{{$key}}</td><td><code>{{json $value}}</code>{{with index $wizard $key}} <a class="chip {{if .Overwritten}}bad{{else}}tag{{end}}" href="/changes/{{path .ChangeID}}" title="{{when .Time}}">{{if .Overwritten}}overwritten since {{.User}} set {{json .Value}}{{else}}set in wizard by {{.User}}{{end}}</a>{{end}}</td></tr>{{end}}</table></section>
-  <section class="panel"><div class="panel-title"><b>Source</b></div><div class="list"><a class="list-item" href="/sources/{{path .Source}}" hx-get="/sources/{{path .Source}}" hx-target="#content" hx-push-url="true"><b>{{.Source}}</b><small>Open source configuration →</small></a></div></section>
+  <section class="panel"><div class="panel-title"><b>Source</b></div><div class="list">{{if .Source}}<a class="list-item" href="{{clientURL .Source}}" hx-get="{{clientURL .Source}}" hx-target="#content" hx-push-url="true"><b>{{.Source}}</b><small>Open source configuration →</small></a>{{else}}<p class="list-item">No producing source declared.</p>{{end}}</div></section>
   <section class="panel" hx-get="/metrics/{{path .Name}}/consumers" hx-trigger="load" hx-swap="outerHTML"><div class="panel-title"><b>Consumers</b></div><div class="loading">Loading RabbitMQ bindings…</div></section>
   <section class="panel" hx-get="/metrics/{{path .Name}}/storage" hx-trigger="load" hx-swap="outerHTML"><div class="panel-title"><b>Storage</b></div><div class="loading">Checking database configurations…</div></section>
 </div>

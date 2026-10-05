@@ -6,7 +6,7 @@ every client that ever answered a discovery (`clients` database).
 
 ## Discovery
 
-*Discover clients* broadcasts the RPC `discover` on the `metricq.broadcast`
+*Refresh discovery* broadcasts the RPC `discover` on the `metricq.broadcast`
 exchange and collects answers for 5 seconds (3 seconds through the JSON API).
 Each answer is stored in the `clients` database under the sender's token,
 together with `lastseen`. The discovery round itself — its start time and who
@@ -30,7 +30,7 @@ not answer — or to clients *without configuration*.
 
 ## Dependency topology
 
-The panel on the right draws a dependency wheel: an edge from a source to a
+The **Topology** entry in the Clients navigation opens a dependency wheel: an edge from a source to a
 consumer for every metric whose metadata `source` is the first client and whose
 routing key is bound to a data queue of the second client on `metricq.data`.
 The edge weight is the number of such metrics. *Show dependency table* lists
@@ -42,8 +42,7 @@ the same edges as a table. Wildcard bindings (`#`) are not counted here.
 metadata with `source = token`) and the consumed metrics (routing keys bound to
 the client's data queues), the raw configuration and its backups.
 
-- **Raw Configuration** is a JSON editor for the whole document. *Save
-  configuration* opens the [review](changes.md); it is rejected if the
+- **Configuration** contains a JSON editor for the whole document. *Review change* opens the [review](changes.md); it is rejected if the
   document changed since the page was loaded.
 - **Reconfigure** sends the stored configuration to the client: an RPC
   `config` with the document as body to the routing key `<token>-rpc` on the
@@ -62,3 +61,9 @@ offers *Create configuration*.
 the review) and opens the client page. Tokens must be non-empty, at most 200 characters and must not
 contain `/`, `\`, NUL or line breaks; an existing configuration is never
 overwritten.
+
+The overview uses a full-width table with token search, client-kind and status
+filters. **Create client** is collapsed until needed. Client details separate
+**Overview**, **Configuration** and **History** into tabs; discovery JSON,
+deletion and backups are secondary controls. Source clients open their
+[structured source view](sources.md) through the same client route.
