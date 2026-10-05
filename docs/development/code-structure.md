@@ -10,6 +10,7 @@ couch.go             minimal CouchDB client (list, get, put, delete)
 handlers.go          JSON API: metrics, clients, backups, live WebSocket
 admin_handlers.go    JSON API: sources, issues
 expression.go        combinator expression validation, evaluation and construction
+combinator.go        gombinator worker state, combinator health checks, codex links
 workshop.go          JSON API: databases, combinators; interval validation
 lifecycle.go         metric-to-database lookup, lifecycle API handler
 changes.go           changes: plans, diff, pending plans, apply and record, rollback, wizard_changes

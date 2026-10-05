@@ -56,23 +56,70 @@ database is overwritten; the review shows the old and new intervals.
 
 ## Combined metrics
 
+Combined (derived) metrics are defined by a transformer such as
+`metricq-combinator` or `metricq-gombinator`, which also declares them; their
+definition, including unit and description, therefore lives in the
+transformer's configuration ([Metadata ownership](../architecture/metadata-ownership.md)).
+
 The *Combined metrics* panel lists every `transformer-*` configuration with the
 metrics in its `metrics` map. *New metric* or a click on a metric opens the
-expression editor (`/workshop/combinators/<token>/<metric>`).
+editor (`/workshop/combinators/<token>/<metric>`).
 
-The expression is a tree of operations (`+`, `-`, `*`, `/`, `sum`, `min`,
-`max`, `throttle`) whose leaves are metric names or numbers, stored as
+### Creating from a selection
+
+Select the inputs in the [Metric Library](metric-library.md#selection) and
+choose **Combine…** in the selection bar. Choose the combinator, the operation
+and the new metric's name, optionally unit and description:
+
+| Operation | Expression |
+| --- | --- |
+| sum, minimum, maximum | `{"operation": "sum", "inputs": [...]}` over all selected metrics |
+| average | `{"operation": "/", "left": {"operation": "sum", "inputs": [...]}, "right": <count>}` |
+| a + b, a − b, a × b, a ÷ b | `{"operation": "-", "left": a, "right": b}` for exactly two metrics (in name order) |
+
+### Editing
+
+The expression is a tree of operations whose leaves are metric names or
+numbers, in the format both combinators read:
+
+| Operation | Fields |
+| --- | --- |
+| `+`, `-`, `*`, `/` | `left`, `right` |
+| `sum`, `min`, `max` | `inputs` (at least one) |
+| `throttle` | `input`, `cooldown_period` (duration such as `10s`) |
 
 ```json
-"<metric>": {"expression": {"operation": "sum", "inputs": ["a.power", "b.power"]}}
+"<metric>": {"expression": {"operation": "sum", "inputs": ["a.power", "b.power"]},
+             "metadata": {"unit": "W", "description": "total power"}}
 ```
 
-The UI and JSON API validate expressions before planning a change: binary
-operations require both operands, `sum`/`min`/`max` require at least one input,
-and `throttle` requires an input and a duration such as `10s`. Unknown
-operations, empty metric names and invalid expression types are rejected.
+*Unit* and *Description* are stored in the entry's `metadata`; an empty field
+removes the key. If no unit is given and all inputs have the same unit, the
+combinator derives it. Other fields of the entry (`chunk_size`, further
+`metadata` keys) are kept.
 
-Saving an existing metric requires the hash of the entry as it was loaded; if
-someone else changed it in the meantime the save is rejected with *metric was
-changed by another user* ([concurrent edits](changes.md#concurrent-edits)).
-*Reconfigure afterwards* sends the new configuration to the transformer.
+### Review
+
+Saving checks the expression (operands, inputs, durations, known operations)
+and refuses a metric that uses itself as an input or whose name is already
+produced by another source. The [review](changes.md) additionally
+
+- warns about inputs without metadata and about inputs with different units,
+- notes the unit the combinator will derive,
+- previews the result: with the last stored values of all inputs (historic
+  inputs only) it shows the value the expression would produce now.
+
+Saving an existing metric requires the hash of the entry as it was loaded
+([concurrent edits](changes.md#concurrent-edits)). Reconfiguring the
+transformer is preselected.
+
+### Worker status
+
+`metricq-gombinator` runs one worker per combined metric and reports their
+state at `/debug/state` of its observation address. With
+`WIZARD_COMBINATOR_STATE` (`token=http://host:8080,…`), the panel marks each
+metric as *running*, *waiting* (inputs without data) or *error*, and *no
+worker* for configured metrics the combinator does not run (not reconfigured
+yet). The editor shows last input and output, pending events, the inputs it
+waits for and the last error. The [health scan](cluster-health.md#combined-metrics)
+reports these problems as issues.

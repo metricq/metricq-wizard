@@ -15,6 +15,8 @@ back to the default.
 | `WIZARD_HTPASSWD` | empty | htpasswd file with bcrypt hashes; enables basic auth ([Security](security.md)) |
 | `WIZARD_USERS` | empty | `user:bcrypt-hash,…`; enables basic auth, in addition to `WIZARD_HTPASSWD` |
 | `WIZARD_WEBVIEW_URL` | empty | Base URL of MetricQ WebView; enables *Open in WebView* (`<url>#.now-1h*now*<metric>*…`) |
+| `WIZARD_CODEX_URL` | empty | Base URL of metricq-codex; enables *Open in codex* (`<url>?state=<base64 view>`) |
+| `WIZARD_COMBINATOR_STATE` | empty | `token=http://host:port,…`: observation addresses of metricq-gombinator instances for [worker status](../usage/metric-workshop.md#worker-status) |
 | `WIZARD_REQUIRED_FIELDS` | empty | Comma-separated taxonomy fields every metric should have, e.g. `site,room`; marked on the [Metadata](../usage/metadata.md) page and reported by the health scan |
 | `WIZARD_HEALTH_INTERVAL` | `15m` | Interval of the background [health scan](../usage/cluster-health.md) (Go duration); `0` disables it |
 | `WIZARD_BACKLOG_THRESHOLD` | `10000` | Ready messages in a client's data queues from which a `backlog` issue is reported |

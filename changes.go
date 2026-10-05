@@ -46,6 +46,7 @@ type changePlan struct {
 	Reconfigure []string          `json:"reconfigure_candidates,omitempty"`
 	Skipped     map[string]string `json:"skipped,omitempty"`
 	Warnings    []string          `json:"warnings,omitempty"`
+	Notes       []string          `json:"notes,omitempty"`
 	RollbackOf  string            `json:"rollback_of,omitempty"`
 	// ReconfigureDefault preselects reconfiguring the candidates.
 	ReconfigureDefault bool `json:"-"`

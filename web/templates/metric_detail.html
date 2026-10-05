@@ -2,7 +2,7 @@
 <section class="page-title">
   <a href="/metrics" hx-get="/metrics" hx-target="#content" hx-push-url="true">← Metric Library</a>
   <h1>{{.Name}}</h1>
-  <div class="actions"><label class="check"><input type="checkbox" data-select-metric="{{.Name}}"> In selection</label>{{if .WebviewURL}}<a class="button secondary" href="{{.WebviewURL}}#.now-1h*now*{{.Name}}" target="_blank" rel="noopener">Open in WebView</a>{{end}}</div>
+  <div class="actions"><label class="check"><input type="checkbox" data-select-metric="{{.Name}}"> In selection</label>{{if .WebviewURL}}<a class="button secondary" href="{{.WebviewURL}}#.now-1h*now*{{.Name}}" target="_blank" rel="noopener">Open in WebView</a>{{end}}{{if .CodexLink}}<a class="button secondary" href="{{.CodexLink}}" target="_blank" rel="noopener">Open in codex</a>{{end}}</div>
   <form class="actions" hx-post="/metrics/{{path .Name}}/lifecycle" hx-target="#content">
     {{if index .Metadata "archived"}}
       <button name="action" value="unarchive">Unarchive</button>

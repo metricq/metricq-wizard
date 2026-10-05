@@ -70,12 +70,16 @@ client, and a Prometheus endpoint ([Cluster Health](../usage/cluster-health.md),
 - Database health beyond queue backlogs (e.g. disk, ingest rate) needs metrics
   the databases export themselves.
 
-## Phase 6: Derived metrics and links
+## Phase 6: Derived metrics and links — done
 
-- Create `sum`/`min`/`max` (and other expressions) from a selection; validate
-  that inputs exist and units match; preview the result with live values.
-- Status of each combined metric (gombinator runs one worker per metric).
-- Configurable links to codex, WebView and Grafana.
+Combined metrics from a selection with checks and a preview of the result,
+unit and description in the transformer's configuration, gombinator worker
+status and health checks, and links to WebView and codex
+([Metric Workshop](../usage/metric-workshop.md#combined-metrics)). Left over:
+
+- Worker status needs the gombinator observation addresses in
+  `WIZARD_COMBINATOR_STATE`; the C++ combinator has no status endpoint.
+- No Grafana links: they depend on dashboards and data source setup.
 
 ## Phase 7: Lifecycle operations
 

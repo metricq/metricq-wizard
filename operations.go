@@ -6,6 +6,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -408,20 +409,38 @@ func (s *service) planDatabaseAssign(ctx context.Context, database string, entri
 }
 
 // planCombinatorMetric saves (expression != nil) or deletes a combined metric.
-// With strict, changing an existing metric requires its hash.
-func (s *service) planCombinatorMetric(ctx context.Context, token, name string, expression any, hash string, strict bool) (*changePlan, error) {
+// Other fields of an existing entry (chunk_size, metadata) are kept;
+// metadata sets keys of the entry's metadata, an empty value removes a key
+// (nil leaves the metadata unchanged). With strict, changing an existing
+// metric requires its hash.
+func (s *service) planCombinatorMetric(ctx context.Context, token, name string, expression any, metadata map[string]string, hash string, strict bool) (*changePlan, error) {
 	if name == "" {
 		return nil, fmt.Errorf("metric name is required")
 	}
+	var inputs []string
 	if expression != nil {
-		if _, err := validateExpression(expression); err != nil {
+		var err error
+		if inputs, err = validateExpression(expression); err != nil {
 			return nil, err
+		}
+		for _, input := range inputs {
+			if input == name {
+				return nil, fmt.Errorf("%s cannot use itself as an input", name)
+			}
+		}
+		if existing, err := s.metricsByNames(ctx, []string{name}); err == nil {
+			if m, ok := existing[name]; ok {
+				if source, _ := metricSource(m); source != "" && source != token {
+					return nil, fmt.Errorf("metric %s is already produced by %s", name, source)
+				}
+			}
 		}
 	}
 	summary := "Save combined metric " + name
 	if expression == nil {
 		summary = "Delete combined metric " + name
 	}
+	var entryMetadata map[string]any
 	plan, err := s.planConfigEdit(ctx, token, "combinator", summary, func(config map[string]any) error {
 		metrics, ok := config["metrics"].(map[string]any)
 		if !ok {
@@ -441,14 +460,122 @@ func (s *service) planCombinatorMetric(ctx context.Context, token, name string, 
 				return fmt.Errorf("combined metric not found")
 			}
 			delete(metrics, name)
-		} else {
-			metrics[name] = map[string]any{"expression": expression}
+			config["metrics"] = metrics
+			return nil
 		}
+		entry, _ := current.(map[string]any)
+		if entry == nil {
+			entry = map[string]any{}
+		}
+		entry["expression"] = expression
+		if metadata != nil {
+			md, _ := entry["metadata"].(map[string]any)
+			if md == nil {
+				md = map[string]any{}
+			}
+			for key, value := range metadata {
+				if value == "" {
+					delete(md, key)
+				} else {
+					md[key] = value
+				}
+			}
+			if len(md) > 0 {
+				entry["metadata"] = md
+			} else {
+				delete(entry, "metadata")
+			}
+		}
+		entryMetadata, _ = entry["metadata"].(map[string]any)
+		metrics[name] = entry
 		config["metrics"] = metrics
 		return nil
 	})
-	if err == nil {
-		plan.Return = "/workshop"
+	if err != nil {
+		return nil, err
 	}
-	return plan, err
+	plan.Return = "/workshop"
+	if expression != nil {
+		s.describeCombinedMetric(ctx, plan, token, expression, inputs, entryMetadata)
+	}
+	return plan, nil
+}
+
+// describeCombinedMetric adds warnings about the inputs and a preview of the
+// result from the inputs' last values.
+func (s *service) describeCombinedMetric(ctx context.Context, plan *changePlan, token string, expression any, inputs []string, entryMetadata map[string]any) {
+	metadata, err := s.metricsByNames(ctx, inputs)
+	if err != nil {
+		plan.Warnings = append(plan.Warnings, "Inputs could not be checked: "+err.Error())
+		return
+	}
+	units := map[string][]string{}
+	for _, input := range inputs {
+		m, ok := metadata[input]
+		if !ok {
+			plan.Warnings = append(plan.Warnings, fmt.Sprintf("Input %s has no metadata; no source declares it (yet).", input))
+			continue
+		}
+		unit := fmt.Sprint(m["unit"])
+		if m["unit"] == nil {
+			unit = "(none)"
+		}
+		units[unit] = append(units[unit], input)
+	}
+	if len(units) > 1 {
+		parts := []string{}
+		for unit, names := range units {
+			parts = append(parts, fmt.Sprintf("%s: %s", unit, strings.Join(names, ", ")))
+		}
+		sort.Strings(parts)
+		plan.Warnings = append(plan.Warnings, "The inputs have different units — "+strings.Join(parts, "; ")+".")
+	} else if len(units) == 1 && (entryMetadata == nil || entryMetadata["unit"] == nil) {
+		for unit := range units {
+			if unit != "(none)" {
+				plan.Notes = append(plan.Notes, fmt.Sprintf("The combinator derives the unit %s from the inputs.", unit))
+			}
+		}
+	}
+	if s.history == nil || len(inputs) == 0 {
+		return
+	}
+	pctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	values := map[string]float64{}
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	missing := []string{}
+	for _, input := range inputs {
+		if historic, _ := metadata[input]["historic"].(bool); !historic {
+			missing = append(missing, input)
+			continue
+		}
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			r := s.lastValue(pctx, input)
+			mu.Lock()
+			defer mu.Unlock()
+			if r.Timestamp.IsZero() {
+				missing = append(missing, input)
+			} else {
+				values[input] = r.Value
+			}
+		}()
+	}
+	wg.Wait()
+	sort.Strings(missing)
+	if len(missing) > 0 {
+		plan.Notes = append(plan.Notes, "No stored last value for "+strings.Join(missing, ", ")+"; no preview of the result.")
+		return
+	}
+	result, err := evaluateExpression(expression, values)
+	if err != nil {
+		return
+	}
+	parts := []string{}
+	for _, input := range inputs {
+		parts = append(parts, input+" = "+formatValue(values[input]))
+	}
+	plan.Notes = append(plan.Notes, fmt.Sprintf("With the last stored values (%s) the result is %s.", strings.Join(parts, ", "), formatValue(result)))
 }

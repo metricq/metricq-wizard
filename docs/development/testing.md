@@ -13,13 +13,13 @@ The unit tests need no running services. They cover:
 | --- | --- |
 | `catalog_test.go` | catalog query parsing and URLs, state, flag and name matching, manager arguments for facets, legacy manager answers, taxonomy tags |
 | `changes_test.go` | diff, pending plans, applying with record and backup, conflicts, failing backup or record, lifecycle guards, rollback including CouchDB tombstones, client deletion, basic auth and user names (with an in-memory CouchDB) |
-| `health_test.go` | issue history, ignore rules, metadata and client checks (with a RabbitMQ API stub), allowed age, issue filters, Prometheus output |
+| `health_test.go` | issue history, ignore rules, metadata and client checks (with a RabbitMQ API stub), combinator checks (with a gombinator stub), allowed age, issue filters, Prometheus output, codex links |
 | `rules_test.go` | rule patterns and captures, conditions, validation, storage format, default intervals, combinator inputs, rule plans, database clean-up |
 | `taxonomy_test.go` | similar values, the no-value filter, setting and removing fields, fields set in the wizard |
 | `couch_test.go` | `_all_docs` listing, design documents, `stripCouch`, document ID escaping, exact large integers in edits, backups and change records |
 | `service_test.go` | RabbitMQ bindings URL, queue-to-token mapping |
 | `jobs_test.go` | job completion and failure |
-| `workshop_test.go` | duration parsing, interval validation, valid and invalid combinator expressions |
+| `workshop_test.go` | duration parsing, interval validation, valid and invalid combinator expressions, keeping entry fields and metadata, evaluating and building expressions |
 | `websocket_test.go` | handshake accept key, header tokens |
 | `ui_test.go` | rendering of every template, dependency wheel, edge building, backup ownership |
 | `client_workflow_test.go` | client token validation |

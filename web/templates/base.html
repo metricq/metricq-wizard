@@ -30,7 +30,7 @@
       <a href="/changes" hx-get="/changes" hx-target="#content" hx-push-url="true">Changes</a>
     </nav>
   </header>
-  <div id="selection-bar" class="selection-bar" hidden data-webview="{{.WebviewURL}}">
+  <div id="selection-bar" class="selection-bar" hidden data-webview="{{.WebviewURL}}" data-codex="{{.CodexURL}}">
     <b><span data-selection-count>0</span> selected</b>
     <span class="selection-actions">
       <button type="button" data-selection-action="archive">Archive</button>
@@ -40,8 +40,10 @@
       <button type="button" data-selection-action="live-only" class="secondary">Mark live-only</button>
       <button type="button" data-selection-action="delete" class="danger">Delete</button>
       <button type="button" data-selection-dialog="/metadata/assign">Set metadata…</button>
+      <button type="button" data-selection-dialog="/workshop/combine">Combine…</button>
       <a class="button" href="/workshop?selection=1" hx-get="/workshop?selection=1" hx-target="#content" hx-push-url="true">Store in database…</a>
       {{if .WebviewURL}}<a class="button secondary" data-selection-webview target="_blank" rel="noopener">Open in WebView</a>{{end}}
+      {{if .CodexURL}}<a class="button secondary" data-selection-codex target="_blank" rel="noopener">Open in codex</a>{{end}}
       <button type="button" data-selection-show class="secondary">Show</button>
       <button type="button" data-selection-clear class="secondary">Clear</button>
     </span>

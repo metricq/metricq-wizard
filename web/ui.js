@@ -39,6 +39,12 @@
       bar.querySelectorAll('[data-selection-count]').forEach((x) => { x.textContent = selection.size === 1 ? '1 metric' : selection.size + ' metrics'; });
       const webview = bar.querySelector('[data-selection-webview]');
       if (webview) webview.href = bar.dataset.webview + '#.now-1h*now*' + names().join('*');
+      const codex = bar.querySelector('[data-selection-codex]');
+      if (codex) {
+        // codex keeps its view as base64 JSON in the state parameter
+        const state = btoa(unescape(encodeURIComponent(JSON.stringify({ v: 1, m: names().map((n) => ({ n })), r: { a: 1, u: 'h' } }))));
+        codex.href = bar.dataset.codex + (bar.dataset.codex.includes('?') ? '&' : '?') + 'state=' + encodeURIComponent(state);
+      }
     }
     root.querySelectorAll('[data-select-metric]').forEach((box) => { box.checked = selection.has(box.dataset.selectMetric); });
     root.querySelectorAll('[data-select-page]').forEach((box) => {

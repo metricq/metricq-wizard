@@ -34,9 +34,11 @@ scan answer with `202 Accepted` and a job placeholder.
 | POST | `/workshop/selection` | metric table for form `metric` (repeated) |
 | GET | `/workshop/metrics?…` | metric table; `load` is `database` or `transformer` with `load_id` the token |
 | POST | `/workshop/database` | form `database`, `metric` (repeated), `min.<m>`, `max.<m>`, `factor.<m>`, `reconfigure` |
+| GET | `/workshop/combine` | dialog *Combine…* |
+| POST | `/workshop/combine` | review of a new combined metric; form `transformer`, `operation` (`sum`, `avg`, `min`, `max`, `+`, `-`, `*`, `/`), `name`, `unit`, `description`, `metric` (repeated), `reconfigure` |
 | GET | `/workshop/combinators/<token>/<metric>` | expression editor (`_new` for a new metric) |
 | DELETE | `/workshop/combinators/<token>/<metric>` | delete; form `config_hash` |
-| PUT | `/workshop/combinator` | save; form `combinator`, `metric`, `expression` (JSON), `config_hash`, `reconfigure` |
+| PUT | `/workshop/combinator` | review of saving; form `combinator`, `metric`, `expression` (JSON), `unit`, `description`, `config_hash`, `reconfigure` |
 
 ## Clients
 

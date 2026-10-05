@@ -57,6 +57,20 @@ that still finds it.
 
 Client issues have `scope_type: "client"` and the token as `scope`.
 
+### Combined metrics
+
+For transformers listed in `WIZARD_COMBINATOR_STATE` ([worker status](metric-workshop.md#worker-status)):
+
+| Issue | Severity | Condition |
+| --- | --- | --- |
+| `state_unreachable` | warning | the combinator's `/debug/state` cannot be read (client issue) |
+| `combinator_no_worker` | warning | a configured combined metric has no worker (configuration not applied) |
+| `combinator_error` | error | the worker reports a last error, e.g. a failed publish |
+| `combinator_backlog` | warning | the worker has at least `WIZARD_BACKLOG_THRESHOLD` pending events; `waiting_for` lists inputs without data |
+
+These issues are kept for configured metrics that are not declared yet and
+removed when the metric is removed from the configuration.
+
 ## Ignoring issues
 
 Rules with the proposal *ignore health issues* ([Inbox and rules](inbox.md#rules))

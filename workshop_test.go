@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"fmt"
+	"math"
 	"testing"
 )
 
@@ -34,7 +36,7 @@ func TestCombinatorRejectsInvalidExpressions(t *testing.T) {
 		if err := decodeJSONBytes([]byte(raw), &expression); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := s.planCombinatorMetric(context.Background(), "transformer-combinator", "combined", expression, "", false); err == nil {
+		if _, err := s.planCombinatorMetric(context.Background(), "transformer-combinator", "combined", expression, nil, "", false); err == nil {
 			t.Fatalf("accepted %s", raw)
 		}
 	}
@@ -43,11 +45,67 @@ func TestCombinatorRejectsInvalidExpressions(t *testing.T) {
 		if err := decodeJSONBytes([]byte(raw), &expression); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := s.planCombinatorMetric(context.Background(), "transformer-combinator", "combined", expression, "", false); err != nil {
+		if _, err := s.planCombinatorMetric(context.Background(), "transformer-combinator", "combined", expression, nil, "", false); err != nil {
 			t.Fatalf("rejected %s: %v", raw, err)
 		}
 	}
 	if fake.count(changesDB) != 0 {
 		t.Fatal("planning wrote changes")
+	}
+}
+
+func TestCombinatorKeepsEntryFieldsAndSetsMetadata(t *testing.T) {
+	s, fake := testService(t)
+	fake.put("config", "transformer-c", map[string]any{"metrics": map[string]any{"sum.power": map[string]any{
+		"expression": map[string]any{"operation": "sum", "inputs": []any{"a"}},
+		"chunk_size": 10.0,
+		"metadata":   map[string]any{"unit": "W", "rack": "12"},
+	}}})
+	hash := configEntryHash(fake.get("config", "transformer-c")["metrics"].(map[string]any)["sum.power"])
+	expression := map[string]any{"operation": "sum", "inputs": []any{"a", "b"}}
+	plan, err := s.planCombinatorMetric(context.Background(), "transformer-c", "sum.power", expression, map[string]string{"unit": "", "description": "total"}, hash, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	entry := plan.Docs[0].After["metrics"].(map[string]any)["sum.power"].(map[string]any)
+	if fmt.Sprint(entry["chunk_size"]) != "10" {
+		t.Fatalf("chunk_size lost: %v", entry)
+	}
+	if md := entry["metadata"].(map[string]any); md["rack"] != "12" || md["description"] != "total" || md["unit"] != nil {
+		t.Fatalf("metadata %v", md)
+	}
+	if _, err := s.planCombinatorMetric(context.Background(), "transformer-c", "x", map[string]any{"operation": "sum", "inputs": []any{"x"}}, nil, "", false); err == nil {
+		t.Fatal("self reference accepted")
+	}
+	if _, err := s.planCombinatorMetric(context.Background(), "transformer-c", "sum.power", expression, nil, "", true); err == nil {
+		t.Fatal("strict save without hash accepted for an existing metric")
+	}
+}
+
+func TestEvaluateAndCombineExpressions(t *testing.T) {
+	values := map[string]float64{"a": 1, "b": 3, "c": math.NaN()}
+	for _, tc := range []struct {
+		op   string
+		want float64
+	}{{"sum", 4}, {"min", 1}, {"max", 3}, {"avg", 2}} {
+		expression, err := combineExpression(tc.op, []string{"a", "b"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := validateExpression(expression); err != nil {
+			t.Fatalf("%s: %v", tc.op, err)
+		}
+		if got, err := evaluateExpression(expression, values); err != nil || got != tc.want {
+			t.Fatalf("%s: %v %v", tc.op, got, err)
+		}
+	}
+	if got, _ := evaluateExpression(map[string]any{"operation": "sum", "inputs": []any{"a", "c"}}, values); got != 1 {
+		t.Fatalf("NaN not ignored: %v", got)
+	}
+	if expression, _ := combineExpression("-", []string{"b", "a"}); expression.(map[string]any)["left"] != "b" {
+		t.Fatal("binary operands")
+	}
+	if _, err := combineExpression("-", []string{"a"}); err == nil {
+		t.Fatal("binary operation with one input accepted")
 	}
 }

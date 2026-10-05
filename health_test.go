@@ -2,8 +2,10 @@ package main
 
 import (
 	"context"
+	"encoding/base64"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -147,5 +149,51 @@ func TestCheckClients(t *testing.T) {
 		if got := fake.get("issues", id) != nil; got != want {
 			t.Errorf("%s: got %v, want %v", id, got, want)
 		}
+	}
+}
+
+func TestCheckCombinators(t *testing.T) {
+	s, fake := testService(t)
+	gombinator := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/debug/state" {
+			http.NotFound(w, r)
+			return
+		}
+		_, _ = w.Write([]byte(`{"metrics":{"ok.metric":{"name":"ok.metric","pendingEvents":1},"bad.metric":{"name":"bad.metric","lastError":"publish failed","pendingEvents":500,"waitingFor":["in.a"]}}}`))
+	}))
+	t.Cleanup(gombinator.Close)
+	s.cfg.CombinatorURLs = map[string]string{"transformer-c": gombinator.URL, "transformer-down": "http://127.0.0.1:1"}
+	s.cfg.BacklogThreshold = 100
+	fake.put("config", "transformer-c", map[string]any{"metrics": map[string]any{"ok.metric": map[string]any{}, "bad.metric": map[string]any{}, "new.metric": map[string]any{}}})
+	fake.put("issues", "combinator_error-metric-removed.metric", map[string]any{"type": "combinator_error", "scope_type": "metric", "scope": "removed.metric", "source": "transformer-c"})
+	store, _ := s.loadIssues(context.Background())
+	s.checkCombinators(context.Background(), &issueChecker{store: store})
+	for id, want := range map[string]bool{
+		"combinator_error-metric-bad.metric":        true,
+		"combinator_backlog-metric-bad.metric":      true,
+		"combinator_error-metric-ok.metric":         false,
+		"combinator_no_worker-metric-new.metric":    true,
+		"combinator_error-metric-removed.metric":    false,
+		"state_unreachable-client-transformer-down": true,
+		"state_unreachable-client-transformer-c":    false,
+	} {
+		if got := fake.get("issues", id) != nil; got != want {
+			t.Errorf("%s: got %v, want %v", id, got, want)
+		}
+	}
+}
+
+func TestCodexLink(t *testing.T) {
+	link := codexLink("https://codex.example/", []string{"a.b"})
+	if !strings.HasPrefix(link, "https://codex.example/?state=") {
+		t.Fatalf("link %s", link)
+	}
+	u, _ := url.Parse(link)
+	raw, err := base64.StdEncoding.DecodeString(u.Query().Get("state"))
+	if err != nil || string(raw) != `{"m":[{"n":"a.b"}],"r":{"a":1,"u":"h"},"v":1}` {
+		t.Fatalf("state %s %v", raw, err)
+	}
+	if got := parseTokenURLs(" transformer-a = http://a:8080 , bad, =x"); len(got) != 1 || got["transformer-a"] != "http://a:8080" {
+		t.Fatalf("parse %v", got)
 	}
 }

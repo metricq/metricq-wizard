@@ -7,6 +7,7 @@
 {{else}}
   <div class="panel-title"><b>{{.Plan.Summary}}</b><span>Review before applying</span></div>
   {{range .Plan.Warnings}}<div class="list-item warning">{{.}}</div>{{end}}
+  {{range .Plan.Notes}}<div class="list-item note">{{.}}</div>{{end}}
   {{if .Plan.Skipped}}<details class="skipped" open><summary>{{len .Plan.Skipped}} skipped</summary><table class="meta">{{range $name, $reason := .Plan.Skipped}}<tr><td>{{$name}}</td><td>{{$reason}}</td></tr>{{end}}</table></details>{{end}}
   {{template "change_documents" .Plan.Docs}}
   <form class="form" hx-post="/changes/pending/{{.ID}}" hx-target="#modal" hx-indicator="#apply-indicator">

@@ -105,7 +105,7 @@ Unlike the Workshop UI, the API does not refuse historic metrics.
 | --- | --- | --- |
 | GET | `/api/combinators` | `[{"id": "transformer-…combinator…", "metrics": {…}}]` (token contains `combinator`) |
 | GET | `/api/combinators/<token>/<metric>` | the metric entry |
-| PUT | `/api/combinators/<token>/<metric>` | `{"expression": {…}, "reconfigure": bool}` (change) |
+| PUT | `/api/combinators/<token>/<metric>` | `{"expression": {…}, "metadata": {"unit": "W"}, "reconfigure": bool}` (change); `metadata` keys are set, empty strings remove keys, other entry fields are kept |
 | DELETE | `/api/combinators/<token>/<metric>` | removes the entry (change) |
 
 ## Changes

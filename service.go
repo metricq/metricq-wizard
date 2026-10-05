@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
@@ -63,6 +64,8 @@ func (s *service) Close() {
 	})
 }
 
+var errNotConnected = errors.New("not connected to MetricQ")
+
 type rpcMessage struct {
 	Function string `json:"function"`
 }
@@ -78,6 +81,9 @@ type metricRequest struct {
 }
 
 func (s *service) metricsRPC(ctx context.Context, p metricRequest) (map[string]map[string]any, error) {
+	if s.agent == nil {
+		return nil, errNotConnected
+	}
 	b, err := s.agent.Rpc(ctx, "metricq.management", "get_metrics", p)
 	if err != nil {
 		return nil, err

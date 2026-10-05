@@ -277,6 +277,9 @@ type catalogFacet struct {
 // managerRPC calls a management RPC and decodes its answer into out. An
 // {"error": …} answer becomes an error.
 func (s *service) managerRPC(ctx context.Context, function string, payload map[string]any, out any) error {
+	if s.agent == nil {
+		return errNotConnected
+	}
 	body, err := s.agent.Rpc(ctx, "metricq.management", function, payload)
 	if err != nil {
 		return err

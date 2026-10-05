@@ -36,7 +36,7 @@ ported
 | Select page / all filtered / deselect | ✅ | Page, all results, remove single metrics, clear. |
 | Database assignment with default intervals | ✅ | Same defaults. Legacy skipped metrics already in the database; the new wizard overwrites non-historic entries. |
 | Show intervals of persisted metrics | ✅ | |
-| *Add sum / min / max metric* from selection | ❌ | Expression editor must be filled by hand. |
+| *Add sum / min / max metric* from selection | ✅ | *Combine…* in the selection bar, also average and binary operations, with checks and a preview of the result. |
 | Combined metric editor | ✅ | Tree editor; also delete. |
 
 ## Clients and sources

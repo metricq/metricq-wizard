@@ -7,3 +7,4 @@
 a.button{display:inline-block;background:var(--blue);border-radius:7px;color:#fff;padding:10px 16px;font-weight:650;text-decoration:none;line-height:1.2}a.button.secondary{background:#5b6773;color:#fff}a.button.danger{background:var(--danger)}a.button:hover{filter:brightness(1.1)}
 .rule-form:not([data-action="ignore-issues"]) .for-ignore-issues{display:none}
 .rule-form:not([data-action="ignore-issues"]) .for-ignore-issues{display:none}
+.list-item.note{background:#eef6fb}

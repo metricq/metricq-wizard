@@ -58,8 +58,10 @@ these actions:
 | --- | --- |
 | Archive, Unarchive, Hide, Unhide, Mark live-only, Delete | lifecycle action for all selected metrics, see below |
 | Set metadata… | set or remove a taxonomy field ([Metadata](metadata.md#setting-fields)) |
+| Combine… | creates a combined metric from the selection ([Workshop](metric-workshop.md#creating-from-a-selection)) |
 | Store in database… | opens the [Workshop](metric-workshop.md) with the selection loaded |
 | Open in WebView | opens all selected metrics in WebView (only with `WIZARD_WEBVIEW_URL`) |
+| Open in codex | opens all selected metrics in metricq-codex for the last hour (only with `WIZARD_CODEX_URL`) |
 | Show | lists the selection; single metrics can be removed |
 | Clear | empties the selection |
 
@@ -85,8 +87,8 @@ same way for that metric.
 
 ## Metric page
 
-`/metrics/<name>` shows the lifecycle buttons, *In selection* and — with
-`WIZARD_WEBVIEW_URL` — *Open in WebView*, and:
+`/metrics/<name>` shows the lifecycle buttons, *In selection* and — if
+configured — *Open in WebView* and *Open in codex*, and:
 
 - **Details**: the full metadata document and lifecycle chips, with the
   single-metric lifecycle buttons. *Mark live-only* is offered only for

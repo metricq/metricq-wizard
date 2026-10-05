@@ -62,6 +62,10 @@ func TestUITemplatesRender(t *testing.T) {
 		{"rule_form", ruleFormPage{New: true, Rule: rule{Action: ruleActionPersist}, Databases: []string{"db-a"}}},
 		{"rule_form", ruleFormPage{Rule: rule{ID: "rule-a", Name: "a", Action: ruleActionFields}, Fields: "room={room}"}},
 		{"rule_test", ruleTestPage{Total: 1, Examples: []proposalMetric{{"m", "room=x"}}}},
+		{"combinator_editor", combinatorEditorPage{Token: "transformer-c", Name: "x", Expression: `{"operation":"sum","inputs":["a"]}`, Existing: true, Unit: "W", Status: &combinatorStatus{LastError: "boom", WaitingFor: []string{"a"}, LastOutput: time.Now()}}},
+		{"combine_dialog", combineDialogPage{Transformers: []string{"transformer-c"}}},
+		{"combine_dialog", combineDialogPage{}},
+		{"workshop", workshopPage{Combinators: []map[string]any{{"id": "transformer-c", "metrics": map[string]any{"x": map[string]any{}, "y": map[string]any{}}}}, States: map[string]map[string]combinatorStatus{"transformer-c": {"x": {}}}, StateErrors: map[string]string{}}},
 		{"combinator_editor", combinatorEditorPage{Token: "transformer-combinator", Name: "x", Expression: `{"operation":"sum","inputs":[]}`}},
 	}
 	for _, test := range tests {

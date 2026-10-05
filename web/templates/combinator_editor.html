@@ -1,8 +1,37 @@
 {{define "combinator_editor"}}
-<section class="page-title"><h1>{{if .Existing}}Edit{{else}}Create{{end}} combined metric <span class="lead">{{.Token}}</span></h1></section>
+<section class="page-title"><a href="/workshop" hx-get="/workshop" hx-target="#content" hx-push-url="true">← Metric Workshop</a><h1>{{if .Existing}}{{.Name}}{{else}}New combined metric{{end}} <span class="lead">{{.Token}}</span></h1></section>
+{{with .Status}}<section class="panel"><div class="panel-title"><b>Worker</b>{{template "combinator_chip" .}}</div><table class="meta kv">
+<tr><td>Last output</td><td>{{if .LastOutput.IsZero}}—{{else}}{{.LastOutput.Format "2006-01-02 15:04:05"}}{{end}}</td></tr>
+<tr><td>Last input</td><td>{{if .LastInput.IsZero}}—{{else}}{{.LastInput.Format "2006-01-02 15:04:05"}}{{end}}</td></tr>
+<tr><td>Pending events</td><td>{{.PendingEvents}}{{if .Processing}} · processing{{end}}</td></tr>
+{{if .WaitingFor}}<tr><td>Waiting for</td><td>{{join .WaitingFor ", "}}</td></tr>{{end}}
+<tr><td>Processed inputs / produced outputs</td><td>{{.ProcessedInputs}} / {{.ProducedOutputs}}</td></tr>
+{{if .LastError}}<tr><td>Last error</td><td class="error">{{.LastError}}</td></tr>{{end}}
+</table></section>{{end}}
 <section class="panel form expression-panel" data-expression-editor><form hx-put="/workshop/combinator" hx-target="#combinator-message">
 <input type="hidden" name="combinator" value="{{.Token}}"><input type="hidden" name="config_hash" value="{{.Hash}}">
-<div class="row"><label>Metric name<input name="metric" value="{{if .Existing}}{{.Name}}{{end}}" required {{if .Existing}}readonly{{end}}></label><label><input type="checkbox" name="reconfigure" value="true"> Reconfigure afterwards</label></div>
+<div class="row"><label>Metric name<input name="metric" value="{{if .Existing}}{{.Name}}{{end}}" required {{if .Existing}}readonly{{end}}></label><label>Unit<input name="unit" value="{{.Unit}}" placeholder="derived from the inputs if they agree"></label></div>
+<label>Description<input name="description" value="{{.Description}}" placeholder="optional"></label>
+<label class="check"><input type="checkbox" name="reconfigure" value="true" checked> Reconfigure {{.Token}} afterwards</label>
 <textarea name="expression" hidden>{{.Expression}}</textarea><div class="expression-tree"></div>
-<div class="actions"><button>Save combined metric</button>{{if .Existing}}<button type="button" class="danger" hx-delete="/workshop/combinators/{{path .Token}}/{{path .Name}}" hx-vals='{"config_hash":"{{.Hash}}"}' hx-target="#combinator-message">Delete</button>{{end}}<a href="/workshop" hx-get="/workshop" hx-target="#content" hx-push-url="true">Back</a><span id="combinator-message"></span></div>
+<div class="actions"><button>Review…</button>{{if .Existing}}<button type="button" class="danger" hx-delete="/workshop/combinators/{{path .Token}}/{{path .Name}}" hx-vals='{"config_hash":"{{.Hash}}"}' hx-target="#combinator-message">Delete…</button>{{end}}<span id="combinator-message"></span></div>
 </form></section>{{end}}
+
+{{define "combinator_chip"}}{{if .LastError}}<span class="chip bad" title="{{.LastError}}">error</span>{{else if .WaitingFor}}<span class="chip" title="waiting for {{join .WaitingFor ", "}}">waiting</span>{{else}}<span class="chip">running</span>{{end}}{{end}}
+
+{{define "combine_dialog"}}
+<div class="modal-backdrop" onclick="if(event.target===this)this.parentNode.innerHTML=''"><section class="panel modal-dialog" role="dialog" aria-modal="true">
+  <div class="panel-title"><b>Combine metrics</b><span><span data-selection-size>0</span> selected metrics as inputs</span></div>
+  {{if .Transformers}}<form class="form" hx-post="/workshop/combine" hx-target="#modal" data-with-selection>
+    <div class="row">
+      <label>Combinator<select name="transformer" required>{{range .Transformers}}<option>{{.}}</option>{{end}}</select></label>
+      <label>Operation<select name="operation">{{range combineOperations}}<option value="{{.Value}}">{{.Label}}</option>{{end}}</select></label>
+    </div>
+    <label>New metric name<input name="name" required placeholder="site.room.total.power" pattern="[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+"></label>
+    <div class="row"><label>Unit<input name="unit" placeholder="derived from the inputs if they agree"></label><label>Description<input name="description" placeholder="optional"></label></div>
+    <label class="check"><input type="checkbox" name="reconfigure" value="true" checked> Reconfigure the combinator afterwards</label>
+    <div class="actions modal-actions"><button>Review…</button><button type="button" class="secondary" onclick="document.getElementById('modal').innerHTML=''">Cancel</button></div>
+  </form>{{else}}<div class="list-item">No transformer configuration (<code>transformer-…</code>) exists. Create one in the Client Overview first.</div>
+  <div class="actions modal-actions"><button type="button" class="secondary" onclick="document.getElementById('modal').innerHTML=''">Close</button></div>{{end}}
+</section></div>
+{{end}}

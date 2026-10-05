@@ -64,6 +64,16 @@ func (s *service) loadIssues(ctx context.Context) (*issueStore, error) {
 	return store, nil
 }
 
+func (st *issueStore) snapshot() []map[string]any {
+	st.mu.Lock()
+	defer st.mu.Unlock()
+	out := make([]map[string]any, 0, len(st.docs))
+	for _, doc := range st.docs {
+		out = append(out, doc)
+	}
+	return out
+}
+
 func (st *issueStore) get(id string) map[string]any {
 	st.mu.Lock()
 	defer st.mu.Unlock()
@@ -214,11 +224,12 @@ func (s *service) healthScan(ctx context.Context) error {
 			historic = append(historic, m)
 		}
 	}
-	// issues of metrics that no longer exist
-	for id, doc := range checker.store.docs {
-		if doc["scope_type"] == "metric" && !exists[fmt.Sprint(doc["scope"])] {
-			checker.store.set(ctx, false, fmt.Sprint(doc["type"]), "", "metric", fmt.Sprint(doc["scope"]), nil)
-			_ = id
+	// issues of metrics that no longer exist; combinator issues concern
+	// configured metrics that may not be declared yet and are checked below
+	for _, doc := range checker.store.docs {
+		kind := fmt.Sprint(doc["type"])
+		if doc["scope_type"] == "metric" && !exists[fmt.Sprint(doc["scope"])] && !strings.HasPrefix(kind, "combinator_") {
+			checker.store.set(ctx, false, kind, "", "metric", fmt.Sprint(doc["scope"]), nil)
 		}
 	}
 
@@ -244,6 +255,7 @@ func (s *service) healthScan(ctx context.Context) error {
 	if err := s.checkClients(ctx, checker); err != nil {
 		return err
 	}
+	s.checkCombinators(ctx, checker)
 	s.setScan(func(st *healthScanState) { st.IssuesNow = len(checker.store.docs) })
 	return nil
 }
@@ -302,6 +314,7 @@ func allowedAge(metadata map[string]any) time.Duration {
 
 type lastValueResult struct {
 	Timestamp         time.Time
+	Value             float64
 	Started, Answered time.Time
 	Timeout, Errored  bool
 	NoValue           bool
@@ -326,7 +339,7 @@ func (s *service) lastValue(ctx context.Context, name string) lastValueResult {
 	case len(resp.GetValue()) == 0 || len(resp.GetTimeDelta()) == 0:
 		result.NoValue = true
 	default:
-		result.Timestamp = time.Unix(0, resp.GetTimeDelta()[0])
+		result.Timestamp, result.Value = time.Unix(0, resp.GetTimeDelta()[0]), resp.GetValue()[0]
 	}
 	return result
 }

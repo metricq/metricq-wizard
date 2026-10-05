@@ -120,17 +120,18 @@ func (s *service) handleCombinators(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, v)
 	case "PUT":
 		var body struct {
-			Expression  any  `json:"expression"`
-			Reconfigure bool `json:"reconfigure"`
+			Expression  any               `json:"expression"`
+			Metadata    map[string]string `json:"metadata"`
+			Reconfigure bool              `json:"reconfigure"`
 		}
 		if err := decodeJSON(r, &body); err != nil || body.Expression == nil {
 			apiError(w, 400, fmt.Errorf("expression required"))
 			return
 		}
-		plan, err := s.planCombinatorMetric(r.Context(), token, name, body.Expression, "", false)
+		plan, err := s.planCombinatorMetric(r.Context(), token, name, body.Expression, body.Metadata, "", false)
 		s.apiChange(w, r, plan, err, body.Reconfigure)
 	case "DELETE":
-		plan, err := s.planCombinatorMetric(r.Context(), token, name, nil, "", false)
+		plan, err := s.planCombinatorMetric(r.Context(), token, name, nil, nil, "", false)
 		s.apiChange(w, r, plan, err, false)
 	default:
 		apiError(w, 405, fmt.Errorf("method not allowed"))

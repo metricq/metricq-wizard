@@ -12,7 +12,8 @@ type config struct {
 	CouchDBURL, RabbitMQAPIURL, WebDir      string
 	RabbitMQDataVHost                       string
 	Users, HtpasswdFile, UserHeader         string
-	WebviewURL                              string
+	WebviewURL, CodexURL                    string
+	CombinatorURLs                          map[string]string
 	RequiredFields                          []string
 	RequestTimeout, HealthInterval          time.Duration
 	BacklogThreshold                        int
@@ -36,6 +37,10 @@ func configFromEnv() config {
 	set("WIZARD_HTPASSWD", &c.HtpasswdFile)
 	set("WIZARD_USER_HEADER", &c.UserHeader)
 	set("WIZARD_WEBVIEW_URL", &c.WebviewURL)
+	set("WIZARD_CODEX_URL", &c.CodexURL)
+	combinators := ""
+	set("WIZARD_COMBINATOR_STATE", &combinators)
+	c.CombinatorURLs = parseTokenURLs(combinators)
 	if v := strings.TrimSpace(os.Getenv("WIZARD_HEALTH_INTERVAL")); v != "" {
 		if d, err := time.ParseDuration(v); err == nil {
 			c.HealthInterval = d

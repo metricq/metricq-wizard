@@ -35,8 +35,10 @@ Tasks marked *not yet supported* are tracked in [Open work](../roadmap/open-work
 | Remove metadata of a vanished, non-persisted metric | Library selection → *Delete* |
 | Persist metrics in a database | Select them in the Metric Library → *Store in database…* → choose database → *Save database settings* (optionally *Reconfigure afterwards*) |
 | Review the intervals of a database | Workshop → *Load by database* |
+| Create a sum, average, minimum, … of metrics | Select them in the Metric Library → *Combine…* |
 | Create or edit a combined metric | Workshop → *Combined metrics* → *New metric* or click a metric |
-| Open metrics in WebView | Selection bar or metric page → *Open in WebView* (needs `WIZARD_WEBVIEW_URL`) |
+| See whether combined metrics are computed | Workshop → *Combined metrics* status (with `WIZARD_COMBINATOR_STATE`) |
+| Open metrics in WebView or codex | Selection bar or metric page → *Open in WebView* / *Open in codex* (needs `WIZARD_WEBVIEW_URL` / `WIZARD_CODEX_URL`) |
 | Rename a metric | *not yet supported* |
 
 ## Clients and sources

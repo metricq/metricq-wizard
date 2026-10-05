@@ -24,8 +24,8 @@ type ui struct {
 	templates *template.Template
 }
 type uiPage struct {
-	Title, WebviewURL string
-	Body              template.HTML
+	Title, WebviewURL, CodexURL string
+	Body                        template.HTML
 }
 type uiMetric struct {
 	Name     string
@@ -58,7 +58,7 @@ type metricsPage struct {
 }
 type metricPage struct {
 	Name, Source, Database string
-	WebviewURL             string
+	WebviewURL, CodexLink  string
 	WizardFields           map[string]wizardField
 	Metadata               map[string]any
 	Consumers              []string
@@ -279,10 +279,16 @@ type workshopPage struct {
 	Query, Source, Load, LoadID     string
 	Metrics                         []uiMetric
 	Sources, Databases, Combinators []map[string]any
+	// States holds the worker states per transformer (only those with a
+	// state address); StateErrors why a state could not be read.
+	States      map[string]map[string]combinatorStatus
+	StateErrors map[string]string
 }
 type combinatorEditorPage struct {
 	Token, Name, Expression, Hash string
 	Existing                      bool
+	Unit, Description             string
+	Status                        *combinatorStatus
 }
 
 func newUI(service *service, files fs.FS) (*ui, error) {
@@ -302,9 +308,16 @@ func newUI(service *service, files fs.FS) (*ui, error) {
 			}
 			return v
 		},
-		"stateOptions": func() []selectOption { return stateOptions },
-		"ruleActions":  func() []selectOption { return ruleActions },
-		"join":         strings.Join,
+		"stateOptions":      func() []selectOption { return stateOptions },
+		"ruleActions":       func() []selectOption { return ruleActions },
+		"join":              strings.Join,
+		"combineOperations": func() []selectOption { return combineOperations },
+		"worker": func(states map[string]combinatorStatus, name string) *combinatorStatus {
+			if st, ok := states[name]; ok {
+				return &st
+			}
+			return nil
+		},
 		"issueDetails": issueDetails,
 		"facetHas": func(values []facetValue, value string) bool {
 			for _, v := range values {
@@ -333,7 +346,7 @@ func (u *ui) render(w http.ResponseWriter, r *http.Request, name, title string, 
 		_, _ = w.Write(body.Bytes())
 		return
 	}
-	if err := u.templates.ExecuteTemplate(w, "base", uiPage{Title: title, WebviewURL: u.service.cfg.WebviewURL, Body: template.HTML(body.String())}); err != nil {
+	if err := u.templates.ExecuteTemplate(w, "base", uiPage{Title: title, WebviewURL: u.service.cfg.WebviewURL, CodexURL: u.service.cfg.CodexURL, Body: template.HTML(body.String())}); err != nil {
 		apiError(w, 500, err)
 	}
 }
@@ -384,6 +397,10 @@ func (u *ui) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		u.workshop(w, r)
 	case p == "/workshop/metrics" && r.Method == http.MethodGet:
 		u.workshopMetricTable(w, r)
+	case p == "/workshop/combine" && r.Method == http.MethodGet:
+		u.combineDialog(w, r)
+	case p == "/workshop/combine" && r.Method == http.MethodPost:
+		u.combine(w, r)
 	case p == "/workshop/selection" && r.Method == http.MethodPost:
 		u.workshopSelection(w, r)
 	case p == "/workshop/database" && r.Method == http.MethodPost:
@@ -544,6 +561,13 @@ func (u *ui) catalogPage(ctx context.Context, q catalogQuery) metricsPage {
 	return page
 }
 
+func (u *ui) codexLink(names ...string) string {
+	if u.service.cfg.CodexURL == "" {
+		return ""
+	}
+	return codexLink(u.service.cfg.CodexURL, names)
+}
+
 // metricNames answers the names of all catalog results as JSON, for
 // selecting them.
 func (u *ui) metricNames(w http.ResponseWriter, r *http.Request) {
@@ -579,7 +603,7 @@ func (u *ui) metric(w http.ResponseWriter, r *http.Request, name string) {
 		}
 	}
 	changes, _ := u.service.changes(r.Context(), "metric:"+name, 50)
-	u.render(w, r, "metric_detail", name, metricPage{Name: name, Source: fmt.Sprint(m["source"]), Metadata: m, Issues: issues, WebviewURL: u.service.cfg.WebviewURL, WizardFields: wizardFields(changes, name, m)})
+	u.render(w, r, "metric_detail", name, metricPage{Name: name, Source: fmt.Sprint(m["source"]), Metadata: m, Issues: issues, WebviewURL: u.service.cfg.WebviewURL, CodexLink: u.codexLink(name), WizardFields: wizardFields(changes, name, m)})
 }
 func (u *ui) metricStorage(w http.ResponseWriter, r *http.Request, name string) {
 	database, err := u.service.metricDatabase(r.Context(), name)
@@ -1592,7 +1616,17 @@ func (u *ui) workshop(w http.ResponseWriter, r *http.Request) {
 	sources, _ := u.sourceList(r.Context())
 	dbs, _ := configsByPrefix(r.Context(), u.service.couch, "db-")
 	combs, _ := configsByPrefix(r.Context(), u.service.couch, "transformer-")
-	u.render(w, r, "workshop", "Metric Workshop", workshopPage{FromSelection: r.URL.Query().Get("selection") == "1", Query: q, Source: source, Load: load, LoadID: loadID, Sources: sources, Databases: dbs, Combinators: combs})
+	page := workshopPage{FromSelection: r.URL.Query().Get("selection") == "1", Query: q, Source: source, Load: load, LoadID: loadID, Sources: sources, Databases: dbs, Combinators: combs, States: map[string]map[string]combinatorStatus{}, StateErrors: map[string]string{}}
+	for _, comb := range combs {
+		token := fmt.Sprint(comb["id"])
+		states, err := u.service.combinatorState(r.Context(), token)
+		if err != nil {
+			page.StateErrors[token] = err.Error()
+		} else if states != nil {
+			page.States[token] = states
+		}
+	}
+	u.render(w, r, "workshop", "Metric Workshop", page)
 }
 func (u *ui) workshopMetricTable(w http.ResponseWriter, r *http.Request) {
 	q, source, load, loadID := r.URL.Query().Get("q"), r.URL.Query().Get("source"), r.URL.Query().Get("load"), r.URL.Query().Get("load_id")
@@ -1662,7 +1696,7 @@ func (u *ui) combinatorMetric(w http.ResponseWriter, r *http.Request, tail strin
 	metrics, _ := doc["metrics"].(map[string]any)
 	entry, exists := metrics[name]
 	if r.Method == http.MethodDelete {
-		plan, err := u.service.planCombinatorMetric(r.Context(), token, name, nil, r.FormValue("config_hash"), false)
+		plan, err := u.service.planCombinatorMetric(r.Context(), token, name, nil, nil, r.FormValue("config_hash"), false)
 		u.preview(w, r, plan, err)
 		return
 	}
@@ -1670,16 +1704,27 @@ func (u *ui) combinatorMetric(w http.ResponseWriter, r *http.Request, tail strin
 		http.NotFound(w, r)
 		return
 	}
+	page := combinatorEditorPage{Token: token, Name: name, Existing: exists}
 	expression := any(map[string]any{"operation": "sum", "inputs": []any{}})
-	hash := ""
 	if exists {
-		hash = configEntryHash(entry)
-		if m, ok := entry.(map[string]any); ok && m["expression"] != nil {
-			expression = m["expression"]
+		page.Hash = configEntryHash(entry)
+		if m, ok := entry.(map[string]any); ok {
+			if m["expression"] != nil {
+				expression = m["expression"]
+			}
+			if md, ok := m["metadata"].(map[string]any); ok {
+				page.Unit, page.Description = stringValue(md["unit"]), stringValue(md["description"])
+			}
+		}
+		if states, err := u.service.combinatorState(r.Context(), token); err == nil && states != nil {
+			if st, ok := states[name]; ok {
+				page.Status = &st
+			}
 		}
 	}
 	b, _ := json.Marshal(expression)
-	u.render(w, r, "combinator_editor", "Combinator", combinatorEditorPage{token, name, string(b), hash, exists})
+	page.Expression = string(b)
+	u.render(w, r, "combinator_editor", "Combinator", page)
 }
 func (u *ui) saveDatabase(w http.ResponseWriter, r *http.Request) {
 	_ = r.ParseForm()
@@ -1702,6 +1747,7 @@ func (u *ui) saveCombinator(w http.ResponseWriter, r *http.Request) {
 		u.preview(w, r, nil, fmt.Errorf("invalid expression JSON: %v", err))
 		return
 	}
-	plan, err := u.service.planCombinatorMetric(r.Context(), r.FormValue("combinator"), strings.TrimSpace(r.FormValue("metric")), expression, r.FormValue("config_hash"), true)
+	metadata := map[string]string{"unit": strings.TrimSpace(r.FormValue("unit")), "description": strings.TrimSpace(r.FormValue("description"))}
+	plan, err := u.service.planCombinatorMetric(r.Context(), r.FormValue("combinator"), strings.TrimSpace(r.FormValue("metric")), expression, metadata, r.FormValue("config_hash"), true)
 	u.preview(w, r, plan, err)
 }

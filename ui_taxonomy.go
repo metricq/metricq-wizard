@@ -120,3 +120,45 @@ func (u *ui) metadataAssign(w http.ResponseWriter, r *http.Request) {
 	plan, err := u.service.planSetField(r.Context(), r.Form["metric"], r.FormValue("field"), value)
 	u.preview(w, r, plan, err)
 }
+
+type combineDialogPage struct {
+	Transformers []string
+}
+
+var combineOperations = []selectOption{
+	{"sum", "sum"}, {"avg", "average"}, {"min", "minimum"}, {"max", "maximum"},
+	{"+", "a + b"}, {"-", "a − b"}, {"*", "a × b"}, {"/", "a ÷ b"},
+}
+
+// combineDialog is the dialog to create a combined metric from the selection.
+func (u *ui) combineDialog(w http.ResponseWriter, r *http.Request) {
+	page := combineDialogPage{}
+	if combs, err := configsByPrefix(r.Context(), u.service.couch, "transformer-"); err == nil {
+		for _, c := range combs {
+			page.Transformers = append(page.Transformers, fmt.Sprint(c["id"]))
+		}
+	}
+	u.render(w, r, "combine_dialog", "Combine", page)
+}
+
+func (u *ui) combine(w http.ResponseWriter, r *http.Request) {
+	_ = r.ParseForm()
+	expression, err := combineExpression(r.FormValue("operation"), r.Form["metric"])
+	if err != nil {
+		u.preview(w, r, nil, err)
+		return
+	}
+	metadata := map[string]string{}
+	for _, key := range []string{"unit", "description"} {
+		if v := strings.TrimSpace(r.FormValue(key)); v != "" {
+			metadata[key] = v
+		}
+	}
+	token := r.FormValue("transformer")
+	plan, err := u.service.planCombinatorMetric(r.Context(), token, strings.TrimSpace(r.FormValue("name")), expression, metadata, "", true)
+	if err == nil {
+		plan.ReconfigureDefault = r.FormValue("reconfigure") == "true"
+		plan.Return = "/workshop"
+	}
+	u.preview(w, r, plan, err)
+}
