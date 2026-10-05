@@ -17,6 +17,12 @@ updates the matching page in the same change — see the table in
 `docs/roadmap/open-work.md` is implemented, remove it there and update
 `docs/roadmap/legacy-comparison.md`. Check with `mkdocs build --strict`.
 
+## Commits
+
+Commit every completed change in this repository (branch `main`), together
+with the documentation it requires. Do not commit in other repositories
+(e.g. ../metricq-manager) unless asked.
+
 ## Checks
 
     go test ./... && go vet ./...
