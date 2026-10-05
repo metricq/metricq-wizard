@@ -1,0 +1,31 @@
+{{define "metric_detail"}}
+<section class="page-title">
+  <a href="/metrics" hx-get="/metrics" hx-target="#content" hx-push-url="true">← Metric Library</a>
+  <h1>{{.Name}}</h1>
+  <div class="actions"><label class="check"><input type="checkbox" data-select-metric="{{.Name}}"> In selection</label>{{if .WebviewURL}}<a class="button secondary" href="{{.WebviewURL}}#.now-1h*now*{{.Name}}" target="_blank" rel="noopener">Open in WebView</a>{{end}}</div>
+  <form class="actions" hx-post="/metrics/{{path .Name}}/lifecycle" hx-target="#content">
+    {{if index .Metadata "archived"}}
+      <button name="action" value="unarchive">Unarchive</button>
+    {{else}}
+      <button name="action" value="archive">Archive</button>
+    {{end}}
+    {{if index .Metadata "hidden"}}
+      <button class="secondary" name="action" value="unhide">Unhide</button>
+    {{else}}
+      <button class="secondary" name="action" value="hide">Hide</button>
+    {{end}}
+    {{if not (hasKey .Metadata "historic")}}<button class="secondary" name="action" value="live-only">Mark live-only</button>{{end}}
+    {{if not (index .Metadata "historic")}}<button class="danger" name="action" value="delete">Delete metadata</button>{{end}}
+  </form>
+</section>
+<div class="metric-detail-grid">
+  <section class="panel"><div class="panel-title"><b>Details</b><span>{{template "lifecycle_chips" .Metadata}}</span></div><table class="meta">{{$wizard := .WizardFields}}{{range $key,$value := .Metadata}}<tr><td>{{$key}}</td><td><code>{{json $value}}</code>{{with index $wizard $key}} <a class="chip {{if .Overwritten}}bad{{else}}tag{{end}}" href="/changes/{{path .ChangeID}}" title="{{when .Time}}">{{if .Overwritten}}overwritten since {{.User}} set {{json .Value}}{{else}}set in wizard by {{.User}}{{end}}</a>{{end}}</td></tr>{{end}}</table></section>
+  <section class="panel"><div class="panel-title"><b>Source</b></div><div class="list"><a class="list-item" href="/sources/{{path .Source}}" hx-get="/sources/{{path .Source}}" hx-target="#content" hx-push-url="true"><b>{{.Source}}</b><small>Open source configuration →</small></a></div></section>
+  <section class="panel" hx-get="/metrics/{{path .Name}}/consumers" hx-trigger="load" hx-swap="outerHTML"><div class="panel-title"><b>Consumers</b></div><div class="loading">Loading RabbitMQ bindings…</div></section>
+  <section class="panel" hx-get="/metrics/{{path .Name}}/storage" hx-trigger="load" hx-swap="outerHTML"><div class="panel-title"><b>Storage</b></div><div class="loading">Checking database configurations…</div></section>
+</div>
+<section class="panel live-panel" data-live-metric="{{.Name}}" data-live-unit="{{index .Metadata "unit"}}"><div class="panel-title"><b>Live Data Points</b><span class="live-time">Waiting for data…</span></div><div class="live-value">—</div><svg class="live-chart" viewBox="0 0 800 200" preserveAspectRatio="xMidYMid meet"></svg></section>
+{{if .Issues}}<section class="panel"><div class="panel-title"><b>Associated Issues</b></div><div class="list">{{range .Issues}}<div class="list-item"><b>{{index . "severity"}} · {{index . "type"}}</b><pre>{{json .}}</pre></div>{{end}}</div></section>{{end}}
+{{end}}
+{{define "metric_consumers"}}<section class="panel"><div class="panel-title"><b>Consumers</b><span>{{len .Consumers}}</span></div><div class="list">{{range .Consumers}}<a class="list-item" href="/clients/{{path .}}" hx-get="/clients/{{path .}}" hx-target="#content" hx-push-url="true"><b>{{.}}</b></a>{{else}}<div class="list-item">No consumers.</div>{{end}}</div></section>{{end}}
+{{define "metric_storage"}}<section class="panel"><div class="panel-title"><b>Storage</b></div>{{if .Database}}<div class="list-item"><b>{{.Database}}</b><small>This metric is persistent and cannot be deleted or changed to live-only.</small></div>{{else}}<div class="list-item">Not configured in a database.</div>{{end}}</section>{{end}}

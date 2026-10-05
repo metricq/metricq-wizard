@@ -1,0 +1,112 @@
+# UI routes
+
+Page routes return HTML. With `HX-Request: true` they return the fragment
+only; otherwise the fragment is wrapped in the full layout. Write routes take
+form-encoded bodies and do not write: they answer with the
+[review](../usage/changes.md) of the planned change (`HX-Retarget: #modal`),
+which is applied with `POST /changes/pending/<id>`. Discovery and the health
+scan answer with `202 Accepted` and a job placeholder.
+
+## Metric Library
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/`, `/metrics?q=&mode=&state=&archived=&hidden=&database=&issue=&f.<field>=&offset=` | Library page; `mode` is `name` (default) or `text`; `state` is `all` (default), `historic`, `other` (not historic), `live` or `undecided`; `archived`, `hidden` are `yes` or `no`; `issue` is an issue type or `any`; `f.<field>=__missing__` selects metrics without the field |
+| GET | `/metrics/names?…` | JSON `{"names": […], "limit": 20000}`: all results of a catalog query, for *Select all* |
+| GET | `/metrics/results?…` | catalog fragment for the same parameters (offset reset), sets `HX-Push-Url` |
+| POST | `/metrics/lifecycle` | bulk action; form `metric` (repeated), `action`, optional `return` (catalog query string; default: the current page) |
+| GET | `/metrics/<name>` | metric page |
+| POST | `/metrics/<name>/lifecycle` | single-metric action; form `action` |
+| GET | `/metrics/<name>/consumers` | consumers panel |
+| GET | `/metrics/<name>/storage` | storage panel |
+
+`action` is one of `live-only`, `archive`, `unarchive`, `hide`, `unhide`,
+`delete`.
+
+## Metric Workshop
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/workshop?selection=1&load=&load_id=` | Workshop page; `selection=1` loads the selection on open |
+| POST | `/workshop/selection` | metric table for form `metric` (repeated) |
+| GET | `/workshop/metrics?…` | metric table; `load` is `database` or `transformer` with `load_id` the token |
+| POST | `/workshop/database` | form `database`, `metric` (repeated), `min.<m>`, `max.<m>`, `factor.<m>`, `reconfigure` |
+| GET | `/workshop/combinators/<token>/<metric>` | expression editor (`_new` for a new metric) |
+| DELETE | `/workshop/combinators/<token>/<metric>` | delete; form `config_hash` |
+| PUT | `/workshop/combinator` | save; form `combinator`, `metric`, `expression` (JSON), `config_hash`, `reconfigure` |
+
+## Clients
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/clients?q=&show=` | Client Overview, filtered by token substring; `show` is `silent` (configured, not answering) or `unconfigured` |
+| PUT | `/clients` | create empty configuration; form `token` |
+| POST | `/clients/discover` | discovery job |
+| GET | `/clients/dependencies` | dependency wheel and table |
+| GET | `/clients/<token>` | client page (also for discovered clients without configuration) |
+| DELETE | `/clients/<token>` | delete configuration and discovery document; form `config_hash` |
+| GET | `/clients/<token>/metrics` | produced and consumed metrics |
+| PUT | `/clients/<token>/config` | save raw configuration; form `config`, `config_hash`, `reconfigure` (preselects reconfiguring) |
+| POST | `/clients/<token>/reconfigure` | reconfigure now, answer with the result (recorded) |
+| GET | `/clients/<token>/backups/<id>` | backup comparison |
+| POST | `/clients/<token>/backups/<id>` | restore backup |
+
+## Sources
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/sources` | source list |
+| GET | `/sources/<token>` | source page |
+| GET | `/sources/<token>/metrics` | produced metrics |
+| PUT | `/sources/<token>/config` | save raw configuration; form `config`, `config_hash`, `reconfigure` |
+| POST | `/sources/<token>/reconfigure` | reconfigure now, answer with the result (recorded) |
+| GET, POST | `/sources/<token>/backups/<id>` | inspect, restore |
+| POST | `/sources/<token>/items/<group>` | append item; form `item` (JSON) |
+| GET, PUT, DELETE | `/sources/<token>/items/<group>/<index>` | edit item; form `item`, `item_hash` |
+| POST | `/sources/<token>/map-items/<group>` | add keyed item; form `key`, `item` |
+| GET, PUT, DELETE | `/sources/<token>/map-items/<group>/<key>` | edit keyed item; form `item`, `item_hash` |
+| GET, POST | `/sources/<token>/items/channels/<index>/metrics` | LMGD channel metrics |
+| GET | `/sources/<token>/http-metrics?host=&path=` | HTTP key discovery job |
+| POST | `/sources/<token>/http-metrics` | save HTTP metrics; form `host`, `path`, `metric` (repeated) |
+| POST | `/sources/<token>/discovery` | BACnet discovery job; form `action` (`devices`, `objects`), `ip` |
+| POST | `/sources/<token>/bacnet-objects` | save BACnet objects; form `ip`, `object` (repeated), `interval.<object>` |
+
+## Inbox and rules
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/inbox` | proposals |
+| POST | `/inbox/apply` | review of a proposal; form `key`, `metric` (repeated) |
+| GET | `/rules` | rule list |
+| GET | `/rules/new`, `/rules/<id>` | rule form |
+| POST | `/rules` | review of a new rule |
+| PUT, DELETE | `/rules/<id>` | review of saving or deleting a rule |
+| POST | `/rules/test` | metrics the rule in the form applies to |
+
+## Metadata
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/metadata?state=` | coverage of the taxonomy fields |
+| GET | `/metadata/fields/<field>?state=` | values and similar values of a field |
+| POST | `/metadata/fields/<field>/unify` | review of unifying values; form `from` (repeated), `to`, `custom` |
+| GET | `/metadata/assign` | dialog *Set metadata…*; `?field=…&values=1` answers the value suggestions |
+| POST | `/metadata/assign` | review of setting a field; form `metric` (repeated), `field`, `value`, `remove` |
+
+## Changes
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| POST | `/changes/pending/<id>` | apply a reviewed change; form `reason`, `reconfigure_token` (repeated) |
+| GET | `/changes?token=` | change list (`panel=1`: panel for client pages) |
+| GET | `/changes/<id>` | change details |
+| POST | `/changes/<id>/rollback` | review of the rollback |
+
+## Cluster Health and jobs
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/cluster/health` | issues and scan status |
+| POST | `/cluster/health/scan` | start scan job |
+| DELETE | `/cluster/issues/<id>` | dismiss issue |
+| GET | `/jobs/<id>` | job status fragment |

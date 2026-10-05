@@ -1,0 +1,74 @@
+site_name: metricq-wizard
+site_description: Management web interface for MetricQ clients, sources, metrics and databases
+docs_dir: docs
+site_dir: public
+strict: true
+
+plugins:
+  - search
+  - mermaid2
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.top
+    - content.code.copy
+    - search.highlight
+  palette:
+    - scheme: default
+      toggle: {icon: material/brightness-7, name: Dark mode}
+    - scheme: slate
+      toggle: {icon: material/brightness-4, name: Light mode}
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.snippets:
+      base_path: [.]
+      check_paths: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:mermaid2.fence_mermaid
+
+nav:
+  - Overview: index.md
+  - Concept:
+      - Vision: concept/vision.md
+  - Usage:
+      - Typical tasks: usage/tasks.md
+      - Inbox and rules: usage/inbox.md
+      - Metric Library: usage/metric-library.md
+      - Metric Workshop: usage/metric-workshop.md
+      - Metadata: usage/metadata.md
+      - Clients: usage/clients.md
+      - Sources: usage/sources.md
+      - Cluster Health: usage/cluster-health.md
+      - Changes and rollback: usage/changes.md
+  - Architecture:
+      - Components: architecture/overview.md
+      - Data model: architecture/data-model.md
+      - Metric lifecycle: architecture/metric-lifecycle.md
+      - Background jobs: architecture/jobs.md
+  - Operations:
+      - Deployment: operations/deployment.md
+      - Configuration: operations/configuration.md
+      - Security: operations/security.md
+  - Reference:
+      - UI routes: reference/ui-routes.md
+      - JSON API: reference/json-api.md
+  - Development:
+      - Code structure: development/code-structure.md
+      - Testing: development/testing.md
+      - Documentation: development/documentation.md
+  - Roadmap:
+      - Comparison with the legacy wizard: roadmap/legacy-comparison.md
+      - Open work: roadmap/open-work.md

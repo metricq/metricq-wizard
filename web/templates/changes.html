@@ -1,0 +1,69 @@
+{{define "change_preview"}}
+<div class="modal-backdrop" onclick="if(event.target===this)this.parentNode.innerHTML=''"><section class="panel modal-dialog" role="dialog" aria-modal="true">
+{{if .Error}}
+  <div class="panel-title"><b>Change not possible</b></div>
+  <div class="list-item error">{{.Error}}</div>
+  <div class="actions modal-actions"><button type="button" class="secondary" onclick="document.getElementById('modal').innerHTML=''">Close</button></div>
+{{else}}
+  <div class="panel-title"><b>{{.Plan.Summary}}</b><span>Review before applying</span></div>
+  {{range .Plan.Warnings}}<div class="list-item warning">{{.}}</div>{{end}}
+  {{if .Plan.Skipped}}<details class="skipped" open><summary>{{len .Plan.Skipped}} skipped</summary><table class="meta">{{range $name, $reason := .Plan.Skipped}}<tr><td>{{$name}}</td><td>{{$reason}}</td></tr>{{end}}</table></details>{{end}}
+  {{template "change_documents" .Plan.Docs}}
+  <form class="form" hx-post="/changes/pending/{{.ID}}" hx-target="#modal" hx-indicator="#apply-indicator">
+    <label>Reason <small>(optional, stored with the change)</small><input name="reason" maxlength="500" placeholder="Why is this changed?"></label>
+    {{if .Plan.Reconfigure}}<div class="reconfigure-choice">{{$checked := .ReconfigureChecked}}{{range .Plan.Reconfigure}}<label class="check"><input type="checkbox" name="reconfigure_token" value="{{.}}" {{if $checked}}checked{{end}}> Reconfigure <b>{{.}}</b> afterwards</label>{{end}}</div>{{end}}
+    <div class="actions modal-actions"><button>Apply</button><button type="button" class="secondary" onclick="document.getElementById('modal').innerHTML=''">Cancel</button><span id="apply-indicator" class="htmx-indicator loading">Applying…</span></div>
+  </form>
+{{end}}
+</section></div>
+{{end}}
+
+{{define "change_documents"}}
+{{range .}}{{$diff := .Diff}}<div class="change-doc">
+  <div class="change-doc-title"><span class="chip">{{.Operation}}</span> <b>{{.DB}}/{{.ID}}</b>{{if and .Result (ne .Result "ok")}} <span class="chip bad">{{.Result}}</span>{{end}}</div>
+  {{if $diff}}<table class="meta diff"><thead><tr><th>Field</th><th>Before</th><th>After</th></tr></thead><tbody>{{range $diff}}<tr><td><code>{{if .Path}}{{.Path}}{{else}}(document){{end}}</code></td><td class="before">{{if not .Added}}<code>{{.Before}}</code>{{end}}</td><td class="after">{{if not .Removed}}<code>{{.After}}</code>{{end}}</td></tr>{{end}}</tbody></table>{{else}}<div class="list-item">No differences.</div>{{end}}
+</div>{{else}}<div class="list-item">No documents are changed.</div>{{end}}
+{{end}}
+
+{{define "change_result"}}
+<div class="modal-backdrop"><section class="panel modal-dialog" role="dialog" aria-modal="true">
+  {{if .Change}}<div class="panel-title"><b>{{.Change.Summary}}</b><span class="chip {{if ne .Change.Status "applied"}}bad{{end}}">{{.Change.Status}}</span></div>{{else}}<div class="panel-title"><b>Change not applied</b></div>{{end}}
+  {{if .Error}}<div class="list-item error">{{.Error}}</div>{{end}}
+  {{if .Change}}{{template "reconfigure_results" .Change.Reconfigure}}
+  <div class="list-item"><a href="/changes/{{path .Change.ID}}">Change record {{.Change.ID}}</a></div>{{end}}
+  <div class="actions modal-actions">{{if .Return}}<a class="button" href="{{.Return}}">Done</a>{{else}}<button type="button" onclick="document.getElementById('modal').innerHTML=''">Close</button>{{end}}</div>
+</section></div>
+{{end}}
+
+{{define "reconfigure_results"}}{{range .}}<div class="list-item {{if not .OK}}error{{end}}">Reconfigure <b>{{.Token}}</b>: {{if .OK}}accepted by the client{{else}}failed — {{.Error}}{{end}}</div>{{end}}{{end}}
+
+{{define "changes"}}
+<section class="page-title"><h1>Changes 🗂️ <span class="lead">{{if .Token}}of {{.Token}}{{else}}Everything changed through the wizard{{end}}</span></h1>{{if .Token}}<a href="/changes" hx-get="/changes" hx-target="#content" hx-push-url="true">All changes</a>{{end}}</section>
+<section class="panel">{{template "change_table" .}}</section>
+{{end}}
+
+{{define "change_panel"}}<section class="panel"><div class="panel-title"><b>Changes</b><a href="/changes?token={{urlquery .Token}}" hx-get="/changes?token={{urlquery .Token}}" hx-target="#content" hx-push-url="true">All changes of {{.Token}} →</a></div>{{template "change_table" .}}</section>{{end}}
+
+{{define "change_table"}}
+{{if .Error}}<div class="list-item error">{{.Error}}</div>{{end}}
+<div style="overflow:auto"><table class="meta"><thead><tr><th>Time</th><th>User</th><th>Change</th><th>Status</th><th>Reconfigure</th></tr></thead><tbody>
+{{range .Changes}}<tr><td><small title="{{.Time}}">{{when .Time}}</small></td><td>{{.User}}</td><td><a href="/changes/{{path .ID}}" hx-get="/changes/{{path .ID}}" hx-target="#content" hx-push-url="true">{{.Summary}}</a>{{if .Reason}}<br><small>{{.Reason}}</small>{{end}}</td><td><span class="chip {{if ne .Status "applied"}}bad{{end}}">{{.Status}}</span></td><td>{{range .Reconfigure}}<span class="chip {{if not .OK}}bad{{end}}" title="{{.Error}}">{{.Token}} {{if .OK}}✓{{else}}✗{{end}}</span> {{end}}</td></tr>{{else}}<tr><td colspan="5">No changes recorded.</td></tr>{{end}}
+</tbody></table></div>
+{{end}}
+
+{{define "change_detail"}}
+<section class="page-title"><a href="/changes" hx-get="/changes" hx-target="#content" hx-push-url="true">← Changes</a><h1>{{.Change.Summary}}</h1>
+{{if eq .Change.Status "applied"}}<button class="danger" hx-post="/changes/{{path .Change.ID}}/rollback">Roll back</button>{{end}}</section>
+<section class="panel"><table class="meta">
+<tr><td>Change</td><td><code>{{.Change.ID}}</code></td></tr>
+<tr><td>Time</td><td title="{{.Change.Time}}">{{when .Change.Time}}</td></tr>
+<tr><td>User</td><td>{{.Change.User}}</td></tr>
+<tr><td>Kind</td><td>{{.Change.Kind}}</td></tr>
+<tr><td>Status</td><td><span class="chip {{if ne .Change.Status "applied"}}bad{{end}}">{{.Change.Status}}</span>{{if .Change.Error}} {{.Change.Error}}{{end}}</td></tr>
+{{if .Change.Reason}}<tr><td>Reason</td><td>{{.Change.Reason}}</td></tr>{{end}}
+{{if .Change.RollbackOf}}<tr><td>Rolls back</td><td><a href="/changes/{{path .Change.RollbackOf}}">{{.Change.RollbackOf}}</a></td></tr>{{end}}
+</table></section>
+{{if .Change.Reconfigure}}<section class="panel"><div class="panel-title"><b>Reconfigure</b></div>{{template "reconfigure_results" .Change.Reconfigure}}</section>{{end}}
+{{if .Change.Skipped}}<section class="panel"><div class="panel-title"><b>Skipped</b></div><table class="meta">{{range $name, $reason := .Change.Skipped}}<tr><td>{{$name}}</td><td>{{$reason}}</td></tr>{{end}}</table></section>{{end}}
+<section class="panel"><div class="panel-title"><b>Documents</b></div>{{template "change_documents" .Change.Docs}}</section>
+{{end}}

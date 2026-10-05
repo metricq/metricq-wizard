@@ -1,0 +1,69 @@
+# Typical tasks
+
+The wizard is organised around the configuration tasks that come up in daily
+MetricQ operation. This page lists them with the shortest path through the UI.
+Tasks marked *not yet supported* are tracked in [Open work](../roadmap/open-work.md).
+
+## Daily
+
+| Task | How |
+| --- | --- |
+| See what needs a decision | **Inbox** |
+| Persist new metrics of a kind automatically proposed | **Inbox** → *Rules* → *New rule* (store in a database) |
+| Derive site, room, rack, … from metric names | *New rule* (set metadata fields) with a pattern like `elab.{room}.rack{rack}.*` |
+| Clean up leftovers of removed sources and databases | **Inbox** → clean-up proposals |
+
+## Metrics
+
+| Task | How |
+| --- | --- |
+| Find a metric and see its metadata | **Metric Library** → search by name or text → click the name |
+| Find all metrics of a site, room, rack, … | Metric Library → choose facet values |
+| Find metrics nobody has decided about | Metric Library → state *undecided* |
+| Find metrics of a database or with problems | Metric Library → facets *database*, *issue* |
+| See which metadata fields are missing | **Metadata** → coverage → *… without value* |
+| Set site, room, rack, … for many metrics | Select them in the Metric Library → *Set metadata…* |
+| Clean up inconsistent spellings | **Metadata** → field → *Similar values* → *Unify…* |
+| Work on many metrics at once | Metric Library → select rows or *Select all … results* → selection bar |
+| See who produces a metric | Metric page → *Source* panel |
+| See who consumes a metric | Metric page → *Consumers* panel (from RabbitMQ bindings) |
+| See whether and where a metric is stored | Metric page → *Storage* panel |
+| Watch live values | Metric page → *Live Data Points* (WebSocket) |
+| Archive or unarchive metrics | Metric page → *Archive*, or select several in the Library → *Archive* |
+| Hide metrics from metric lists | Metric page or Library selection → *Hide* / *Unhide* |
+| Declare metrics as live-only | Library selection → *Mark live-only* |
+| Remove metadata of a vanished, non-persisted metric | Library selection → *Delete* |
+| Persist metrics in a database | Select them in the Metric Library → *Store in database…* → choose database → *Save database settings* (optionally *Reconfigure afterwards*) |
+| Review the intervals of a database | Workshop → *Load by database* |
+| Create or edit a combined metric | Workshop → *Combined metrics* → *New metric* or click a metric |
+| Open metrics in WebView | Selection bar or metric page → *Open in WebView* (needs `WIZARD_WEBVIEW_URL`) |
+| Rename a metric | *not yet supported* |
+
+## Clients and sources
+
+| Task | How |
+| --- | --- |
+| Refresh which clients are running | **Client Overview** → *Discover clients* |
+| Find clients that should run but do not answer | Client Overview → *configured, not answering* |
+| Find running clients without configuration | Client Overview → *without configuration* |
+| See versions and hosts of clients | Client Overview table, or client page → *Discovery data* |
+| See data flow between clients | Client Overview → *Dependency topology* |
+| See what a client produces and consumes | Client page → *Produced Metrics* / *Consumed Metrics* |
+| Create a configuration for a new client | Client Overview → *Create empty client configuration* |
+| Edit a configuration | Client or source page → *Raw Configuration* → *Save* |
+| Apply a configuration to a running client | *Reconfigure* (or *Save & reconfigure* on sources) |
+| Edit one entry of a source configuration | **Sources** → source → *Edit →* next to the item |
+| Add an entry to a source configuration | Sources → source → *Add … item* |
+| Undo a change | **Changes** (or the *Changes* panel of a client) → change → *Roll back* |
+| Return to an older configuration | Client or source page → *Backups* → *Inspect* → *Restore backup* |
+| Delete a client | Client page → *Delete client* (a backup is kept) |
+| See who changed what and why | **Changes** |
+
+## Cluster health
+
+| Task | How |
+| --- | --- |
+| Find stale, dead or broken metrics | **Cluster Health** → *Run health scan* |
+| Find metrics with missing metadata | same scan, issue type `missing_metadata` |
+| Dismiss an issue | Cluster Health → *Dismiss* |
+| See issues of one metric | Metric page → *Associated Issues* |

@@ -1,0 +1,71 @@
+# Comparison with the legacy wizard
+
+The legacy wizard consists of `metricq-wizard-backend` (Python, aiohttp,
+aiocouch) and `metricq-wizard-frontend` (Nuxt 2, Vue, Bootstrap-Vue). This page
+lists its features and their state in the new wizard.
+
+Parity is **not** a goal: the new wizard follows its own
+[vision](../concept/vision.md). This page is a checklist so that nothing useful
+is lost by accident.
+
+Legend: ✅ available · 🟡 partly / different · ❌ missing · ⛔ intentionally not
+ported
+
+## Metrics
+
+| Legacy feature | State | Notes |
+| --- | --- | --- |
+| Metric list and search | ✅ | Catalog with name and text search, lifecycle and flag filters, taxonomy, database and issue facets and paging; finds all metrics (legacy: historic only), given an updated manager. No fuzzy search; no unit or rate filters. |
+| Metric detail with metadata, source, consumers | ✅ | |
+| Live chart | ✅ | Served by the wizard itself instead of `metricq-sink-websocket`. |
+| Issues on the metric page | ✅ | |
+| Archive (bulk) | ✅ | Plus *unarchive*, which the legacy UI did not offer. |
+| Hide / unhide | ✅ | |
+| Mark live-only (bulk) | ✅ | |
+| Delete metadata (bulk) | ✅ | Legacy also deleted the metric's issue reports; the new wizard leaves them until the next scan. |
+| *Open in WebView* (single and selection) | ✅ | Needs `WIZARD_WEBVIEW_URL`. |
+| "Last metadata update" column | ❌ | |
+| Combined/historic/live-only/archived icons in tables | ✅ | as chips |
+
+## Metric Workshop
+
+| Legacy feature | State | Notes |
+| --- | --- | --- |
+| Workshop as a selection collected across pages (*Load into / unload from Workshop*) | ✅ | Selection in the Metric Library, kept across pages; *Store in database…* opens the Workshop with it. |
+| *Load all metrics of a client into the Workshop* | 🟡 | Load by source exists; no button on the client page. |
+| Select page / all filtered / deselect | ✅ | Page, all results, remove single metrics, clear. |
+| Database assignment with default intervals | ✅ | Same defaults. Legacy skipped metrics already in the database; the new wizard overwrites non-historic entries. |
+| Show intervals of persisted metrics | ✅ | |
+| *Add sum / min / max metric* from selection | ❌ | Expression editor must be filled by hand. |
+| Combined metric editor | ✅ | Tree editor; also delete. |
+
+## Clients and sources
+
+| Legacy feature | State | Notes |
+| --- | --- | --- |
+| Client list with discovery data | ✅ | |
+| Discover | ✅ | |
+| Dependency wheel | ✅ | Rendered as SVG on the server. |
+| Create, delete client | ✅ | |
+| Raw JSON configuration editor | ✅ | |
+| Reconfigure | ✅ | |
+| Produced and consumed metrics | ✅ | |
+| Backups list and view | ✅ | Plus side-by-side comparison and restore. |
+| — | ✅ | New: change records with user, reason and reconfigure results; review before apply; rollback; basic auth. |
+| Source plugins (`metricq-wizard-plugin-source-*`), generated forms, per-user editing sessions | ⛔ | Replaced by the generic item editor. A few BACnet/HTTP/LMGD helpers exist ([Sources](../usage/sources.md#source-specific-helpers)). |
+
+## Cluster health
+
+| Legacy feature | State | Notes |
+| --- | --- | --- |
+| Health scan | 🟡 | Same issue ids. Missing: `timeout`, `errored`, `serious_clock_error`, two-scan confirmation of `stale` (`stale_confirmed`), scan of the complete history for `infinite` (new: last 7 days), `metric_scanner_ignore_patterns`. New: `invalid_name` is active (disabled in legacy). |
+| Paginated, sortable issue list | ❌ | All issues on one page, no filter. |
+| Dismiss issue | ✅ | |
+
+## Operation
+
+| Legacy feature | State | Notes |
+| --- | --- | --- |
+| `dry_run` (no reconfigure RPCs) | 🟡 | Every change is reviewed before it is applied and reconfiguring is chosen per change; the JSON API accepts `?dry_run=1`. |
+| Session cookie (`auth_key`) | ⛔ | Only used for plugin sessions, never for authentication. |
+| CORS for a separate frontend | ⛔ | Not needed. |

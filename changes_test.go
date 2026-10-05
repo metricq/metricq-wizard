@@ -1,0 +1,424 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"reflect"
+	"sort"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"golang.org/x/crypto/bcrypt"
+)
+
+// fakeCouch is an in-memory CouchDB with documents, revisions and _all_docs.
+type fakeCouch struct {
+	mu   sync.Mutex
+	dbs  map[string]map[string]map[string]any
+	fail map[string]bool // "PUT db" or "PUT db/id" fails with 500
+}
+
+func newFakeCouch() *fakeCouch {
+	return &fakeCouch{dbs: map[string]map[string]map[string]any{}, fail: map[string]bool{}}
+}
+
+func (f *fakeCouch) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	parts := strings.SplitN(strings.TrimPrefix(r.URL.Path, "/"), "/", 2)
+	db := parts[0]
+	reply := func(status int, v any) {
+		w.WriteHeader(status)
+		_ = json.NewEncoder(w).Encode(v)
+	}
+	if len(parts) == 1 {
+		if _, ok := f.dbs[db]; ok && r.Method == "PUT" {
+			reply(412, map[string]string{"error": "file_exists"})
+			return
+		}
+		if r.Method == "PUT" {
+			f.dbs[db] = map[string]map[string]any{}
+		}
+		reply(200, map[string]bool{"ok": true})
+		return
+	}
+	id, _ := url.PathUnescape(parts[1])
+	docs, ok := f.dbs[db]
+	if !ok {
+		reply(404, map[string]string{"error": "not_found"})
+		return
+	}
+	if id == "_all_docs" && r.Method == "POST" {
+		var body struct {
+			Keys []string `json:"keys"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		rows := []map[string]any{}
+		for _, key := range body.Keys {
+			if _, ok := docs[key]; ok {
+				rows = append(rows, map[string]any{"id": key, "key": key})
+			} else {
+				rows = append(rows, map[string]any{"key": key, "error": "not_found"})
+			}
+		}
+		reply(200, map[string]any{"rows": rows})
+		return
+	}
+	if id == "_all_docs" {
+		ids := []string{}
+		for id := range docs {
+			ids = append(ids, id)
+		}
+		sort.Strings(ids)
+		rows := []map[string]any{}
+		for _, id := range ids {
+			rows = append(rows, map[string]any{"id": id, "doc": docs[id]})
+		}
+		reply(200, map[string]any{"rows": rows})
+		return
+	}
+	current, exists := docs[id]
+	switch r.Method {
+	case "GET":
+		if !exists {
+			reply(404, map[string]string{"error": "not_found"})
+			return
+		}
+		reply(200, current)
+	case "PUT":
+		if f.fail["PUT "+db] || f.fail["PUT "+db+"/"+id] {
+			reply(500, map[string]string{"error": "injected"})
+			return
+		}
+		var doc map[string]any
+		_ = json.NewDecoder(r.Body).Decode(&doc)
+		if exists && doc["_rev"] != current["_rev"] || !exists && doc["_rev"] != nil {
+			reply(409, map[string]string{"error": "conflict"})
+			return
+		}
+		rev := 1
+		if exists {
+			fmt.Sscanf(fmt.Sprint(current["_rev"]), "%d-", &rev)
+			rev++
+		}
+		doc["_id"], doc["_rev"] = id, fmt.Sprintf("%d-x", rev)
+		docs[id] = doc
+		reply(201, map[string]any{"ok": true, "id": id, "rev": doc["_rev"]})
+	case "DELETE":
+		if !exists || r.URL.Query().Get("rev") != current["_rev"] {
+			reply(409, map[string]string{"error": "conflict"})
+			return
+		}
+		delete(docs, id)
+		reply(200, map[string]bool{"ok": true})
+	}
+}
+
+func (f *fakeCouch) put(db, id string, doc map[string]any) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.dbs[db] == nil {
+		f.dbs[db] = map[string]map[string]any{}
+	}
+	doc["_id"], doc["_rev"] = id, "1-x"
+	f.dbs[db][id] = doc
+}
+
+func (f *fakeCouch) get(db, id string) map[string]any {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if doc, ok := f.dbs[db][id]; ok {
+		return stripCouch(doc)
+	}
+	return nil
+}
+
+func (f *fakeCouch) count(db string) int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return len(f.dbs[db])
+}
+
+func testService(t *testing.T) (*service, *fakeCouch) {
+	t.Helper()
+	fake := newFakeCouch()
+	server := httptest.NewServer(fake)
+	t.Cleanup(server.Close)
+	c, err := newCouch(server.URL, 5*time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, db := range []string{"config", "clients", "metadata", "config_backup", changesDB} {
+		fake.dbs[db] = map[string]map[string]any{}
+	}
+	return &service{couch: c, cfg: config{RequestTimeout: time.Second}}, fake
+}
+
+func TestDiffValues(t *testing.T) {
+	before := map[string]any{"a": 1.0, "list": []any{1.0, 2.0}, "nested": map[string]any{"x": "old", "gone": true}, "same": "s"}
+	after := map[string]any{"a": 2.0, "list": []any{1.0, 3.0}, "nested": map[string]any{"x": "new", "added": 1.0}, "same": "s"}
+	got := docChange{Before: before, After: after}.Diff()
+	want := []fieldDiff{
+		{Path: "a", Before: "1", After: "2"},
+		{Path: "list[1]", Before: "2", After: "3"},
+		{Path: "nested.added", After: "1", Added: true},
+		{Path: "nested.gone", Before: "true", Removed: true},
+		{Path: "nested.x", Before: `"old"`, After: `"new"`},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("diff\n got %+v\nwant %+v", got, want)
+	}
+}
+
+func TestDocChangeOperation(t *testing.T) {
+	doc := map[string]any{"a": 1.0}
+	if (docChange{After: doc}).Operation() != "create" || (docChange{Before: doc}).Operation() != "delete" || (docChange{Before: doc, After: doc}).Operation() != "update" {
+		t.Fatal("unexpected operation")
+	}
+}
+
+func TestPendingStoreTakesOnce(t *testing.T) {
+	var p pendingStore
+	id := p.add(&changePlan{Summary: "x"})
+	if plan, ok := p.take(id); !ok || plan.Summary != "x" {
+		t.Fatal("pending plan missing")
+	}
+	if _, ok := p.take(id); ok {
+		t.Fatal("pending plan applied twice")
+	}
+	id = p.add(&changePlan{})
+	p.plans[id] = pendingPlan{p.plans[id].plan, time.Now().Add(-2 * pendingLifetime)}
+	if _, ok := p.take(id); ok {
+		t.Fatal("expired plan accepted")
+	}
+}
+
+func TestApplyChangeRecordsAndBacksUp(t *testing.T) {
+	s, fake := testService(t)
+	fake.put("config", "db-a", map[string]any{"metrics": map[string]any{}})
+	entry, err := newDBEntry("x.y", "1s", "24h", "10")
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan, err := s.planDatabaseAssign(context.Background(), "db-a", []dbEntry{entry})
+	if err != nil {
+		t.Fatal(err)
+	}
+	record, err := s.applyChange(context.Background(), plan, "alice", "test", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if record.Status != changeApplied || record.User != "alice" || record.Reason != "test" {
+		t.Fatalf("record %+v", record)
+	}
+	metrics := fake.get("config", "db-a")["metrics"].(map[string]any)
+	if metrics["x.y"].(map[string]any)["interval_factor"] != 10.0 {
+		t.Fatalf("metric not stored: %v", metrics)
+	}
+	stored := fake.get(changesDB, record.ID)
+	if stored["status"] != changeApplied || stored["user"] != "alice" {
+		t.Fatalf("change record %v", stored)
+	}
+	if fake.count("config_backup") != 1 {
+		t.Fatal("no backup written")
+	}
+	for _, backup := range fake.dbs["config_backup"] {
+		if backup["x-wizard-change"] != record.ID || backup["x-metricq-id"] != "db-a" {
+			t.Fatalf("backup %v", backup)
+		}
+	}
+}
+
+func TestApplyChangeDetectsConcurrentEdit(t *testing.T) {
+	s, fake := testService(t)
+	fake.put("config", "source-a", map[string]any{"x": 1.0})
+	plan, err := s.planReplaceConfig(context.Background(), "source-a", map[string]any{"x": 2.0}, "", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fake.put("config", "source-a", map[string]any{"x": 3.0})
+	fake.dbs["config"]["source-a"]["_rev"] = "2-x"
+	if _, err := s.applyChange(context.Background(), plan, "alice", "", nil); err == nil || !strings.Contains(err.Error(), "changed since") {
+		t.Fatalf("expected conflict, got %v", err)
+	}
+	if fake.count(changesDB) != 0 || fake.get("config", "source-a")["x"] != 3.0 {
+		t.Fatal("conflicting change was applied or recorded")
+	}
+}
+
+func TestApplyChangeStopsWhenBackupFails(t *testing.T) {
+	s, fake := testService(t)
+	fake.put("config", "source-a", map[string]any{"x": 1.0})
+	fake.fail["PUT config_backup"] = true
+	plan, _ := s.planReplaceConfig(context.Background(), "source-a", map[string]any{"x": 2.0}, "", true)
+	record, err := s.applyChange(context.Background(), plan, "alice", "", nil)
+	if err == nil || record == nil || record.Status != changeFailed {
+		t.Fatalf("expected failed change, got %+v, %v", record, err)
+	}
+	if fake.get("config", "source-a")["x"] != 1.0 {
+		t.Fatal("configuration changed although the backup failed")
+	}
+}
+
+func TestApplyChangeStopsWhenRecordFails(t *testing.T) {
+	s, fake := testService(t)
+	fake.put("config", "source-a", map[string]any{"x": 1.0})
+	fake.fail["PUT "+changesDB] = true
+	plan, _ := s.planReplaceConfig(context.Background(), "source-a", map[string]any{"x": 2.0}, "", true)
+	if _, err := s.applyChange(context.Background(), plan, "alice", "", nil); err == nil {
+		t.Fatal("change applied without record")
+	}
+	if fake.get("config", "source-a")["x"] != 1.0 {
+		t.Fatal("configuration changed without record")
+	}
+}
+
+func TestHashMismatchIsRejected(t *testing.T) {
+	s, fake := testService(t)
+	fake.put("config", "source-a", map[string]any{"x": 1.0})
+	if _, err := s.planReplaceConfig(context.Background(), "source-a", map[string]any{"x": 2.0}, "stale", true); err == nil || !strings.Contains(err.Error(), "changed since") {
+		t.Fatalf("expected hash conflict, got %v", err)
+	}
+	hash := configEntryHash(map[string]any{"x": 1.0})
+	if _, err := s.planReplaceConfig(context.Background(), "source-a", map[string]any{"x": 2.0}, hash, true); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestLifecyclePlanSkipsGuardedMetrics(t *testing.T) {
+	s, fake := testService(t)
+	fake.put("metadata", "a.historic", map[string]any{"historic": true})
+	fake.put("metadata", "a.stored", map[string]any{})
+	fake.put("metadata", "a.free", map[string]any{})
+	fake.put("config", "db-x", map[string]any{"metrics": map[string]any{"a.stored": map[string]any{}}})
+	plan, err := s.planLifecycle(context.Background(), []string{"a.historic", "a.stored", "a.free", "a.missing"}, "delete")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(plan.Docs) != 1 || plan.Docs[0].ID != "a.free" || plan.Docs[0].After != nil {
+		t.Fatalf("docs %+v", plan.Docs)
+	}
+	if len(plan.Skipped) != 3 {
+		t.Fatalf("skipped %v", plan.Skipped)
+	}
+}
+
+func TestRollbackRestoresAndWarns(t *testing.T) {
+	s, fake := testService(t)
+	fake.put("config", "source-a", map[string]any{"x": 1.0})
+	plan, _ := s.planReplaceConfig(context.Background(), "source-a", map[string]any{"x": 2.0}, "", true)
+	record, err := s.applyChange(context.Background(), plan, "alice", "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rollback, err := s.planRollback(context.Background(), record.ID)
+	if err != nil || len(rollback.Warnings) != 0 || rollback.Docs[0].After["x"] != 1.0 {
+		t.Fatalf("rollback %+v %v", rollback, err)
+	}
+	if _, err = s.applyChange(context.Background(), rollback, "bob", "", nil); err != nil {
+		t.Fatal(err)
+	}
+	if fake.get("config", "source-a")["x"] != 1.0 {
+		t.Fatal("rollback not applied")
+	}
+	// changed again after the change: rollback warns
+	again, _ := s.planReplaceConfig(context.Background(), "source-a", map[string]any{"x": 5.0}, "", true)
+	if _, err = s.applyChange(context.Background(), again, "alice", "", nil); err != nil {
+		t.Fatal(err)
+	}
+	if rollback, _ = s.planRollback(context.Background(), record.ID); len(rollback.Warnings) != 1 {
+		t.Fatalf("expected warning, got %+v", rollback)
+	}
+}
+
+func TestDeleteClientPlanIncludesDiscovery(t *testing.T) {
+	s, fake := testService(t)
+	fake.put("config", "sink-a", map[string]any{})
+	fake.put("clients", "sink-a", map[string]any{"hostname": "h"})
+	plan, err := s.planDeleteClient(context.Background(), "sink-a", "")
+	if err != nil || len(plan.Docs) != 2 {
+		t.Fatalf("plan %+v %v", plan, err)
+	}
+	if _, err = s.applyChange(context.Background(), plan, "alice", "", nil); err != nil {
+		t.Fatal(err)
+	}
+	if fake.get("config", "sink-a") != nil || fake.get("clients", "sink-a") != nil {
+		t.Fatal("client not deleted")
+	}
+}
+
+func TestAuthenticator(t *testing.T) {
+	hash, _ := bcrypt.GenerateFromPassword([]byte("secret"), bcrypt.MinCost)
+	a, err := newAuthenticator("alice:"+string(hash), "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var seen string
+	handler := a.wrap(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { seen = userFrom(r) }))
+	for _, test := range []struct {
+		user, password string
+		status         int
+	}{{"alice", "secret", 200}, {"alice", "wrong", 401}, {"", "", 401}} {
+		r := httptest.NewRequest("GET", "/metrics", nil)
+		if test.user != "" {
+			r.SetBasicAuth(test.user, test.password)
+		}
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, r)
+		if w.Code != test.status {
+			t.Fatalf("%s/%s: status %d", test.user, test.password, w.Code)
+		}
+	}
+	if seen != "alice" {
+		t.Fatalf("user %q", seen)
+	}
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, httptest.NewRequest("GET", "/api/health", nil))
+	if w.Code != 200 {
+		t.Fatal("health check requires authentication")
+	}
+	if _, err := newAuthenticator("bob:plain", "", ""); err == nil {
+		t.Fatal("non-bcrypt hash accepted")
+	}
+}
+
+func TestUserFromProxy(t *testing.T) {
+	a, _ := newAuthenticator("", "", "X-Forwarded-User")
+	var seen string
+	handler := a.wrap(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { seen = userFrom(r) }))
+	r := httptest.NewRequest("GET", "/", nil)
+	r.Header.Set("X-Forwarded-User", "carol")
+	handler.ServeHTTP(httptest.NewRecorder(), r)
+	if seen != "carol" {
+		t.Fatalf("user %q", seen)
+	}
+	r = httptest.NewRequest("GET", "/", nil)
+	r.SetBasicAuth("dave", "checked-by-proxy")
+	handler.ServeHTTP(httptest.NewRecorder(), r)
+	if seen != "dave" {
+		t.Fatalf("user %q", seen)
+	}
+	handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", "/", nil))
+	if seen != "anonymous" {
+		t.Fatalf("user %q", seen)
+	}
+}
+
+func TestEnsureChangesDBIsIdempotent(t *testing.T) {
+	s, fake := testService(t)
+	delete(fake.dbs, changesDB)
+	for i := 0; i < 3; i++ {
+		if err := s.ensureChangesDB(context.Background()); err != nil {
+			t.Fatalf("run %d: %v", i, err)
+		}
+	}
+	if rev := fake.dbs[changesDB]["_design/changes"]["_rev"]; rev != "1-x" {
+		t.Fatalf("design document rewritten: rev %v", rev)
+	}
+}

@@ -1,0 +1,578 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/url"
+	"sort"
+	"strconv"
+	"strings"
+	"sync"
+)
+
+// taxonomyFields are the metadata fields the manager can filter and suggest
+// (Manager.SUGGESTABLE_FIELDS).
+var taxonomyFields = []string{"site", "room", "rack", "feed", "asset_type", "asset_id", "location_code", "scope", "metric_type", "circuit", "position", "phase", "source", "cluster", "system", "service", "team", "criticality"}
+
+// searchableFields are the metadata fields metrics.search matches text in
+// (Manager.SEARCHABLE_FIELDS).
+var searchableFields = []string{"description", "display_name", "location_code", "asset_id"}
+
+const (
+	catalogPageSize   = 100
+	catalogNameLimit  = 5000
+	catalogFacetLimit = 100
+	// catalogSelectLimit caps "select all results".
+	catalogSelectLimit = 20000
+
+	catalogStateAll       = "all"
+	catalogStateHistory   = "historic"
+	catalogStateLive      = "live"
+	catalogStateUndecided = "undecided"
+	catalogStateOther     = "other"
+	catalogModeName       = "name"
+	catalogModeText       = "text"
+	catalogIssueAny       = "any"
+)
+
+// catalogStates maps the state filter to the manager's lifecycle states.
+var catalogStates = map[string][]string{
+	catalogStateAll:       {"historic", "live", "undecided"},
+	catalogStateHistory:   {"historic"},
+	catalogStateLive:      {"live"},
+	catalogStateUndecided: {"undecided"},
+	catalogStateOther:     {"live", "undecided"},
+}
+
+type selectOption struct{ Value, Label string }
+
+var stateOptions = []selectOption{
+	{catalogStateAll, "all"},
+	{catalogStateHistory, "historic"},
+	{catalogStateOther, "not historic"},
+	{catalogStateLive, "live-only"},
+	{catalogStateUndecided, "undecided"},
+}
+
+type catalogQuery struct {
+	Query, Mode, State string
+	// Archived and Hidden are "", "yes" or "no".
+	Archived, Hidden string
+	// Database is a db-* token, Issue an issue type or "any".
+	Database, Issue string
+	Filter          map[string]string
+	Offset          int
+}
+
+func flagValue(v string) string {
+	if v == "yes" || v == "no" {
+		return v
+	}
+	return ""
+}
+
+func parseCatalogQuery(values url.Values) catalogQuery {
+	q := catalogQuery{
+		Query:    strings.TrimSpace(values.Get("q")),
+		Mode:     values.Get("mode"),
+		State:    values.Get("state"),
+		Archived: flagValue(values.Get("archived")),
+		Hidden:   flagValue(values.Get("hidden")),
+		Database: strings.TrimSpace(values.Get("database")),
+		Issue:    strings.TrimSpace(values.Get("issue")),
+		Filter:   map[string]string{},
+	}
+	if q.Mode != catalogModeText {
+		q.Mode = catalogModeName
+	}
+	if _, ok := catalogStates[q.State]; !ok {
+		q.State = catalogStateAll
+	}
+	if !strings.HasPrefix(q.Database, "db-") {
+		q.Database = ""
+	}
+	for _, field := range taxonomyFields {
+		if value := values.Get("f." + field); value != "" {
+			q.Filter[field] = value
+		}
+	}
+	q.Offset, _ = strconv.Atoi(values.Get("offset"))
+	if q.Offset < 0 {
+		q.Offset = 0
+	}
+	return q
+}
+
+// values encodes the query as URL parameters; offset 0 is omitted.
+func (q catalogQuery) values(offset int) url.Values {
+	values := url.Values{}
+	set := func(key, value, unless string) {
+		if value != unless {
+			values.Set(key, value)
+		}
+	}
+	set("q", q.Query, "")
+	set("mode", q.Mode, catalogModeName)
+	set("state", q.State, catalogStateAll)
+	set("archived", q.Archived, "")
+	set("hidden", q.Hidden, "")
+	set("database", q.Database, "")
+	set("issue", q.Issue, "")
+	for field, value := range q.Filter {
+		values.Set("f."+field, value)
+	}
+	if offset > 0 {
+		values.Set("offset", strconv.Itoa(offset))
+	}
+	return values
+}
+
+// filtered reports whether anything beyond the search text and the state
+// restricts the result.
+func (q catalogQuery) filtered() bool {
+	return len(q.Filter) > 0 || q.Archived != "" || q.Hidden != "" || q.Database != "" || q.Issue != ""
+}
+
+// historicArg maps the catalog state to the historic argument of managers
+// that do not know states: true, false (live-only and undecided) or null.
+func historicArg(state string) any {
+	switch state {
+	case catalogStateHistory:
+		return true
+	case catalogStateLive, catalogStateUndecided, catalogStateOther:
+		return false
+	}
+	return nil
+}
+
+func filterArg(filter map[string]string, without string) map[string]any {
+	out := map[string]any{}
+	for field, value := range filter {
+		if "f."+field != without && value != missingValue {
+			out[field] = value
+		}
+	}
+	return out
+}
+
+// missingArg lists the fields filtered for "no value".
+func missingArg(filter map[string]string, without string) []string {
+	out := []string{}
+	for field, value := range filter {
+		if "f."+field != without && value == missingValue {
+			out = append(out, field)
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
+func flagArg(v string) any {
+	switch v {
+	case "yes":
+		return true
+	case "no":
+		return false
+	}
+	return nil
+}
+
+// issueNames maps every issue type, and "any", to the metrics with an issue
+// of that type.
+func (s *service) issueNames(ctx context.Context) (map[string][]string, error) {
+	docs, err := s.couch.list(ctx, "issues")
+	if err != nil {
+		return nil, err
+	}
+	sets := map[string]map[string]bool{catalogIssueAny: {}}
+	for _, doc := range docs {
+		if doc["scope_type"] != "metric" {
+			continue
+		}
+		metric, kind := fmt.Sprint(doc["scope"]), fmt.Sprint(doc["type"])
+		if sets[kind] == nil {
+			sets[kind] = map[string]bool{}
+		}
+		sets[kind][metric] = true
+		sets[catalogIssueAny][metric] = true
+	}
+	out := map[string][]string{}
+	for kind, set := range sets {
+		names := make([]string, 0, len(set))
+		for name := range set {
+			names = append(names, name)
+		}
+		sort.Strings(names)
+		out[kind] = names
+	}
+	return out, nil
+}
+
+// scopeArgs are the arguments that select the catalog's metrics in
+// metrics.resolve, .search and .suggest. without names a facet to leave out
+// ("f.<field>", "database" or "issue"), for facet counts.
+func scopeArgs(q catalogQuery, without string, issues map[string][]string) map[string]any {
+	args := map[string]any{
+		"filter":   filterArg(q.Filter, without),
+		"states":   catalogStates[q.State],
+		"historic": historicArg(q.State),
+	}
+	if missing := missingArg(q.Filter, without); len(missing) > 0 {
+		args["missing"] = missing
+	}
+	if v := flagArg(q.Archived); v != nil {
+		args["archived"] = v
+	}
+	if v := flagArg(q.Hidden); v != nil {
+		args["hidden"] = v
+	}
+	if q.Database != "" && without != "database" {
+		args["database"] = q.Database
+	}
+	if q.Issue != "" && without != "issue" {
+		names := issues[q.Issue]
+		if names == nil {
+			names = []string{}
+		}
+		args["names"] = names
+	}
+	return args
+}
+
+func withArgs(base map[string]any, extra map[string]any) map[string]any {
+	out := map[string]any{}
+	for k, v := range base {
+		out[k] = v
+	}
+	for k, v := range extra {
+		out[k] = v
+	}
+	return out
+}
+
+type catalogResult struct {
+	Metrics []uiMetric
+	Total   int
+	// Exact is false when the manager did not report a total or a name search
+	// hit catalogNameLimit.
+	Exact bool
+	// Legacy is set when the manager answered without a total: it predates
+	// the catalog arguments and returned historic metrics only.
+	Legacy bool
+}
+
+type facetValue struct {
+	Value string
+	Count int
+}
+
+// catalogFacet is a filter with its values. Field is the URL parameter.
+type catalogFacet struct {
+	Field, Label, Selected string
+	Values                 []facetValue
+}
+
+// managerRPC calls a management RPC and decodes its answer into out. An
+// {"error": …} answer becomes an error.
+func (s *service) managerRPC(ctx context.Context, function string, payload map[string]any, out any) error {
+	body, err := s.agent.Rpc(ctx, "metricq.management", function, payload)
+	if err != nil {
+		return err
+	}
+	var failure struct {
+		Error string `json:"error"`
+	}
+	if json.Unmarshal(body, &failure) == nil && failure.Error != "" {
+		return fmt.Errorf("manager %s: %s", function, failure.Error)
+	}
+	return json.Unmarshal(body, out)
+}
+
+type managerMetricList struct {
+	Metrics []struct {
+		Name     string         `json:"name"`
+		Metadata map[string]any `json:"metadata"`
+	} `json:"metrics"`
+	Total *int `json:"total"`
+}
+
+func (l managerMetricList) result(offset int) catalogResult {
+	metrics := make([]uiMetric, 0, len(l.Metrics))
+	for _, m := range l.Metrics {
+		metrics = append(metrics, uiMetric{Name: m.Name, Metadata: m.Metadata})
+	}
+	if l.Total == nil {
+		return catalogResult{Metrics: metrics, Total: offset + len(metrics), Legacy: true}
+	}
+	return catalogResult{Metrics: metrics, Total: *l.Total, Exact: true}
+}
+
+func (s *service) catalog(ctx context.Context, q catalogQuery, issues map[string][]string) (catalogResult, error) {
+	result, err := s.catalogPage(ctx, q, issues, catalogPageSize)
+	if result.Legacy {
+		kept := result.Metrics[:0]
+		for _, m := range result.Metrics {
+			if matchesQuery(m.Metadata, q) {
+				kept = append(kept, m)
+			}
+		}
+		result.Metrics = kept
+		result.Total = q.Offset + len(kept)
+	}
+	return result, err
+}
+
+// catalogPage returns limit metrics from q.Offset; limit < 0 returns all.
+func (s *service) catalogPage(ctx context.Context, q catalogQuery, issues map[string][]string, limit int) (catalogResult, error) {
+	var limitArg any = limit
+	if limit < 0 {
+		limitArg = nil
+	}
+	switch {
+	case q.Query != "" && q.Mode == catalogModeText:
+		var list managerMetricList
+		err := s.managerRPC(ctx, "metrics.search", withArgs(scopeArgs(q, "", issues), map[string]any{
+			"query": q.Query, "mode": "words", "fields": searchableFields,
+			"limit": limitArg, "offset": q.Offset,
+		}), &list)
+		return list.result(q.Offset), err
+	case q.Query != "":
+		return s.catalogByName(ctx, q, issues, limit)
+	default:
+		var list managerMetricList
+		err := s.managerRPC(ctx, "metrics.resolve", withArgs(scopeArgs(q, "", issues), map[string]any{
+			"limit": limitArg, "offset": q.Offset,
+		}), &list)
+		return list.result(q.Offset), err
+	}
+}
+
+// catalogByName searches metric names like get_metrics' infix: the query must
+// match the beginning of a dot-separated name component. With filters, the
+// filtered metrics are resolved first and matched here.
+func (s *service) catalogByName(ctx context.Context, q catalogQuery, issues map[string][]string, limit int) (catalogResult, error) {
+	var found map[string]map[string]any
+	exact := true
+	if !q.filtered() {
+		var err error
+		if found, err = s.metrics(ctx, q.Query, "", catalogNameLimit); err != nil {
+			return catalogResult{}, err
+		}
+		exact = len(found) < catalogNameLimit
+	} else {
+		var list managerMetricList
+		if err := s.managerRPC(ctx, "metrics.resolve", withArgs(scopeArgs(q, "", issues), map[string]any{"limit": nil}), &list); err != nil {
+			return catalogResult{}, err
+		}
+		found = map[string]map[string]any{}
+		for _, m := range list.Metrics {
+			if nameComponentMatch(m.Name, q.Query) {
+				found[m.Name] = m.Metadata
+			}
+		}
+	}
+	metrics := make([]uiMetric, 0, len(found))
+	for name, metadata := range found {
+		if matchesQuery(metadata, q) {
+			metrics = append(metrics, uiMetric{Name: name, Metadata: metadata})
+		}
+	}
+	sort.Slice(metrics, func(i, j int) bool { return metrics[i].Name < metrics[j].Name })
+	total := len(metrics)
+	start := min(q.Offset, total)
+	end := total
+	if limit >= 0 {
+		end = min(start+limit, total)
+	}
+	return catalogResult{Metrics: metrics[start:end], Total: total, Exact: exact}, nil
+}
+
+// catalogNames returns all names of the catalog result (at most
+// catalogSelectLimit), for "select all results".
+func (s *service) catalogNames(ctx context.Context, q catalogQuery) ([]string, error) {
+	issues, err := s.issueNamesFor(ctx, q)
+	if err != nil {
+		return nil, err
+	}
+	q.Offset = 0
+	result, err := s.catalogPage(ctx, q, issues, catalogSelectLimit)
+	if err != nil {
+		return nil, err
+	}
+	names := []string{}
+	for _, m := range result.Metrics {
+		if !result.Legacy || matchesQuery(m.Metadata, q) {
+			names = append(names, m.Name)
+		}
+	}
+	return names, nil
+}
+
+// issueNamesFor reads the issues only if the query filters by them.
+func (s *service) issueNamesFor(ctx context.Context, q catalogQuery) (map[string][]string, error) {
+	if q.Issue == "" {
+		return nil, nil
+	}
+	return s.issueNames(ctx)
+}
+
+func nameComponentMatch(name, query string) bool {
+	for {
+		if strings.HasPrefix(name, query) {
+			return true
+		}
+		dot := strings.IndexByte(name, '.')
+		if dot < 0 {
+			return false
+		}
+		name = name[dot+1:]
+	}
+}
+
+func lifecycleState(metadata map[string]any) string {
+	switch metadata["historic"] {
+	case true:
+		return catalogStateHistory
+	case false:
+		return catalogStateLive
+	}
+	return catalogStateUndecided
+}
+
+func matchesState(metadata map[string]any, state string) bool {
+	for _, s := range catalogStates[state] {
+		if s == lifecycleState(metadata) {
+			return true
+		}
+	}
+	return false
+}
+
+func matchesFlag(set bool, want string) bool {
+	return want == "" || (want == "yes") == set
+}
+
+// truthy follows JavaScript truthiness, like the manager's views.
+func truthyValue(v any) bool {
+	switch x := v.(type) {
+	case nil:
+		return false
+	case bool:
+		return x
+	case string:
+		return x != ""
+	case float64:
+		return x != 0
+	}
+	return true
+}
+
+// matchesQuery checks the state and flags locally; used when the metrics did
+// not come from a scoped manager request.
+func matchesQuery(metadata map[string]any, q catalogQuery) bool {
+	return matchesState(metadata, q.State) && matchesFlag(truthyValue(metadata["archived"]), q.Archived) && matchesFlag(truthyValue(metadata["hidden"]), q.Hidden)
+}
+
+var errLegacyManager = errors.New("manager does not report totals")
+
+// catalogFacets returns the values of every taxonomy field with counts, and
+// the database and issue facets. The counts of a facet ignore the facet's own
+// selection, so other values stay selectable. Facets without values are left
+// out unless selected; database and issue facets need a manager that reports
+// totals.
+func (s *service) catalogFacets(ctx context.Context, q catalogQuery, issues map[string][]string, databases []string) ([]catalogFacet, error) {
+	facets := []*catalogFacet{}
+	jobs := []func() error{}
+	for _, field := range taxonomyFields {
+		facet := &catalogFacet{Field: "f." + field, Label: field, Selected: q.Filter[field]}
+		facets = append(facets, facet)
+		jobs = append(jobs, func() error {
+			var answer struct {
+				Values []facetValue `json:"values"`
+			}
+			err := s.managerRPC(ctx, "metrics.suggest", withArgs(scopeArgs(q, facet.Field, issues), map[string]any{"field": field, "limit": catalogFacetLimit}), &answer)
+			facet.Values = answer.Values
+			return err
+		})
+	}
+	countFacet := func(name, selected string, values []string, extra func(string) map[string]any) {
+		facet := &catalogFacet{Field: name, Label: name, Selected: selected, Values: make([]facetValue, len(values))}
+		facets = append(facets, facet)
+		for i, value := range values {
+			facet.Values[i].Value = value
+			jobs = append(jobs, func() error {
+				var list managerMetricList
+				err := s.managerRPC(ctx, "metrics.resolve", withArgs(scopeArgs(q, name, issues), withArgs(extra(value), map[string]any{"limit": 0})), &list)
+				if err != nil {
+					return err
+				}
+				if list.Total == nil {
+					return errLegacyManager
+				}
+				facet.Values[i].Count = *list.Total
+				return nil
+			})
+		}
+	}
+	countFacet("database", q.Database, databases, func(v string) map[string]any { return map[string]any{"database": v} })
+	if issues != nil {
+		kinds := []string{}
+		for kind := range issues {
+			kinds = append(kinds, kind)
+		}
+		sort.Strings(kinds)
+		countFacet("issue", q.Issue, kinds, func(v string) map[string]any { return map[string]any{"names": issues[v]} })
+	}
+
+	errs := make([]error, len(jobs))
+	var wg sync.WaitGroup
+	for i, run := range jobs {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			errs[i] = run()
+		}()
+	}
+	wg.Wait()
+	legacy := false
+	for _, err := range errs {
+		if errors.Is(err, errLegacyManager) {
+			legacy = true
+		} else if err != nil {
+			return nil, err
+		}
+	}
+	out := []catalogFacet{}
+	for _, facet := range facets {
+		if legacy && (facet.Field == "database" || facet.Field == "issue") {
+			continue
+		}
+		values := []facetValue{}
+		for _, v := range facet.Values {
+			if v.Count > 0 || v.Value == facet.Selected {
+				values = append(values, v)
+			}
+		}
+		facet.Values = values
+		if len(values) > 0 || facet.Selected != "" {
+			out = append(out, *facet)
+		}
+	}
+	return out, nil
+}
+
+// taxonomyTags lists the taxonomy fields set in metadata as field=value.
+func taxonomyTags(metadata map[string]any) []string {
+	tags := []string{}
+	for _, field := range taxonomyFields {
+		if field == "source" {
+			continue
+		}
+		if value, ok := metadata[field]; ok && value != nil {
+			tags = append(tags, field+"="+fmt.Sprint(value))
+		}
+	}
+	return tags
+}

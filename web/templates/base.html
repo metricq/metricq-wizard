@@ -1,0 +1,54 @@
+{{define "base"}}
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{{if .Title}}{{.Title}} · {{end}}MetricQ Wizard</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/htmx.css">
+  <script src="/htmx.min.js" defer></script>
+  <script src="/live.js" defer></script>
+  <script src="/combinator.js" defer></script>
+  <script src="/topology.js" defer></script>
+  <script src="/ui.js" defer></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="/metrics" hx-get="/metrics" hx-target="#content" hx-push-url="true">
+      <img src="/metricq-logo.png" alt="MetricQ">
+      <span><b>MetricQ Wizard</b><small>Configuration web app for MetricQ</small></span>
+    </a>
+    <nav>
+      <a href="/inbox" hx-get="/inbox" hx-target="#content" hx-push-url="true">Inbox</a>
+      <a href="/metrics" hx-get="/metrics" hx-target="#content" hx-push-url="true">Metric Library</a>
+      <a href="/workshop" hx-get="/workshop" hx-target="#content" hx-push-url="true">Metric Workshop</a>
+      <a href="/clients" hx-get="/clients" hx-target="#content" hx-push-url="true">Client Overview</a>
+      <a href="/sources" hx-get="/sources" hx-target="#content" hx-push-url="true">Sources</a>
+      <a href="/metadata" hx-get="/metadata" hx-target="#content" hx-push-url="true">Metadata</a>
+      <a href="/cluster/health" hx-get="/cluster/health" hx-target="#content" hx-push-url="true">Cluster Health</a>
+      <a href="/changes" hx-get="/changes" hx-target="#content" hx-push-url="true">Changes</a>
+    </nav>
+  </header>
+  <div id="selection-bar" class="selection-bar" hidden data-webview="{{.WebviewURL}}">
+    <b><span data-selection-count>0</span> selected</b>
+    <span class="selection-actions">
+      <button type="button" data-selection-action="archive">Archive</button>
+      <button type="button" data-selection-action="unarchive" class="secondary">Unarchive</button>
+      <button type="button" data-selection-action="hide" class="secondary">Hide</button>
+      <button type="button" data-selection-action="unhide" class="secondary">Unhide</button>
+      <button type="button" data-selection-action="live-only" class="secondary">Mark live-only</button>
+      <button type="button" data-selection-action="delete" class="danger">Delete</button>
+      <button type="button" data-selection-dialog="/metadata/assign">Set metadata…</button>
+      <a class="button" href="/workshop?selection=1" hx-get="/workshop?selection=1" hx-target="#content" hx-push-url="true">Store in database…</a>
+      {{if .WebviewURL}}<a class="button secondary" data-selection-webview target="_blank" rel="noopener">Open in WebView</a>{{end}}
+      <button type="button" data-selection-show class="secondary">Show</button>
+      <button type="button" data-selection-clear class="secondary">Clear</button>
+    </span>
+  </div>
+  <main id="content">{{.Body}}</main>
+  <div id="modal"></div>
+  <div id="toast"></div>
+</body>
+</html>
+{{end}}

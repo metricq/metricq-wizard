@@ -1,0 +1,38 @@
+# Testing
+
+```bash
+go test ./...
+go vet ./...
+node --check web/live.js web/combinator.js web/topology.js web/ui.js
+```
+
+The unit tests need no running services. They cover:
+
+| Test file | Covers |
+| --- | --- |
+| `catalog_test.go` | catalog query parsing and URLs, state, flag and name matching, manager arguments for facets, legacy manager answers, taxonomy tags |
+| `changes_test.go` | diff, pending plans, applying with record and backup, conflicts, failing backup or record, lifecycle guards, rollback, client deletion, basic auth and user names (with an in-memory CouchDB) |
+| `rules_test.go` | rule patterns and captures, conditions, validation, storage format, default intervals, combinator inputs, rule plans, database clean-up |
+| `taxonomy_test.go` | similar values, the no-value filter, setting and removing fields, fields set in the wizard |
+| `couch_test.go` | `_all_docs` listing, design documents, `stripCouch` |
+| `service_test.go` | RabbitMQ bindings URL, queue-to-token mapping |
+| `jobs_test.go` | job completion and failure |
+| `workshop_test.go` | duration parsing, interval validation |
+| `websocket_test.go` | handshake accept key, header tokens |
+| `ui_test.go` | rendering of every template, dependency wheel, edge building, backup ownership |
+| `client_workflow_test.go` | client token validation |
+| `source_workflow_test.go` | LMGD metric choices for `cycle` and `gapless` |
+
+## Manual testing against a local MetricQ
+
+Start RabbitMQ, CouchDB and the manager with the development compose file of
+the [metricq](https://github.com/metricq/metricq) repository, then
+
+```bash
+METRICQ_SERVER=amqp://admin:admin@localhost:5672/ \
+COUCHDB_URL=http://admin:admin@localhost:5984 \
+RABBITMQ_API_URL=http://admin:admin@localhost:15672/api \
+WEB_DIR=./web go run .
+```
+
+and open <http://localhost:8080>.

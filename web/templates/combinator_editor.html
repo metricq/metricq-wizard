@@ -1,0 +1,8 @@
+{{define "combinator_editor"}}
+<section class="page-title"><h1>{{if .Existing}}Edit{{else}}Create{{end}} combined metric <span class="lead">{{.Token}}</span></h1></section>
+<section class="panel form expression-panel" data-expression-editor><form hx-put="/workshop/combinator" hx-target="#combinator-message">
+<input type="hidden" name="combinator" value="{{.Token}}"><input type="hidden" name="config_hash" value="{{.Hash}}">
+<div class="row"><label>Metric name<input name="metric" value="{{if .Existing}}{{.Name}}{{end}}" required {{if .Existing}}readonly{{end}}></label><label><input type="checkbox" name="reconfigure" value="true"> Reconfigure afterwards</label></div>
+<textarea name="expression" hidden>{{.Expression}}</textarea><div class="expression-tree"></div>
+<div class="actions"><button>Save combined metric</button>{{if .Existing}}<button type="button" class="danger" hx-delete="/workshop/combinators/{{path .Token}}/{{path .Name}}" hx-vals='{"config_hash":"{{.Hash}}"}' hx-target="#combinator-message">Delete</button>{{end}}<a href="/workshop" hx-get="/workshop" hx-target="#content" hx-push-url="true">Back</a><span id="combinator-message"></span></div>
+</form></section>{{end}}

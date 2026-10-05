@@ -1,0 +1,51 @@
+# Configuration
+
+All settings are environment variables. Empty or whitespace-only values fall
+back to the default.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `LISTEN_ADDR` | `:8080` | HTTP listen address |
+| `METRICQ_SERVER` | `amqp://admin:admin@localhost:5672/` | AMQP URL of the MetricQ RabbitMQ |
+| `METRICQ_TOKEN` | `metricq-wizard` | Token of the wizard's agent; live sinks use `<token>-live-<id>` |
+| `COUCHDB_URL` | `http://admin:admin@localhost:5984` | CouchDB of the manager, with credentials |
+| `RABBITMQ_API_URL` | `http://admin:admin@localhost:15672/api` | RabbitMQ management API including `/api`, with credentials |
+| `RABBITMQ_DATA_VHOST` | `/` | vhost of the `metricq.data` exchange |
+| `WEB_DIR` | empty | Serve `web/` from this directory instead of the embedded copy (development) |
+| `WIZARD_HTPASSWD` | empty | htpasswd file with bcrypt hashes; enables basic auth ([Security](security.md)) |
+| `WIZARD_USERS` | empty | `user:bcrypt-hash,…`; enables basic auth, in addition to `WIZARD_HTPASSWD` |
+| `WIZARD_WEBVIEW_URL` | empty | Base URL of MetricQ WebView; enables *Open in WebView* (`<url>#.now-1h*now*<metric>*…`) |
+| `WIZARD_REQUIRED_FIELDS` | empty | Comma-separated taxonomy fields every metric should have, e.g. `site,room`; marked on the [Metadata](../usage/metadata.md) page and reported by the health scan |
+| `WIZARD_USER_HEADER` | empty | Request header with the user name set by an authenticating proxy, used when the wizard does not authenticate itself |
+
+Fixed values (not configurable yet): CouchDB and RPC request timeout 20 s, HTTP
+read timeout 15 s, write timeout 60 s, idle timeout 60 s.
+
+## Required permissions
+
+| System | Needs |
+| --- | --- |
+| RabbitMQ (AMQP) | the permissions of a regular MetricQ client: RPCs to `metricq.management`, publish to `metricq.broadcast` and the default exchange, declare its own queues, bind sink queues to `metricq.data` |
+| RabbitMQ management API | read bindings of `metricq.data` in `RABBITMQ_DATA_VHOST` (the `monitoring` tag is sufficient) |
+| CouchDB | read and write `config`, `clients`, `metadata`, `config_backup`, `issues`, `wizard_changes` and `wizard_rules`; create `wizard_changes`, its design document and `wizard_rules` once |
+
+The databases `config_backup` and `issues` must exist. At startup the wizard
+creates `wizard_changes` (change records) with its design document `changes`
+and `wizard_rules` (rules) if they are missing, and exits if it cannot: changes are not applied without a
+record.
+
+The Metric Library needs a `metricq-manager` that answers `get_metrics` with
+`infix` and without `historic`, and `metrics.resolve`/`.search`/`.suggest`
+with `states`, `archived`, `hidden`, `names`, `database`, `missing` and
+`total`, and `metrics.coverage` for the Metadata page; with an older manager it finds historic metrics
+only ([Metric Library](../usage/metric-library.md#finding-metrics)).
+
+## Development frontend
+
+```bash
+WEB_DIR=./web go run .
+```
+
+Files from `WEB_DIR` are served with `Cache-Control: no-store`, and templates
+are parsed from it at startup. Changes to static files take effect on reload;
+changes to templates or Go code need a restart.

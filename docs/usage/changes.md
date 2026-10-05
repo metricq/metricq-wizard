@@ -1,0 +1,111 @@
+# Changes and rollback
+
+Every modification made through the wizard — of a client configuration or of
+metric metadata, from the UI or the [JSON API](../reference/json-api.md) — is a
+**change**: it is planned, reviewed, applied as one unit, recorded, and can be
+rolled back.
+
+```mermaid
+flowchart LR
+  edit[Edit, action or<br/>accepted proposal] --> plan[Plan:<br/>documents before/after]
+  plan --> review[Review the diff,<br/>reason, reconfigure?]
+  review -->|Apply| record[Record the change]
+  record --> backup[Back up configurations]
+  backup --> write[Write documents]
+  write --> reconfigure[Reconfigure clients]
+  reconfigure --> result[Result with<br/>reconfigure answers]
+```
+
+## Review
+
+Saving an editor, a lifecycle action, a database assignment, restoring a
+backup, deleting a client and every other write opens a dialog instead of
+writing immediately. It shows
+
+- the summary and, for each affected document, a field-level diff (removed
+  values red, new values green),
+- metrics that are skipped and why (for example *historic metrics cannot be
+  deleted*),
+- warnings, for example when a rollback discards later changes,
+- an optional **reason**, stored with the change,
+- one checkbox per client to **reconfigure afterwards**; it is preselected when
+  the form asked for it (*Reconfigure afterwards*, *Save & reconfigure*) and for
+  rollbacks.
+
+*Apply* writes, *Cancel* (or <kbd>Esc</kbd>) discards the plan. A planned change
+stays applicable for one hour and can be applied once. If nothing would change,
+the dialog says so and shows the reasons for skipped metrics.
+
+*Reconfigure* without editing is recorded as a change without documents.
+
+## Applying
+
+Applying a change
+
+1. checks that every document still has the revision it had when the change
+   was planned; otherwise nothing is written (*changed since this change was
+   planned*),
+2. writes the change record to the CouchDB database `wizard_changes` — if that
+   fails, nothing is written,
+3. backs up every configuration it replaces into `config_backup` (format of
+   the legacy wizard plus `x-wizard-change: <change id>`) — if that fails,
+   nothing is written and the change is recorded as `failed`,
+4. writes the documents in order; a failing write stops the change, which is
+   recorded as `failed` with the result of each document,
+5. reconfigures the selected clients in parallel (20 s timeout each) and
+   records each answer,
+6. updates the record to `applied`.
+
+The result dialog shows the status, each reconfigure answer and a link to the
+change record; *Done* returns to the page the change started from.
+
+## Change records
+
+**Changes** in the navigation lists all changes, newest first, with time, user,
+summary, reason, status and reconfigure results. Client and source pages show
+the changes of their configuration. A change page shows all details, including
+the before/after diff of every document.
+
+| Field | Content |
+| --- | --- |
+| `kind` | `edit-config`, `create-client`, `delete-client`, `restore`, `reconfigure`, `lifecycle`, `metadata`, `database`, `combinator`, `rule`, `rollback` |
+| `summary`, `reason` | what and why |
+| `user` | see [Security](../operations/security.md#users) |
+| `time` | RFC 3339 with nanoseconds |
+| `status` | `applying`, `applied` or `failed` (with `error`) |
+| `documents` | `db`, `id`, `before`, `after` (`null` = absent) and `result` per document |
+| `skipped` | metric → reason |
+| `reconfigure` | `token`, `ok`, `error`, `time` per client |
+| `rollback_of` | the change a rollback reverts |
+
+Discovery answers, health-scan issues and dismissing issues are runtime data
+and are not recorded as changes.
+
+## Rollback
+
+*Roll back* on a change page plans a new change that restores every document
+the change wrote to its content before the change — including deleting
+documents the change created and recreating documents it deleted. If a document
+was changed again afterwards, the dialog warns that those later changes are
+discarded too. Reconfiguring the affected clients is preselected.
+
+## Backups
+
+The backups of a configuration are listed on its client or source page;
+*Inspect* shows the current configuration and the backup side by side, and
+*Restore* plans a change back to the backup. Backups are never deleted by the
+wizard. Backups written by the legacy wizard have the same format and can be
+restored too.
+
+## Concurrent edits
+
+- **Content hash.** Editors embed a SHA-256 hash of what they loaded (the
+  whole configuration for the raw editors, the item for item editors, the
+  entry for combined metrics). Planning a change compares it with the stored
+  content: *changed since it was loaded; reload before saving*.
+- **Revision check.** Between review and apply, a change by someone else makes
+  *Apply* fail (step 1 above).
+
+Actions that modify the current state instead of replacing it (lifecycle,
+database assignment, adding items) need no hash; their diff shows exactly what
+they change.

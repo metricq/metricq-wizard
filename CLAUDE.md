@@ -1,0 +1,27 @@
+# metricq-wizard
+
+Go/HTMX reimplementation of the MetricQ wizard (legacy: ../metricq-wizard-backend,
+../metricq-wizard-frontend). Not a 1:1 port: the goal is
+an operations interface for MetricQ, described in `docs/concept/vision.md`
+(admins only, basic auth, manager may be extended, client protocol changes
+only case by case, rules only propose changes). The legacy per-source Python
+plugins are deliberately not ported.
+
+## Documentation must stay current
+
+`docs/` (MkDocs, `mkdocs.yml`, published to GitHub Pages by
+`.github/workflows/docs.yml`) describes the code as it is. Every change that
+affects behaviour, routes, configuration, CouchDB documents or file layout
+updates the matching page in the same change — see the table in
+`docs/development/documentation.md`. When a feature from
+`docs/roadmap/open-work.md` is implemented, remove it there and update
+`docs/roadmap/legacy-comparison.md`. Check with `mkdocs build --strict`.
+
+## Checks
+
+    go test ./... && go vet ./...
+    node --check web/live.js web/combinator.js web/topology.js web/ui.js
+
+A local MetricQ dev environment (../metricq/docker-compose-development.yml:
+RabbitMQ 5672/15672, CouchDB 5984, admin/admin) can be used for manual tests;
+the defaults of `config.go` point to it.

@@ -1,0 +1,36 @@
+{{define "metrics"}}
+<section class="page-title"><h1>Metric Library 📚 <span class="lead">Find metrics by name, text and metadata</span></h1></section>
+{{template "catalog" .}}
+{{end}}
+
+{{define "catalog"}}
+<div id="catalog">
+<section class="panel">
+  <form class="form catalog-form" action="/metrics" hx-get="/metrics/results" hx-target="#catalog" hx-swap="outerHTML" hx-trigger="submit, change" hx-indicator="#catalog-loading">
+    <div class="row">
+      <label class="grow">Search<input name="q" value="{{.Query}}" placeholder="{{if eq .Mode "text"}}Words in description, display name, location or asset{{else}}Beginning of a name component, e.g. cpu{{end}}" autofocus></label>
+      <label>Search in<select name="mode"><option value="name" {{if eq .Mode "name"}}selected{{end}}>Metric name</option><option value="text" {{if eq .Mode "text"}}selected{{end}}>Description and text fields</option></select></label>
+      <label class="button-label">&nbsp;<button>Search</button></label>
+    </div>
+    <div class="facets">
+      <label>state<select name="state">{{$state := .State}}{{range stateOptions}}<option value="{{.Value}}" {{if eq .Value $state}}selected{{end}}>{{.Label}}</option>{{end}}</select></label>
+      <label>archived<select name="archived"><option value="">any</option><option value="yes" {{if eq .Archived "yes"}}selected{{end}}>archived</option><option value="no" {{if eq .Archived "no"}}selected{{end}}>not archived</option></select></label>
+      <label>hidden<select name="hidden"><option value="">any</option><option value="yes" {{if eq .Hidden "yes"}}selected{{end}}>hidden</option><option value="no" {{if eq .Hidden "no"}}selected{{end}}>not hidden</option></select></label>
+      {{range .Facets}}<label>{{.Label}}<select name="{{.Field}}"><option value="">any</option>{{$selected := .Selected}}{{if hasPrefix .Field "f."}}<option value="__missing__" {{if eq $selected "__missing__"}}selected{{end}}>(no value)</option>{{end}}{{range .Values}}<option value="{{.Value}}" {{if eq .Value $selected}}selected{{end}}>{{.Value}} ({{.Count}})</option>{{end}}{{if and $selected (ne $selected "__missing__") (not (facetHas .Values $selected))}}<option value="{{$selected}}" selected>{{$selected}} (0)</option>{{end}}</select></label>{{end}}
+    </div>
+    <div class="catalog-hint"><a href="/metrics" hx-get="/metrics" hx-target="#content" hx-push-url="true">Reset</a> · Facet counts follow the other filters, not the search text. <span id="catalog-loading" class="htmx-indicator loading">Loading…</span></div>
+  </form>
+</section>
+{{if .Error}}<section class="panel"><div class="list-item error">{{.Error}}</div></section>{{end}}
+{{if .Notice}}<section class="panel"><div class="list-item">{{.Notice}}</div></section>{{end}}
+<section class="panel">
+  <div class="panel-title"><span>{{if .Metrics}}{{.First}}–{{.Last}} of {{.Total}}{{if not .Exact}}+{{end}} metrics{{else}}No metrics{{end}}</span>{{if .Metrics}}<div class="actions"><button type="button" class="secondary" data-select-all="/metrics/names?{{.Return}}">Select all {{.Total}}{{if not .Exact}}+{{end}} results</button></div>{{end}}</div>
+  <div style="overflow:auto"><table class="meta"><thead><tr><th><input type="checkbox" data-select-page title="Select all metrics on this page"></th><th>Metric</th><th>Description</th><th>Source</th><th>Unit</th><th>Rate</th><th>Metadata</th><th>Status</th></tr></thead><tbody>
+  {{range .Metrics}}<tr><td><input type="checkbox" data-select-metric="{{.Name}}"></td><td><a href="/metrics/{{path .Name}}" hx-get="/metrics/{{path .Name}}" hx-target="#content" hx-push-url="true"><b>{{.Name}}</b></a></td><td>{{index .Metadata "description"}}</td><td>{{index .Metadata "source"}}</td><td>{{index .Metadata "unit"}}</td><td>{{index .Metadata "rate"}}</td><td>{{range .Tags}}<span class="chip tag">{{.}}</span> {{end}}</td><td>{{template "lifecycle_chips" .Metadata}}</td></tr>{{else}}<tr><td colspan="8">No metrics found.</td></tr>{{end}}
+  </tbody></table></div>
+  {{if or .PrevURL .NextURL}}<div class="pager">{{if .PrevURL}}<a class="button secondary" href="{{.PrevURL}}" hx-get="{{.PrevURL}}" hx-target="#content" hx-push-url="true">← Previous</a>{{end}}{{if .NextURL}}<a class="button secondary" href="{{.NextURL}}" hx-get="{{.NextURL}}" hx-target="#content" hx-push-url="true">Next →</a>{{end}}</div>{{end}}
+</section>
+</div>
+{{end}}
+
+{{define "lifecycle_chips"}}{{if not (hasKey . "historic")}}<span class="chip">undecided</span>{{else if index . "historic"}}<span class="chip">historic</span>{{else}}<span class="chip">live-only</span>{{end}}{{if index . "archived"}} <span class="chip">archived</span>{{end}}{{if index . "hidden"}} <span class="chip">hidden</span>{{end}}{{end}}

@@ -1,0 +1,64 @@
+# Clients
+
+The Client Overview (`/clients`) lists every client the wizard knows of: every
+document of the CouchDB `config` database (clients with a configuration) and
+every client that ever answered a discovery (`clients` database).
+
+## Discovery
+
+*Discover clients* broadcasts the RPC `discover` on the `metricq.broadcast`
+exchange and collects answers for 5 seconds (3 seconds through the JSON API).
+Each answer is stored in the `clients` database under the sender's token,
+together with `lastseen`. The discovery round itself — its start time and who
+answered — is stored in the local document `_local/wizard-discovery` of the
+`clients` database, so the overview knows after a restart which clients did not
+answer.
+
+The table shows hostname, client version, MetricQ library version, when the
+client was last seen and its state:
+
+| State | Meaning |
+| --- | --- |
+| answering | answered the last discovery |
+| not answering | answered an earlier discovery, but not the last one |
+| never discovered | has a configuration but never answered |
+| no configuration | answers discovery but has no configuration document (for example Grafana or the wizard itself) |
+
+Above the table, the last discovery round is summarized, and the list can be
+restricted to *configured, not answering* — clients that should run but do
+not answer — or to clients *without configuration*.
+
+## Dependency topology
+
+The panel on the right draws a dependency wheel: an edge from a source to a
+consumer for every metric whose metadata `source` is the first client and whose
+routing key is bound to a data queue of the second client on `metricq.data`.
+The edge weight is the number of such metrics. *Show dependency table* lists
+the same edges as a table. Wildcard bindings (`#`) are not counted here.
+
+## Client page
+
+`/clients/<token>` shows the discovery document, the produced metrics (manager
+metadata with `source = token`) and the consumed metrics (routing keys bound to
+the client's data queues), the raw configuration and its backups.
+
+- **Raw Configuration** is a JSON editor for the whole document. *Save
+  configuration* opens the [review](changes.md); it is rejected if the
+  document changed since the page was loaded.
+- **Reconfigure** sends the stored configuration to the client: an RPC
+  `config` with the document as body to the routing key `<token>-rpc` on the
+  default exchange. The client's answer is shown and recorded as a change.
+- **Delete client** deletes the configuration (after a backup) and the
+  discovery document.
+- **Changes** lists the recorded changes of this client, with links to their
+  details and rollback.
+
+A client without configuration has a page too: it shows the discovery data and
+offers *Create configuration*.
+
+## Creating a client
+
+*Create empty client configuration* stores `{}` under the given token (after
+the review) and opens the client page. Tokens must be non-empty, at most 200 characters and must not
+contain `/`, `\`, NUL or line breaks; an existing configuration is never
+overwritten.
