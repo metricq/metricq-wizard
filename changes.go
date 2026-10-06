@@ -501,8 +501,34 @@ func jsonRoundTrip(v any) any {
 
 // --- rollback ---
 
+// revertFields returns current with every top-level field that differs
+// between before and after set back to its value in before (or removed if
+// before did not have it).
+func revertFields(current, before, after map[string]any) map[string]any {
+	out := deepCopy(current)
+	keys := map[string]bool{}
+	for k := range before {
+		keys[k] = true
+	}
+	for k := range after {
+		keys[k] = true
+	}
+	for k := range keys {
+		if reflect.DeepEqual(before[k], after[k]) {
+			continue
+		}
+		if value, ok := before[k]; ok {
+			out[k] = deepCopy(map[string]any{"v": value})["v"]
+		} else {
+			delete(out, k)
+		}
+	}
+	return out
+}
+
 // planRollback restores every document of a change to its state before the
-// change. Documents changed again afterwards are restored too, with a warning.
+// change. Metadata documents are reverted field by field; other documents
+// are restored completely, with a warning if they were changed again.
 func (s *service) planRollback(ctx context.Context, id string) (*changePlan, error) {
 	record, err := s.change(ctx, id)
 	if err != nil {
@@ -521,10 +547,16 @@ func (s *service) planRollback(ctx context.Context, id string) (*changePlan, err
 		if err != nil {
 			return nil, err
 		}
-		if !sameContent(current, d.After) {
+		if d.DB != "metadata" && !sameContent(current, d.After) {
 			plan.Warnings = append(plan.Warnings, fmt.Sprintf("%s/%s was changed after this change; rolling back also discards those later changes.", d.DB, d.ID))
 		}
-		plan.Docs = append(plan.Docs, docChange{DB: d.DB, ID: d.ID, Before: current, After: d.Before, rev: rev})
+		after := d.Before
+		if d.DB == "metadata" && current != nil && d.Before != nil && d.After != nil {
+			// the manager and sources keep writing metadata: revert only the
+			// fields this change touched and keep everything else
+			after = revertFields(current, d.Before, d.After)
+		}
+		plan.Docs = append(plan.Docs, docChange{DB: d.DB, ID: d.ID, Before: current, After: after, rev: rev})
 		if d.DB == "config" && d.Before != nil {
 			plan.Reconfigure = append(plan.Reconfigure, d.ID)
 		}

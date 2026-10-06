@@ -61,7 +61,7 @@ func (f *fakeCouch) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		rows := []map[string]any{}
 		for _, key := range body.Keys {
 			if _, ok := docs[key]; ok {
-				rows = append(rows, map[string]any{"id": key, "key": key, "value": map[string]any{"rev": docs[key]["_rev"], "deleted": docs[key]["_deleted"] == true}})
+				rows = append(rows, map[string]any{"id": key, "key": key, "doc": docs[key], "value": map[string]any{"rev": docs[key]["_rev"], "deleted": docs[key]["_deleted"] == true}})
 			} else {
 				rows = append(rows, map[string]any{"key": key, "error": "not_found"})
 			}
@@ -205,6 +205,7 @@ func TestPendingStoreTakesOnce(t *testing.T) {
 func TestApplyChangeRecordsAndBacksUp(t *testing.T) {
 	s, fake := testService(t)
 	fake.put("config", "db-a", map[string]any{"metrics": map[string]any{}})
+	fake.put("metadata", "x.y", map[string]any{"rate": 1.0})
 	entry, err := newDBEntry("x.y", "1s", "24h", "10")
 	if err != nil {
 		t.Fatal(err)
@@ -469,4 +470,13 @@ func TestTombstoneRevisionDetectsConcurrentRecreation(t *testing.T) {
 	if _, err := s.applyChange(context.Background(), plan, "alice", "", nil); err == nil || !strings.Contains(err.Error(), "changed since") {
 		t.Fatalf("expected revision conflict: %v", err)
 	}
+}
+
+func testHash(t *testing.T) string {
+	t.Helper()
+	hash, err := bcrypt.GenerateFromPassword([]byte("secret"), bcrypt.MinCost)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(hash)
 }

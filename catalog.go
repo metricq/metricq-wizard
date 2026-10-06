@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 )
 
 // taxonomyFields are the metadata fields the manager can filter and suggest
@@ -581,4 +582,47 @@ func taxonomyTags(metadata map[string]any) []string {
 		}
 	}
 	return tags
+}
+
+// facetCache keeps computed facets for a short time. Facets depend on the
+// filters but not on the search text or the page, so typing a search or
+// paging reuses them instead of repeating one manager request per facet.
+type facetCache struct {
+	mu      sync.Mutex
+	entries map[string]cachedFacets
+}
+
+type cachedFacets struct {
+	facets  []catalogFacet
+	expires time.Time
+}
+
+const (
+	facetCacheTTL     = 15 * time.Second
+	facetCacheEntries = 64
+)
+
+// facetKey identifies the filters facets depend on.
+func facetKey(q catalogQuery) string {
+	q.Query, q.Mode, q.Offset = "", catalogModeName, 0
+	return q.values(0).Encode()
+}
+
+func (c *facetCache) get(key string) ([]catalogFacet, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	entry, ok := c.entries[key]
+	if !ok || time.Now().After(entry.expires) {
+		return nil, false
+	}
+	return entry.facets, true
+}
+
+func (c *facetCache) put(key string, facets []catalogFacet) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.entries == nil || len(c.entries) >= facetCacheEntries {
+		c.entries = map[string]cachedFacets{}
+	}
+	c.entries[key] = cachedFacets{facets, time.Now().Add(facetCacheTTL)}
 }

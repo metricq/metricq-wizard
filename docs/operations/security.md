@@ -64,9 +64,13 @@ The user name is recorded with every [change](../usage/changes.md):
 - **Outgoing requests.** The `source-http` metric discovery makes the wizard
   fetch URLs taken from a source configuration. Anyone who can edit
   configurations can therefore make the wizard send requests into its network.
-- **Write operations** use `POST`, `PUT` and `DELETE`; there is no CSRF token.
-  A reverse proxy that authenticates with cookies should enforce `SameSite`
-  cookies or check `Origin`.
+- **Cross-site requests.** Browsers attach cached basic auth credentials to
+  requests from other sites, so every `POST`, `PUT` and `DELETE` is refused with
+  `403` when `Sec-Fetch-Site` says it is not same-origin, or when its `Origin`
+  host differs from the request host (ports are ignored, because proxies often
+  drop them). Requests without both headers — scripts and `curl` — are
+  accepted. A proxy that rewrites the `Host` header must keep it consistent with
+  the browser's origin, otherwise legitimate writes are refused.
 - Responses carry `X-Content-Type-Options: nosniff`. Templates are rendered
   with Go's `html/template`, which escapes all values.
 

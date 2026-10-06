@@ -34,7 +34,7 @@ ported
 | Workshop as a selection collected across pages (*Load into / unload from Workshop*) | ✅ | Selection in the Metric Library, kept across pages; *Store in database…* opens the Workshop with it. |
 | *Load all metrics of a client into the Workshop* | 🟡 | Load by source exists; no button on the client page. |
 | Select page / all filtered / deselect | ✅ | Page, all results, remove single metrics, clear. |
-| Database assignment with default intervals | ✅ | Same defaults. Legacy skipped metrics already in the database; the new wizard overwrites non-historic entries. |
+| Database assignment with default intervals | ✅ | Same defaults. Legacy skipped metrics already in the database; the new wizard overwrites entries of non-historic metrics and skips historic metrics and metrics of other databases. |
 | Show intervals of persisted metrics | ✅ | |
 | *Add sum / min / max metric* from selection | ✅ | *Combine…* in the selection bar, also average and binary operations, with checks and a preview of the result. |
 | Combined metric editor | ✅ | Tree editor; also delete. |

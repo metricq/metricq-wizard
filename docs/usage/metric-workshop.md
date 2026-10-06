@@ -49,10 +49,18 @@ receives its new configuration immediately and its answer is shown; otherwise it
 reconfigured or restarted. Once the database subscribes, the manager marks the
 metrics `historic: true`.
 
-Historic metrics are shown but their checkbox and inputs are disabled:
-the workshop does not move or re-parameterise metrics that are already
-persisted. An existing entry of a not-yet-historic metric in the selected
-database is overwritten; the review shows the old and new intervals.
+Historic metrics are shown but their checkbox and inputs are disabled, and the
+server enforces this for every route (Workshop, Inbox proposals and the JSON
+API): metrics that are already persisted (historic), configured in another
+database, or without metadata are skipped, and the review lists them with the
+reason. Moving metrics between databases is a different operation
+([Open work](../roadmap/open-work.md#phase-7-lifecycle-operations)). An
+existing entry of a not-yet-historic metric in the selected database is
+overwritten; the review shows the old and new intervals.
+
+Databases whose `metrics` is a list of names (the manager accepts this form)
+carry no intervals; assigning metrics to them is refused, and their
+configuration has to be edited directly.
 
 ## Combined metrics
 

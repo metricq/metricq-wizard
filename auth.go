@@ -26,6 +26,7 @@ type userKey struct{}
 
 type authenticator struct {
 	users  map[string][]byte
+	decoy  []byte // a configured hash, only used to equalize timing
 	header string
 
 	mu    sync.Mutex
@@ -70,6 +71,10 @@ func newAuthenticator(users, htpasswdFile, header string) (*authenticator, error
 			return nil, err
 		}
 	}
+	for _, hash := range a.users {
+		a.decoy = hash
+		break
+	}
 	return a, nil
 }
 
@@ -78,6 +83,11 @@ func (a *authenticator) enabled() bool { return len(a.users) > 0 }
 func (a *authenticator) check(user, password string) bool {
 	hash, ok := a.users[user]
 	if !ok {
+		// spend the same time as for a known user, so that response times do
+		// not reveal which user names exist
+		if a.decoy != nil {
+			_ = bcrypt.CompareHashAndPassword(a.decoy, []byte(password))
+		}
 		return false
 	}
 	key := sha256.Sum256([]byte(user + "\x00" + password + "\x00" + string(hash)))

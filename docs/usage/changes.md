@@ -88,9 +88,11 @@ and are not recorded as changes.
 
 *Roll back* on a change page plans a new change that restores every document
 the change wrote to its content before the change — including deleting
-documents the change created and recreating documents it deleted. If a document
-was changed again afterwards, the dialog warns that those later changes are
-discarded too. Recreating a deleted document uses its CouchDB tombstone
+documents the change created and recreating documents it deleted. If a
+configuration was changed again afterwards, the dialog warns that those later
+changes are discarded too. Metadata documents, which the manager and sources
+keep writing, are reverted field by field: only the fields the change touched
+get their old value back, other fields (for example `historic`) stay. Recreating a deleted document uses its CouchDB tombstone
 revision, which is also checked for concurrent changes. Integer values retain
 their exact precision in plans, backups and rollback records. Reconfiguring the affected clients is preselected.
 

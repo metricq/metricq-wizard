@@ -74,7 +74,7 @@ func (u *ui) preview(w http.ResponseWriter, r *http.Request, plan *changePlan, e
 // returnURL is the page the change was started from.
 func returnURL(r *http.Request) string {
 	if current := r.Header.Get("HX-Current-URL"); current != "" {
-		if u, err := url.Parse(current); err == nil && strings.HasPrefix(u.Path, "/") {
+		if u, err := url.Parse(current); err == nil && strings.HasPrefix(u.Path, "/") && !strings.HasPrefix(u.Path, "//") && !strings.Contains(u.Path, "\\") {
 			return u.RequestURI()
 		}
 	}
@@ -119,7 +119,8 @@ func (u *ui) reconfigureNow(w http.ResponseWriter, r *http.Request, token string
 	modal(w, r)
 	plan := u.service.planReconfigure(token)
 	plan.Return = returnURL(r)
-	r.Form = url.Values{"reconfigure_token": {token}}
+	_ = r.ParseForm()
+	r.Form.Set("reconfigure_token", token)
 	u.apply(w, r, plan)
 }
 

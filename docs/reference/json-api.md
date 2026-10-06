@@ -97,7 +97,9 @@ Same as clients for tokens starting with `source-`: `GET /api/sources`,
 
 Validation as in the
 [Workshop](../usage/metric-workshop.md#persisting-metrics-in-a-database).
-Unlike the Workshop UI, the API does not refuse historic metrics.
+Like the Workshop, the API skips metrics that are historic, configured in
+another database or without metadata (listed in the change's `skipped`), and
+refuses databases whose `metrics` is a list of names.
 
 ## Combinators
 

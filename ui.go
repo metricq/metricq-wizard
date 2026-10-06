@@ -1782,14 +1782,22 @@ func navigationArea(path string) string {
 func clientURL(token string) string { return "/clients/" + url.PathEscape(token) }
 func (u *ui) metricFilters(w http.ResponseWriter, r *http.Request) {
 	q := parseCatalogQuery(r.URL.Query())
-	issues, _ := u.service.issueNames(r.Context())
-	databases := []string{}
-	if docs, err := configsByPrefix(r.Context(), u.service.couch, "db-"); err == nil {
-		for _, doc := range docs {
-			databases = append(databases, fmt.Sprint(doc["id"]))
+	key := facetKey(q)
+	facets, cached := u.service.facets.get(key)
+	var err error
+	if !cached {
+		issues, _ := u.service.issueNames(r.Context())
+		databases := []string{}
+		if docs, e := configsByPrefix(r.Context(), u.service.couch, "db-"); e == nil {
+			for _, doc := range docs {
+				databases = append(databases, fmt.Sprint(doc["id"]))
+			}
+		}
+		if facets, err = u.service.catalogFacets(r.Context(), q, issues, databases); err == nil {
+			u.service.facets.put(key, facets)
 		}
 	}
-	facets, err := u.service.catalogFacets(r.Context(), q, issues, databases)
+	facets = append([]catalogFacet(nil), facets...) // the cached slice is shared
 	present := map[string]bool{}
 	for _, facet := range facets {
 		present[facet.Field] = true

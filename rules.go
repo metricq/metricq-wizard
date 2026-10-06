@@ -258,7 +258,7 @@ func (s *service) planSaveRule(ctx context.Context, id string, r rule, remove bo
 	}
 	creating := id == ""
 	if creating {
-		id = "rule-" + strings.Trim(ruleIDCleaner.ReplaceAllString(strings.ToLower(r.Name), "-"), "-") + "-" + strconv.FormatInt(time.Now().Unix(), 36)
+		id = "rule-" + strings.Trim(ruleIDCleaner.ReplaceAllString(strings.ToLower(r.Name), "-"), "-") + "-" + strconv.FormatInt(time.Now().Unix(), 36) + randomID()[:4]
 	}
 	doc, err := s.planEdit(ctx, rulesDB, id, func(current map[string]any) (map[string]any, error) {
 		switch {
@@ -268,6 +268,8 @@ func (s *service) planSaveRule(ctx context.Context, id string, r rule, remove bo
 			return nil, nil
 		case !creating && current == nil:
 			return nil, fmt.Errorf("rule not found")
+		case creating && current != nil:
+			return nil, fmt.Errorf("a rule with the id %s already exists; try again", id)
 		}
 		return r.doc(), nil
 	})

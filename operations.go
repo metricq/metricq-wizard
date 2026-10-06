@@ -388,6 +388,33 @@ func newDBEntry(name, intervalMin, intervalMax, factor string) (dbEntry, error) 
 	return dbEntry{name, min, max, f}, nil
 }
 
+// metadataDocs reads metadata documents; metrics without a document are
+// missing from the result.
+func (s *service) metadataDocs(ctx context.Context, names []string) (map[string]map[string]any, error) {
+	out := make(map[string]map[string]any, len(names))
+	for start := 0; start < len(names); start += allDocsChunk {
+		chunk := names[start:min(start+allDocsChunk, len(names))]
+		var answer struct {
+			Rows []struct {
+				Key string         `json:"key"`
+				Doc map[string]any `json:"doc"`
+			} `json:"rows"`
+		}
+		if err := s.couch.request(ctx, "POST", "/metadata/_all_docs?include_docs=true", map[string]any{"keys": chunk}, &answer); err != nil {
+			return nil, err
+		}
+		for _, row := range answer.Rows {
+			if row.Doc != nil {
+				out[row.Key] = row.Doc
+			}
+		}
+	}
+	return out, nil
+}
+
+// planDatabaseAssign stores metrics in a database configuration. Metrics that
+// are already persisted (historic) or stored in another database are
+// skipped: moving them is a different operation (see Phase 7 of the roadmap).
 func (s *service) planDatabaseAssign(ctx context.Context, database string, entries []dbEntry) (*changePlan, error) {
 	if !strings.HasPrefix(database, "db-") {
 		return nil, fmt.Errorf("choose a database")
@@ -395,17 +422,53 @@ func (s *service) planDatabaseAssign(ctx context.Context, database string, entri
 	if len(entries) == 0 {
 		return nil, fmt.Errorf("select at least one metric")
 	}
-	return s.planConfigEdit(ctx, database, "database", fmt.Sprintf("Store %d metrics in %s", len(entries), database), func(config map[string]any) error {
+	names := make([]string, len(entries))
+	for i, e := range entries {
+		names[i] = e.Name
+	}
+	docs, err := s.metadataDocs(ctx, names)
+	if err != nil {
+		return nil, err
+	}
+	stored, err := s.metricDatabases(ctx, names)
+	if err != nil {
+		return nil, err
+	}
+	skipped := map[string]string{}
+	accepted := []dbEntry{}
+	for _, e := range entries {
+		switch {
+		case docs[e.Name] == nil:
+			skipped[e.Name] = "no metadata: no source declares this metric"
+		case docs[e.Name]["historic"] == true:
+			skipped[e.Name] = "already persisted (historic)"
+		case stored[e.Name] != "" && stored[e.Name] != database:
+			skipped[e.Name] = "already configured in " + stored[e.Name]
+		default:
+			accepted = append(accepted, e)
+		}
+	}
+	plan, err := s.planConfigEdit(ctx, database, "database", fmt.Sprintf("Store %d metrics in %s", len(accepted), database), func(config map[string]any) error {
 		metrics, ok := config["metrics"].(map[string]any)
 		if !ok {
+			if config["metrics"] != nil {
+				return fmt.Errorf("%s lists its metrics as names without intervals; edit its configuration directly", database)
+			}
 			metrics = map[string]any{}
 		}
-		for _, e := range entries {
+		for _, e := range accepted {
 			metrics[e.Name] = map[string]any{"mode": "RW", "interval_min": e.Min, "interval_max": e.Max, "interval_factor": e.Factor}
 		}
 		config["metrics"] = metrics
 		return nil
 	})
+	if err != nil {
+		return nil, err
+	}
+	if len(skipped) > 0 {
+		plan.Skipped = skipped
+	}
+	return plan, nil
 }
 
 // planCombinatorMetric saves (expression != nil) or deletes a combined metric.
@@ -547,7 +610,9 @@ func (s *service) describeCombinedMetric(ctx context.Context, plan *changePlan, 
 	missing := []string{}
 	for _, input := range inputs {
 		if historic, _ := metadata[input]["historic"].(bool); !historic {
+			mu.Lock()
 			missing = append(missing, input)
+			mu.Unlock()
 			continue
 		}
 		wg.Add(1)

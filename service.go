@@ -26,6 +26,7 @@ type service struct {
 	scan      healthScanState
 	jobs      jobStore
 	pending   pendingStore
+	facets    facetCache
 }
 
 func newService(ctx context.Context, cfg config) (*service, error) {
