@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"net/http"
-	"sort"
 	"strconv"
 	"strings"
 )
@@ -23,7 +22,6 @@ type ruleFormPage struct {
 	New       bool
 	Databases []string
 	Sources   []string
-	Fields    string
 	Error     string
 }
 
@@ -77,30 +75,7 @@ func ruleFromForm(r *http.Request) (rule, error) {
 			}
 		}
 	}
-	if rl.Action == ruleActionFields {
-		rl.Fields = map[string]string{}
-		for _, line := range strings.Split(r.FormValue("fields"), "\n") {
-			line = strings.TrimSpace(line)
-			if line == "" {
-				continue
-			}
-			field, value, ok := strings.Cut(line, "=")
-			if !ok {
-				return rl, fmt.Errorf("fields: expected field=value, got %q", line)
-			}
-			rl.Fields[strings.TrimSpace(field)] = strings.TrimSpace(value)
-		}
-	}
 	return rl, nil
-}
-
-func fieldsText(fields map[string]string) string {
-	lines := []string{}
-	for k, v := range fields {
-		lines = append(lines, k+"="+v)
-	}
-	sort.Strings(lines)
-	return strings.Join(lines, "\n")
 }
 
 func (u *ui) ruleForm(w http.ResponseWriter, r *http.Request, id string) {
@@ -113,7 +88,6 @@ func (u *ui) ruleForm(w http.ResponseWriter, r *http.Request, id string) {
 		}
 		page.Rule = rl
 	}
-	page.Fields = fieldsText(page.Rule.Fields)
 	if dbs, err := configsByPrefix(r.Context(), u.service.couch, "db-"); err == nil {
 		for _, db := range dbs {
 			page.Databases = append(page.Databases, fmt.Sprint(db["id"]))
@@ -152,27 +126,16 @@ func (u *ui) testRule(w http.ResponseWriter, r *http.Request) {
 	}
 	if err == nil {
 		args := map[string]any{"states": []string{"undecided"}, "historic": false}
-		if rl.Action == ruleActionFields {
-			missing := []string{}
-			for field := range rl.Fields {
-				missing = append(missing, field)
-			}
-			sort.Strings(missing)
-			args = map[string]any{"states": catalogStates[catalogStateAll], "historic": nil, "missing": missing[:1]}
-		}
 		var list managerMetricList
 		if list, err = u.service.resolveAll(r.Context(), args); err == nil {
 			for _, m := range list.Metrics {
-				captures, ok := rl.match(m.Name, m.Metadata)
-				if !ok {
+				if !rl.match(m.Name, m.Metadata) {
 					continue
 				}
 				page.Total++
 				if len(page.Examples) < 20 {
 					detail := ""
 					switch rl.Action {
-					case ruleActionFields:
-						detail = fieldsLine(rl.fieldValues(captures))
 					case ruleActionPersist:
 						if entry, e := rl.entry(m.Name, m.Metadata); e == nil {
 							detail = fmt.Sprintf("%s … %s ×%d", durationText(entry.Min), durationText(entry.Max), entry.Factor)
@@ -187,8 +150,4 @@ func (u *ui) testRule(w http.ResponseWriter, r *http.Request) {
 		page.Error = err.Error()
 	}
 	u.render(w, r, "rule_test", "Rule test", page)
-}
-
-func fieldsLine(fields map[string]string) string {
-	return strings.ReplaceAll(fieldsText(fields), "\n", ", ")
 }

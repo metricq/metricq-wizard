@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"reflect"
 	"testing"
 )
@@ -26,35 +25,8 @@ func TestMissingFilter(t *testing.T) {
 	}
 }
 
-func TestPlanSetFieldRejectsDirectMetadataWrites(t *testing.T) {
-	s, fake := testService(t)
-	fake.put("metadata", "a.x", map[string]any{"site": "old"})
-	value := "dresden"
-	for _, v := range []*string{&value, nil} {
-		plan, err := s.planSetField(context.Background(), []string{"a.x"}, "site", v)
-		if err == nil || plan != nil {
-			t.Fatal("direct metadata edit accepted")
-		}
-	}
-	if fake.get("metadata", "a.x")["site"] != "old" || fake.count(changesDB) != 0 {
-		t.Fatal("metadata was changed")
-	}
-}
-
-func TestWizardFields(t *testing.T) {
-	changes := []*changeRecord{
-		{ID: "c2", User: "bob", Status: changeApplied, Docs: []docChange{{DB: "metadata", ID: "m", Before: map[string]any{"site": "a"}, After: map[string]any{"site": "b"}, Result: "ok"}}},
-		{ID: "c1", User: "alice", Status: changeApplied, Docs: []docChange{{DB: "metadata", ID: "m", Before: map[string]any{}, After: map[string]any{"site": "a", "room": "r"}, Result: "ok"}}},
-		{ID: "c0", User: "eve", Status: changeFailed, Docs: []docChange{{DB: "metadata", ID: "m", Before: map[string]any{}, After: map[string]any{"rack": "x"}, Result: "ok"}}},
-	}
-	got := wizardFields(changes, "m", map[string]any{"site": "b", "room": "declared by source"})
-	if got["site"].ChangeID != "c2" || got["site"].Overwritten {
-		t.Fatalf("site %+v", got["site"])
-	}
-	if got["room"].User != "alice" || !got["room"].Overwritten {
-		t.Fatalf("room %+v", got["room"])
-	}
-	if _, ok := got["rack"]; ok {
-		t.Fatal("failed change counted")
+func TestTaxonomyField(t *testing.T) {
+	if !taxonomyField("room") || !taxonomyField("source") || taxonomyField("unit") {
+		t.Fatal("taxonomy fields")
 	}
 }

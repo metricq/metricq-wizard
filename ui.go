@@ -62,7 +62,6 @@ type metricPage struct {
 	Back                   string
 	Name, Source, Database string
 	WebviewURL, CodexLink  string
-	WizardFields           map[string]wizardField
 	Metadata               map[string]any
 	Consumers              []string
 	Issues                 []map[string]any
@@ -446,12 +445,6 @@ func (u *ui) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		u.saveRule(w, r, strings.TrimPrefix(p, "/rules/"), true)
 	case p == "/metadata" && r.Method == http.MethodGet:
 		u.metadataOverview(w, r)
-	case p == "/metadata/assign" && r.Method == http.MethodGet:
-		u.metadataAssignForm(w, r)
-	case p == "/metadata/assign" && r.Method == http.MethodPost:
-		u.metadataAssign(w, r)
-	case strings.HasPrefix(p, "/metadata/fields/") && strings.HasSuffix(p, "/unify") && r.Method == http.MethodPost:
-		u.metadataUnify(w, r, strings.TrimSuffix(strings.TrimPrefix(p, "/metadata/fields/"), "/unify"))
 	case strings.HasPrefix(p, "/metadata/fields/") && r.Method == http.MethodGet:
 		u.metadataField(w, r, strings.TrimPrefix(p, "/metadata/fields/"))
 	case p == "/changes" && r.Method == http.MethodGet:
@@ -616,8 +609,7 @@ func (u *ui) metric(w http.ResponseWriter, r *http.Request, name string) {
 			}
 		}
 	}
-	changes, _ := u.service.changes(r.Context(), "metric:"+name, 50)
-	u.render(w, r, "metric_detail", name, metricPage{Back: back, Name: name, Source: source, Metadata: m, Issues: issues, WebviewURL: u.service.cfg.WebviewURL, CodexLink: u.codexLink(name), WizardFields: wizardFields(changes, name, m)})
+	u.render(w, r, "metric_detail", name, metricPage{Back: back, Name: name, Source: source, Metadata: m, Issues: issues, WebviewURL: u.service.cfg.WebviewURL, CodexLink: u.codexLink(name)})
 }
 func (u *ui) metricStorage(w http.ResponseWriter, r *http.Request, name string) {
 	database, err := u.service.metricDatabase(r.Context(), name)

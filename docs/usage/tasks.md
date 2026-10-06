@@ -10,7 +10,7 @@ Tasks marked *not yet supported* are tracked in [Open work](../roadmap/open-work
 | --- | --- |
 | See what needs a decision | **Operations → Proposals** |
 | Persist new metrics of a kind automatically proposed | **Operations → Proposals** → *Rules* → *New rule* (store in a database) |
-| Derive site, room, rack, … from metric names | Configure the producing source; legacy set-fields rules are inactive |
+| Set site, room, rack, … of metrics | Configure the producing source; the wizard shows which metrics lack them (**Metadata**) |
 | Clean up leftovers of removed sources and databases | **Operations → Proposals** → clean-up proposals |
 
 ## Metrics

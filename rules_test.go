@@ -8,20 +8,16 @@ import (
 	"time"
 )
 
-func TestRulePatternAndCaptures(t *testing.T) {
-	r := rule{Name: "racks", Pattern: "elab.{room}.rack{rack}.*.power", Action: ruleActionFields, Fields: map[string]string{"room": "{room}", "rack": "R{rack}"}}
+func TestRulePattern(t *testing.T) {
+	r := rule{Name: "racks", Pattern: "elab.{room}.rack{rack}.*.power", Action: ruleActionIgnore}
 	if err := r.validate(); err != nil {
 		t.Fatal(err)
 	}
-	captures, ok := r.match("elab.lab1.rack12.node3.power", map[string]any{})
-	if !ok {
+	if !r.match("elab.lab1.rack12.node3.power", map[string]any{}) {
 		t.Fatal("no match")
 	}
-	if got := r.fieldValues(captures); !reflect.DeepEqual(got, map[string]string{"room": "lab1", "rack": "R12"}) {
-		t.Fatalf("values %v", got)
-	}
 	for _, name := range []string{"elab.lab1.rack12.power", "elab.lab.1.rack12.x.power", "xelab.lab1.rack1.x.power"} {
-		if _, ok := r.match(name, map[string]any{}); ok {
+		if r.match(name, map[string]any{}) {
 			t.Errorf("%s must not match", name)
 		}
 	}
@@ -32,32 +28,30 @@ func TestRuleConditions(t *testing.T) {
 	if err := r.validate(); err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := r.match("any.metric", map[string]any{"source": "source-a", "unit": "W"}); !ok {
+	if !r.match("any.metric", map[string]any{"source": "source-a", "unit": "W"}) {
 		t.Fatal("empty pattern must match everything")
 	}
-	if _, ok := r.match("any.metric", map[string]any{"source": "source-b", "unit": "W"}); ok {
+	if r.match("any.metric", map[string]any{"source": "source-b", "unit": "W"}) {
 		t.Fatal("source not checked")
 	}
-	if _, ok := r.match("a.b", map[string]any{"source": "source-a", "unit": "V"}); ok {
+	if r.match("a.b", map[string]any{"source": "source-a", "unit": "V"}) {
 		t.Fatal("unit not checked")
 	}
 	r = rule{Name: "q", Pattern: "a?c", Action: ruleActionIgnore}
 	_ = r.validate()
-	if _, ok := r.match("abc", nil); !ok {
+	if !r.match("abc", nil) {
 		t.Fatal("? must match one character")
 	}
 }
 
 func TestRuleValidation(t *testing.T) {
 	cases := map[string]rule{
-		"needs a name":       {Action: ruleActionIgnore},
-		"choose a database":  {Name: "a", Action: ruleActionPersist},
-		"interval":           {Name: "a", Action: ruleActionPersist, Database: "db-a", IntervalMin: "1s", IntervalMax: "1ms", IntervalFactor: 10},
-		"at least one field": {Name: "a", Action: ruleActionFields},
-		"not an assignable":  {Name: "a", Action: ruleActionFields, Fields: map[string]string{"source": "x"}},
-		"does not capture":   {Name: "a", Action: ruleActionFields, Pattern: "a.*", Fields: map[string]string{"room": "{room}"}},
-		"used twice":         {Name: "a", Action: ruleActionIgnore, Pattern: "{x}.{x}"},
-		"unknown action":     {Name: "a", Action: "explode"},
+		"needs a name":      {Action: ruleActionIgnore},
+		"choose a database": {Name: "a", Action: ruleActionPersist},
+		"interval":          {Name: "a", Action: ruleActionPersist, Database: "db-a", IntervalMin: "1s", IntervalMax: "1ms", IntervalFactor: 10},
+		"was removed":       {Name: "a", Action: ruleActionRemovedFields},
+		"used twice":        {Name: "a", Action: ruleActionIgnore, Pattern: "{x}.{x}"},
+		"unknown action":    {Name: "a", Action: "explode"},
 	}
 	for want, r := range cases {
 		if err := r.validate(); err == nil || !strings.Contains(err.Error(), want) {

@@ -30,12 +30,14 @@ discovery state ([Metric Library](../usage/metric-library.md),
 - Issue facets reflect the last health scan, not the current state
   ([Phase 5](#phase-5-health-done)).
 
-## Phase 3: Metadata curation — source editing started
+## Phase 3: Metadata quality and editing at the source — source editing started
 
-Coverage, similar values and required-field health checks are available.
-Direct taxonomy writes are disabled. A metric can open its HTTP source
-definition, edit description/unit, review and reconfigure, and check the
-declared result ([Metadata](../usage/metadata.md)). Left over:
+The wizard inspects metadata (coverage, similar values, required-field health
+checks) but does not write it: metadata belongs to the producing source
+([Metadata ownership](../architecture/metadata-ownership.md)). A metric can
+open its HTTP source definition, edit description/unit, review and
+reconfigure, and check the declared result ([Metadata](../usage/metadata.md)).
+Left over:
 
 - Extend source-definition mapping beyond single literal HTTP hosts and
   description/unit. Grouped definitions need a review of every affected metric.

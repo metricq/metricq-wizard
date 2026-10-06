@@ -19,7 +19,10 @@ const (
 	ruleActionPersist  = "persist"
 	ruleActionLiveOnly = "live-only"
 	ruleActionIgnore   = "ignore"
-	ruleActionFields   = "set-fields"
+	// ruleActionRemovedFields was the action "set metadata fields". It was
+	// removed because metadata belongs to the sources; rules of this kind
+	// that are still stored are reported and can only be deleted.
+	ruleActionRemovedFields = "set-fields"
 	// ruleActionIgnoreIssues suppresses health issues of matching metrics or
 	// clients; it makes no Inbox proposal.
 	ruleActionIgnoreIssues = "ignore-issues"
@@ -37,8 +40,8 @@ type rule struct {
 	Name    string `json:"name"`
 	Order   int    `json:"order"`
 	Enabled bool   `json:"enabled"`
-	// Pattern matches the whole metric name: * matches anything, {name}
-	// matches one name component part (no dots) and captures it.
+	// Pattern matches the whole metric name: * matches anything, ? one
+	// character, {name} one part without dots (the name is only a label).
 	Pattern string `json:"pattern"`
 	Source  string `json:"source,omitempty"`
 	Unit    string `json:"unit,omitempty"`
@@ -48,8 +51,6 @@ type rule struct {
 	IntervalMin    string `json:"interval_min,omitempty"`
 	IntervalMax    string `json:"interval_max,omitempty"`
 	IntervalFactor int64  `json:"interval_factor,omitempty"`
-	// set-fields; values may use {name} captures
-	Fields map[string]string `json:"fields,omitempty"`
 	// ignore-issues: issue types; empty means all
 	Issues []string `json:"issues,omitempty"`
 
@@ -102,10 +103,6 @@ func (r *rule) validate() error {
 		return fmt.Errorf("pattern: %w", err)
 	}
 	r.regex = regex
-	captures := map[string]bool{}
-	for _, name := range regex.SubexpNames() {
-		captures[name] = name != ""
-	}
 	switch r.Action {
 	case ruleActionPersist:
 		if !strings.HasPrefix(r.Database, "db-") {
@@ -117,65 +114,28 @@ func (r *rule) validate() error {
 			}
 		}
 	case ruleActionLiveOnly, ruleActionIgnore, ruleActionIgnoreIssues:
-	case ruleActionFields:
-		if len(r.Fields) == 0 {
-			return fmt.Errorf("set at least one field")
-		}
-		for field, value := range r.Fields {
-			if !assignableField(field) {
-				return fmt.Errorf("%q is not an assignable taxonomy field", field)
-			}
-			if strings.TrimSpace(value) == "" {
-				return fmt.Errorf("field %s has no value", field)
-			}
-			for _, m := range placeholder.FindAllStringSubmatch(value, -1) {
-				if !captures[m[1]] {
-					return fmt.Errorf("field %s uses {%s}, which the pattern does not capture", field, m[1])
-				}
-			}
-		}
+	case ruleActionRemovedFields:
+		return fmt.Errorf("the action \"set metadata fields\" was removed: metadata belongs to the producing source; delete this rule")
 	default:
 		return fmt.Errorf("unknown action %q", r.Action)
 	}
 	return nil
 }
 
-// match reports whether the rule applies to a metric and returns the
-// captured name parts.
-func (r *rule) match(name string, metadata map[string]any) (map[string]string, bool) {
+// match reports whether the rule applies to a metric.
+func (r *rule) match(name string, metadata map[string]any) bool {
 	if r.regex == nil {
 		if err := r.validate(); err != nil {
-			return nil, false
+			return false
 		}
 	}
 	if r.Source != "" && fmt.Sprint(metadata["source"]) != r.Source {
-		return nil, false
+		return false
 	}
 	if r.Unit != "" && fmt.Sprint(metadata["unit"]) != r.Unit {
-		return nil, false
+		return false
 	}
-	m := r.regex.FindStringSubmatch(name)
-	if m == nil {
-		return nil, false
-	}
-	captures := map[string]string{}
-	for i, key := range r.regex.SubexpNames() {
-		if key != "" {
-			captures[key] = m[i]
-		}
-	}
-	return captures, true
-}
-
-// fieldValues returns the rule's field values with captures filled in.
-func (r *rule) fieldValues(captures map[string]string) map[string]string {
-	out := map[string]string{}
-	for field, value := range r.Fields {
-		out[field] = placeholder.ReplaceAllStringFunc(value, func(p string) string {
-			return captures[p[1:len(p)-1]]
-		})
-	}
-	return out
+	return r.regex.MatchString(name)
 }
 
 // entry is the database entry the rule proposes for a metric.
@@ -195,17 +155,8 @@ func (r *rule) Describe() string {
 			intervals = fmt.Sprintf("%s…%s ×%d", r.IntervalMin, r.IntervalMax, r.IntervalFactor)
 		}
 		return fmt.Sprintf("store in %s (%s)", r.Database, intervals)
-	case ruleActionFields:
-		keys := make([]string, 0, len(r.Fields))
-		for k := range r.Fields {
-			keys = append(keys, k)
-		}
-		sort.Strings(keys)
-		parts := []string{}
-		for _, k := range keys {
-			parts = append(parts, k+"="+r.Fields[k])
-		}
-		return "set " + strings.Join(parts, ", ")
+	case ruleActionRemovedFields:
+		return "removed action set-fields (delete this rule)"
 	case ruleActionIgnoreIssues:
 		if len(r.Issues) == 0 {
 			return "ignore all health issues"
@@ -235,12 +186,6 @@ func ruleFromDoc(id string, doc map[string]any) rule {
 			r.Issues = append(r.Issues, fmt.Sprint(issue))
 		}
 	}
-	if fields, ok := doc["fields"].(map[string]any); ok {
-		r.Fields = map[string]string{}
-		for k, v := range fields {
-			r.Fields[k] = fmt.Sprint(v)
-		}
-	}
 	return r
 }
 
@@ -267,13 +212,6 @@ func (r rule) doc() map[string]any {
 			issues = append(issues, issue)
 		}
 		doc["issues"] = issues
-	}
-	if r.Action == ruleActionFields {
-		fields := map[string]any{}
-		for k, v := range r.Fields {
-			fields[k] = v
-		}
-		doc["fields"] = fields
 	}
 	return doc
 }
@@ -361,7 +299,7 @@ func (r *rule) ignoresIssue(scope string, metadata map[string]any, issueType str
 	if !r.Enabled || r.Action != ruleActionIgnoreIssues {
 		return false
 	}
-	if _, ok := r.match(scope, metadata); !ok {
+	if !r.match(scope, metadata) {
 		return false
 	}
 	if len(r.Issues) == 0 {

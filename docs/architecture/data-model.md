@@ -73,12 +73,13 @@ One document per [change](../usage/changes.md#change-records). Ids sort by
 time, so `_all_docs` in descending order lists the newest first. The design
 document `changes` has the view `by_token`, keyed `[token, time]` for every
 configuration a change wrote and every client it reconfigured, and
-`["metric:<name>", time]` for every metadata document it wrote.
+`["metric:<name>", time]` for every metadata document it wrote (lifecycle
+changes).
 
 ## Rules (`wizard_rules`)
 
 `{name, order, enabled, pattern, source?, unit?, action, database?,
-interval_min?, interval_max?, interval_factor?, fields?}`; see
+interval_min?, interval_max?, interval_factor?, issues?}`; see
 [Inbox and rules](../usage/inbox.md#rules).
 
 ## Issues (`issues`)

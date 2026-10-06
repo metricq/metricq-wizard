@@ -96,9 +96,6 @@ scan answer with `202 Accepted` and a job placeholder.
 | --- | --- | --- |
 | GET | `/metadata?state=` | coverage of the taxonomy fields |
 | GET | `/metadata/fields/<field>?state=` | values and similar values of a field |
-| POST | `/metadata/fields/<field>/unify` | legacy endpoint; direct metadata changes are rejected |
-| GET | `/metadata/assign` | legacy explanation directing edits to the source; `?field=…&values=1` answers value suggestions |
-| POST | `/metadata/assign` | legacy endpoint; direct metadata changes are rejected |
 
 ## Changes
 

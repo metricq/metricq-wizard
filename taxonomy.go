@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"sort"
 	"strings"
 	"unicode"
@@ -14,12 +13,7 @@ import (
 // missingValue as a facet value selects metrics without a value.
 const missingValue = "__missing__"
 
-// assignableFields are the taxonomy fields the wizard sets; source is
-// reserved by the manager.
-func assignableField(field string) bool {
-	if field == "source" {
-		return false
-	}
+func taxonomyField(field string) bool {
 	for _, f := range taxonomyFields {
 		if f == field {
 			return true
@@ -95,69 +89,5 @@ func similarGroups(values []facetValue) [][]facetValue {
 		out = append(out, group)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i][0].Value < out[j][0].Value })
-	return out
-}
-
-// planSetField rejects legacy direct writes to source-owned metadata.
-func (s *service) planSetField(ctx context.Context, names []string, field string, value *string) (*changePlan, error) {
-	return nil, fmt.Errorf("Metadata belongs to the producing source. Open the metric and choose Edit at source; direct taxonomy assignment is no longer supported.")
-}
-
-// planUnify replaces the values from of a field by to, in all metrics.
-func (s *service) planUnify(ctx context.Context, field string, from []string, to string) (*changePlan, error) {
-	if len(from) == 0 {
-		return nil, fmt.Errorf("choose the values to replace")
-	}
-	var list managerMetricList
-	if err := s.managerRPC(ctx, "metrics.resolve", map[string]any{
-		"filter": map[string]any{field: from}, "states": catalogStates[catalogStateAll], "historic": nil, "limit": nil,
-	}, &list); err != nil {
-		return nil, err
-	}
-	names := []string{}
-	for _, m := range list.Metrics {
-		names = append(names, m.Name)
-	}
-	plan, err := s.planSetField(ctx, names, field, &to)
-	if err == nil {
-		plan.Summary = fmt.Sprintf("Unify %s: %s → %s (%d metrics)", field, strings.Join(from, ", "), to, len(names))
-	}
-	return plan, err
-}
-
-// wizardField describes the last change of a metadata field through the
-// wizard.
-type wizardField struct {
-	ChangeID, User, Time string
-	Value                any
-	// Overwritten: the current value differs from what the wizard set.
-	Overwritten bool
-}
-
-// wizardFields finds, for each field of a metric's metadata, the newest
-// applied change that set or removed it. changes are newest first.
-func wizardFields(changes []*changeRecord, metric string, current map[string]any) map[string]wizardField {
-	out := map[string]wizardField{}
-	for _, change := range changes {
-		if change.Status != changeApplied {
-			continue
-		}
-		for _, d := range change.Docs {
-			if d.DB != "metadata" || d.ID != metric || d.Result != "ok" {
-				continue
-			}
-			for _, diff := range d.Diff() {
-				field := strings.SplitN(diff.Path, ".", 2)[0]
-				if _, seen := out[field]; seen || field == "" {
-					continue
-				}
-				var value any
-				if d.After != nil {
-					value = d.After[field]
-				}
-				out[field] = wizardField{ChangeID: change.ID, User: change.User, Time: change.Time, Value: value, Overwritten: jsonText(value) != jsonText(current[field])}
-			}
-		}
-	}
 	return out
 }

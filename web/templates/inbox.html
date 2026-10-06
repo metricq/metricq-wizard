@@ -35,14 +35,13 @@
   <div class="row"><label class="grow">Metric name pattern <small><code>*</code> anything, <code>?</code> one character, <code>{name}</code> captures a part without dots</small><input name="pattern" value="{{.Rule.Pattern}}" placeholder="elab.{room}.rack{rack}.*.power"></label></div>
   <div class="row"><label>Source<input name="source" value="{{.Rule.Source}}" list="rule-sources" placeholder="any"></label><label>Unit<input name="unit" value="{{.Rule.Unit}}" placeholder="any"></label></div>
   <datalist id="rule-sources">{{range .Sources}}<option value="{{.}}">{{end}}</datalist>
-  <div class="row"><label>Proposal<select name="action" onchange="this.form.dataset.action=this.value">{{$action := .Rule.Action}}{{if eq .Rule.Action "set-fields"}}<option value="set-fields" selected>Legacy metadata rule (inactive)</option>{{end}}{{range ruleActions}}<option value="{{.Value}}" {{if eq .Value $action}}selected{{end}}>{{.Label}}</option>{{end}}</select></label></div>
+  <div class="row"><label>Proposal<select name="action" onchange="this.form.dataset.action=this.value">{{$action := .Rule.Action}}{{if eq .Rule.Action "set-fields"}}<option value="set-fields" selected>Removed: set metadata fields (delete this rule)</option>{{end}}{{range ruleActions}}<option value="{{.Value}}" {{if eq .Value $action}}selected{{end}}>{{.Label}}</option>{{end}}</select></label></div>
   <div class="for-persist">
     <div class="row"><label>Database<select name="database"><option value="">Choose…</option>{{$db := .Rule.Database}}{{range .Databases}}<option {{if eq . $db}}selected{{end}}>{{.}}</option>{{end}}</select></label>
     <label>Intervals<select name="intervals" onchange="this.form.dataset.intervals=this.value"><option value="auto" {{if not .Rule.IntervalMin}}selected{{end}}>automatic from the rate</option><option value="fixed" {{if .Rule.IntervalMin}}selected{{end}}>fixed</option></select></label></div>
     <div class="row for-fixed"><label>Interval min<input name="interval_min" value="{{.Rule.IntervalMin}}" placeholder="1s"></label><label>Interval max<input name="interval_max" value="{{.Rule.IntervalMax}}" placeholder="27h46m40s"></label><label>Factor<input name="interval_factor" type="number" value="{{if .Rule.IntervalFactor}}{{.Rule.IntervalFactor}}{{else}}10{{end}}" min="2"></label></div>
   </div>
   <div class="for-ignore-issues"><label>Issue types <small>comma-separated, e.g. <code>stale, no_value</code>; empty ignores all issues. The pattern is matched against metric names and client tokens.</small><input name="issues" value="{{join .Rule.Issues ", "}}" placeholder="all issue types"></label></div>
-  <div class="for-fields"><label>Fields <small>one <code>field=value</code> per line; values may use the pattern's <code>{name}</code> captures</small><textarea class="editor short" name="fields" placeholder="room={room}&#10;rack={rack}">{{.Fields}}</textarea></label></div>
   <div class="actions modal-actions"><button>Review…</button><button type="button" class="secondary" hx-post="/rules/test" hx-target="#rule-test">Test</button></div>
   <div id="rule-test"></div>
 </form></section>

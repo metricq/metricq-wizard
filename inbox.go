@@ -14,7 +14,6 @@ import (
 const (
 	proposalPersist  = "persist"
 	proposalLiveOnly = "live-only"
-	proposalField    = "field"
 	proposalDelete   = "delete"
 	proposalArchive  = "archive"
 	proposalDBClean  = "db-clean"
@@ -123,7 +122,7 @@ func (s *service) inbox(ctx context.Context) (*inbox, error) {
 			if !r.Enabled || r.regex == nil || (r.Action != ruleActionPersist && r.Action != ruleActionLiveOnly && r.Action != ruleActionIgnore) {
 				continue
 			}
-			if _, ok := r.match(m.Name, m.Metadata); !ok {
+			if !r.match(m.Name, m.Metadata) {
 				continue
 			}
 			decided = true
@@ -151,10 +150,10 @@ func (s *service) inbox(ctx context.Context) (*inbox, error) {
 		}
 	}
 
-	// Legacy set-fields rules remain readable but cannot configure source-owned metadata.
+	// rules of the removed action "set metadata fields"
 	for _, r := range rules {
-		if r.Enabled && r.Action == ruleActionFields {
-			box.Warnings = append(box.Warnings, fmt.Sprintf("Rule %q sets source-owned metadata. Edit the metric definitions at their sources instead.", r.Name))
+		if r.Action == ruleActionRemovedFields {
+			box.Warnings = append(box.Warnings, fmt.Sprintf("Rule %q uses the removed action \"set metadata fields\" and does nothing. Metadata belongs to the producing source; delete the rule.", r.Name))
 		}
 	}
 
@@ -236,7 +235,7 @@ func (s *service) inbox(ctx context.Context) (*inbox, error) {
 		sort.Slice(p.Metrics, func(i, j int) bool { return p.Metrics[i].Name < p.Metrics[j].Name })
 		box.Proposals = append(box.Proposals, *p)
 	}
-	order := map[string]int{proposalPersist: 0, proposalLiveOnly: 1, proposalField: 2, proposalDBClean: 3, proposalDelete: 4, proposalArchive: 5}
+	order := map[string]int{proposalPersist: 0, proposalLiveOnly: 1, proposalDBClean: 2, proposalDelete: 3, proposalArchive: 4}
 	sort.Slice(box.Proposals, func(i, j int) bool {
 		a, b := box.Proposals[i], box.Proposals[j]
 		if order[a.Kind] != order[b.Kind] {
@@ -306,12 +305,6 @@ func (s *service) planProposal(ctx context.Context, key string, names []string) 
 		plan, err = s.planLifecycle(ctx, names, "delete")
 	case proposalArchive:
 		plan, err = s.planLifecycle(ctx, names, "archive")
-	case proposalField:
-		field, value, ok := strings.Cut(arg, "=")
-		if !ok {
-			return nil, fmt.Errorf("invalid proposal")
-		}
-		plan, err = s.planSetField(ctx, names, field, &value)
 	case proposalDBClean:
 		remove := map[string]bool{}
 		for _, name := range names {

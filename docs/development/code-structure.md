@@ -20,11 +20,11 @@ ui_changes.go        UI: review dialog, apply, change list and pages, rollback
 auth.go              basic auth, user of a request
 catalog.go           Metric Library catalog: metrics.resolve/search/suggest, facets, paging
 health.go            health scan (metadata, history, clients), issue store, scheduler, issue filters, /prometheus
-rules.go             rules: model, patterns with captures, storage
+rules.go             rules: model, patterns, storage
 inbox.go             Inbox proposals from rules and clean-up checks, planning their application
 ui_inbox.go          UI: Inbox, rule list and form, rule test
-taxonomy.go          metadata quality: coverage, similar values, historical attribution; rejects direct field writes
-ui_taxonomy.go       UI: metadata quality and legacy assignment explanation
+taxonomy.go          metadata quality: coverage, values, similar values
+ui_taxonomy.go       UI: metadata quality pages, Combine dialog
 source_definition.go HTTP metric-to-source mapping, config edit plan and declaration checks
 jobs.go              in-memory background jobs
 websocket.go         minimal RFC 6455 server (text, ping/pong, close)

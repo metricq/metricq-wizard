@@ -18,6 +18,3 @@
 {{range .Values}}<tr><td><a href="/metrics?state={{urlquery $.State}}&f.{{$.Field}}={{urlquery .Value}}" hx-get="/metrics?state={{urlquery $.State}}&f.{{$.Field}}={{urlquery .Value}}" hx-target="#content" hx-push-url="true"><code>{{.Value}}</code></a></td><td>{{.Count}}</td></tr>{{else}}<tr><td colspan="2">No values.</td></tr>{{end}}
 </tbody></table></div></section>
 {{end}}
-
-{{define "metadata_assign"}}<div class="modal-backdrop"><section class="panel modal-dialog" role="dialog" aria-modal="true"><div class="panel-title"><b>Edit metadata at the source</b></div><p class="list-item">Open a metric and choose Edit at source. Direct metadata assignment is no longer supported.</p><div class="modal-actions"><button type="button" data-close-modal>Close</button></div></section></div>{{end}}
-{{define "metadata_values"}}<datalist id="assign-value-list">{{range .Values}}<option value="{{.Value}}">{{.Value}} ({{.Count}})</option>{{end}}</datalist>{{if .Values}}<div class="assign-hint">Existing values: {{range $i, $v := .Values}}{{if lt $i 12}}<code>{{$v.Value}}</code> ({{$v.Count}}) {{end}}{{end}}{{if gt (len .Values) 12}}…{{end}}</div>{{end}}{{end}}

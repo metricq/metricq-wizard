@@ -19,7 +19,7 @@
   </form></details>
 </section>
 <div class="metric-detail-grid">
-  <section class="panel"><div class="panel-title"><b>Details</b><span>{{template "lifecycle_chips" .Metadata}}</span></div><table class="meta">{{$wizard := .WizardFields}}{{range $key,$value := .Metadata}}<tr><td>{{$key}}</td><td><code>{{json $value}}</code>{{with index $wizard $key}} <a class="chip {{if .Overwritten}}bad{{else}}tag{{end}}" href="/changes/{{path .ChangeID}}" title="{{when .Time}}">{{if .Overwritten}}overwritten since {{.User}} set {{json .Value}}{{else}}set in wizard by {{.User}}{{end}}</a>{{end}}</td></tr>{{end}}</table></section>
+  <section class="panel"><div class="panel-title"><b>Details</b><span>{{template "lifecycle_chips" .Metadata}}</span></div><table class="meta">{{range $key,$value := .Metadata}}<tr><td>{{$key}}</td><td><code>{{json $value}}</code></td></tr>{{end}}</table></section>
   <section class="panel"><div class="panel-title"><b>Source</b></div><div class="list">{{if .Source}}<a class="list-item" href="{{clientURL .Source}}" hx-get="{{clientURL .Source}}" hx-target="#content" hx-push-url="true"><b>{{.Source}}</b><small>Open source configuration →</small></a>{{else}}<p class="list-item">No producing source declared.</p>{{end}}</div></section>
   <section class="panel" hx-get="/metrics/{{path .Name}}/consumers" hx-trigger="load" hx-swap="outerHTML"><div class="panel-title"><b>Consumers</b></div><div class="loading">Loading RabbitMQ bindings…</div></section>
   <section class="panel" hx-get="/metrics/{{path .Name}}/storage" hx-trigger="load" hx-swap="outerHTML"><div class="panel-title"><b>Storage</b></div><div class="loading">Checking database configurations…</div></section>

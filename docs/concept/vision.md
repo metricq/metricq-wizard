@@ -102,11 +102,11 @@ Filterable fields: `site`, `room`, `rack`, `feed`, `asset_type`, `asset_id`,
 
 Taxonomy fields belong to the producing source, including when the source
 has not supplied them yet. The wizard can inspect coverage and inconsistent
-vocabulary and prepare changes, but must apply corrections to the metric's
-source-side definition. Bulk assignment and rules require a source-aware
-configuration path, followed by reconfiguration/redeclaration and checking
-the resulting metadata. The former direct taxonomy writes were a known
-implementation deviation.
+vocabulary, but corrections are made at the metric's source-side definition,
+followed by reconfiguration/redeclaration and a check of the resulting
+metadata. The wizard does not write these fields itself: the source knows most
+about its measurement points, and metadata is then maintained in one place
+instead of one per source type.
 
 [Metadata ownership](../architecture/metadata-ownership.md) records the
 administrative exceptions (`source`, `historic`, `archived`, `hidden`) and

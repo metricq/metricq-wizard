@@ -8,9 +8,10 @@ supplies them or not. Changes must be made to its metric definition and then
 redeclared. See [Metadata ownership](../architecture/metadata-ownership.md)
 for the administrative exceptions.
 
-Direct *Set metadata*, *Unify* and Inbox set-fields writes are disabled. The
-quality pages identify affected metrics; edits go through their producing
-source. Existing attribution marks remain useful for historical changes.
+The wizard does not write these fields: the source is closest to the
+measurement point and knows most about it, and a single place for maintaining
+metadata is better than one per source type. The pages here identify affected
+metrics; corrections are made at the producing source.
 
 ## Coverage
 
@@ -25,7 +26,7 @@ Fields listed in `WIZARD_REQUIRED_FIELDS` are marked *required*; the
 [health scan](cluster-health.md) reports metrics without them as
 `missing_taxonomy`.
 
-## Setting fields
+## Correcting fields
 
 Open a metric from the catalog and choose **Edit at source**. For supported
 HTTP source definitions, this edits description and unit in the source's
@@ -42,11 +43,3 @@ number of metrics, each linked to the filtered Metric Library.
 Values that differ only in case, spaces or punctuation (`Room 1`, `room1`,
 `ROOM-1`) are grouped under **Similar values**. Links open the affected metrics
 in the catalog so their source definitions can be inspected.
-
-## Values set in the wizard
-
-On a metric page, fields last changed through the wizard are marked
-*set in wizard by …*, linked to the change. If a source declared the field
-afterwards with another value, the mark reads *overwritten since … set …*:
-`declare_metrics` keeps fields a source does not declare, but overwrites the
-ones it does.

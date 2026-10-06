@@ -5,10 +5,10 @@ decided about and clean-up candidates. **Rules**
 prepare these decisions as proposals. Nothing happens until an administrator
 reviews and applies a proposal; rules never change anything by themselves.
 
-Legacy set-fields rules remain readable but are inactive, with an Inbox
-warning. New rules do not offer this action, and direct metadata-write plans
-are rejected. Ordinary metadata must be changed at the producing source,
-including missing fields; see [Metadata ownership](../architecture/metadata-ownership.md).
+Rules do not set metadata: it belongs to the producing source, including
+missing fields ([Metadata ownership](../architecture/metadata-ownership.md)).
+An older rule with the removed action *set metadata fields* does nothing; the
+Inbox warns about it, and it can only be deleted.
 
 ## Rules
 
@@ -19,7 +19,7 @@ review, record and rollback.
 | Part | Meaning |
 | --- | --- |
 | Name, order, enabled | Rules are evaluated by ascending order; disabled rules are skipped. |
-| Pattern | Matches the whole metric name. `*` matches anything (including dots), `?` one character, `{name}` one part without dots, which is captured. Empty means every metric. |
+| Pattern | Matches the whole metric name. `*` matches anything (including dots), `?` one character, `{name}` one part without dots (the name is only a label). Empty means every metric. |
 | Source, unit | Optional: the metric's `source` or `unit` must be equal. |
 | Proposal | *store in a database*, *mark live-only*, *ignore* or *ignore health issues* |
 
@@ -32,8 +32,7 @@ review, record and rollback.
 
 *Test* on the rule form shows how many metrics would get the proposal now and
 up to 20 examples with the resulting intervals. A rule is
-checked when it is saved: valid pattern, existing captures,
-valid intervals.
+checked when it is saved: valid pattern and valid intervals.
 
 ## Proposals
 

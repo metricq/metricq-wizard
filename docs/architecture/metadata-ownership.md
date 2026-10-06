@@ -58,10 +58,14 @@ other databases and are outside this inventory.
 `historic`, `archived` and `hidden`, and additionally supports unarchive.
 It does not introduce another administrative field.
 
-`taxonomy.go:planSetField` rejects direct taxonomy edits. Bulk assignment and
-Unify are no longer offered, and legacy Inbox set-fields rules are inactive.
-The existing wizard attribution marks describe historical direct writes;
-they do not establish ownership or protect values from redeclaration.
+The wizard has no code path that writes ordinary metadata fields: bulk
+assignment, Unify, rules that set fields and the marks for values set in the
+wizard were removed. Technically the wizard could set a key just as the
+manager does, but a source that declares the key overwrites the value on its
+next `declare_metrics`, so such values would be unreliable. The decision is
+that the source maintains its metadata: it is closest to the measurement point,
+and metadata would otherwise be maintained in different places depending on the
+source type.
 
 The HTTP metric editor in `source_definition.go` edits the producing source's
 configuration and checks declared metadata after reconfiguration. See
