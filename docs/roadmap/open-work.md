@@ -86,7 +86,13 @@ status and health checks, and links to WebView and codex
 Depend on manager extensions; see the
 [vision](../concept/vision.md#required-manager-extensions).
 
-- Remove a metric from a database; move it to another database.
+- Remove a metric from a database; move it to another database. Editing the
+  database configuration is possible today, but the manager does not act on a
+  removal: `db_subscribe` only adds bindings (`# TODO unbind other metrics
+  that are no longer relevant`) and `historic` stays `true`. The wizard should
+  offer the operation once the manager unbinds removed metrics and defines
+  what happens to `historic`; a *move* additionally needs a decision about the
+  data stored in the old database, which history requests no longer reach.
 - Rename, once a database supports it.
 
 ## Undecided
