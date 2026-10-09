@@ -3,7 +3,7 @@
 {{if .Error}}
   <div class="panel-title"><b>Change not possible</b></div>
   <div class="list-item error">{{.Error}}</div>
-  <div class="actions modal-actions"><button type="button" class="secondary" data-close-modal>Close</button></div>
+  <div class="actions modal-actions"><button type="button" class="btn btn-outline-secondary" data-close-modal>Close</button></div>
 {{else}}
   <div class="panel-title"><b>{{.Plan.Summary}}</b><span>Review before applying</span></div>
   {{range .Plan.Warnings}}<div class="list-item warning">{{.}}</div>{{end}}
@@ -12,9 +12,9 @@
   <div class="review-summary"><p>{{len .Plan.Docs}} document(s) will change. Review the affected objects and activation below.</p><ul>{{range .Plan.Docs}}<li>{{.Operation}} <b>{{.ID}}</b>{{if eq .DB "config"}} configuration{{end}}</li>{{end}}</ul></div>
   <details class="advanced"><summary>Review field changes</summary>{{template "change_documents" .Plan.Docs}}</details>
   <form class="form" hx-post="/changes/pending/{{.ID}}" hx-target="#modal" hx-indicator="#apply-indicator" hx-disabled-elt="find button">
-    <label>Reason <small>(optional, stored with the change)</small><input name="reason" maxlength="500" placeholder="Why is this changed?"></label>
-    {{if .Plan.Reconfigure}}<div class="reconfigure-choice">{{$checked := .ReconfigureChecked}}{{range .Plan.Reconfigure}}<label class="check"><input type="checkbox" name="reconfigure_token" value="{{.}}" {{if $checked}}checked{{end}}> Reconfigure <b>{{.}}</b> afterwards</label>{{end}}</div>{{end}}
-    <div class="actions modal-actions"><button>Apply</button><button type="button" class="secondary" data-close-modal>Cancel</button><span id="apply-indicator" class="htmx-indicator loading">Applying…</span></div>
+    <label>Reason <small>(optional, stored with the change)</small><input class="form-control" name="reason" maxlength="500" placeholder="Why is this changed?"></label>
+    {{if .Plan.Reconfigure}}<div class="reconfigure-choice">{{$checked := .ReconfigureChecked}}{{range .Plan.Reconfigure}}<label class="check"><input class="form-check-input" type="checkbox" name="reconfigure_token" value="{{.}}" {{if $checked}}checked{{end}}> Reconfigure <b>{{.}}</b> afterwards</label>{{end}}</div>{{end}}
+    <div class="actions modal-actions"><button class="btn btn-primary">Apply</button><button type="button" class="btn btn-outline-secondary" data-close-modal>Cancel</button><span id="apply-indicator" class="htmx-indicator loading">Applying…</span></div>
   </form>
 {{end}}
 </dialog>
@@ -22,7 +22,7 @@
 
 {{define "change_documents"}}
 {{range .}}{{$diff := .Diff}}<div class="change-doc">
-  <div class="change-doc-title"><span class="chip">{{.Operation}}</span> <b>{{.DB}}/{{.ID}}</b>{{if and .Result (ne .Result "ok")}} <span class="chip bad">{{.Result}}</span>{{end}}</div>
+  <div class="change-doc-title"><span class="badge text-bg-light border">{{.Operation}}</span> <b>{{.DB}}/{{.ID}}</b>{{if and .Result (ne .Result "ok")}} <span class="badge text-bg-danger">{{.Result}}</span>{{end}}</div>
   {{if $diff}}<table class="meta diff"><thead><tr><th>Field</th><th>Before</th><th>After</th></tr></thead><tbody>{{range $diff}}<tr><td><code>{{if .Path}}{{.Path}}{{else}}(document){{end}}</code></td><td class="before">{{if not .Added}}<code>{{.Before}}</code>{{end}}</td><td class="after">{{if not .Removed}}<code>{{.After}}</code>{{end}}</td></tr>{{end}}</tbody></table>{{else}}<div class="list-item">No differences.</div>{{end}}
 </div>{{else}}<div class="list-item">No documents are changed.</div>{{end}}
 {{end}}
@@ -60,7 +60,7 @@
 
 {{define "change_detail"}}
 <section class="page-title"><a href="/changes" hx-get="/changes" hx-target="#content" hx-push-url="true">← Changes</a><h1>{{.Change.Summary}}</h1>
-{{if eq .Change.Status "applied"}}<button class="danger" hx-post="/changes/{{path .Change.ID}}/rollback">Roll back</button>{{end}}</section>
+{{if eq .Change.Status "applied"}}<button class="btn btn-danger" hx-post="/changes/{{path .Change.ID}}/rollback">Roll back</button>{{end}}</section>
 <section class="panel"><table class="meta">
 <tr><td>Change</td><td><code>{{.Change.ID}}</code></td></tr>
 <tr><td>Time</td><td title="{{.Change.Time}}">{{when .Change.Time}}</td></tr>

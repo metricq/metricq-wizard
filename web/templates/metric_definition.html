@@ -2,14 +2,14 @@
 <section class="page-title"><a href="{{.Back}}" hx-get="{{.Back}}" hx-target="#content" hx-push-url="true" data-catalog-back>← Back to results</a><h1>Edit at source</h1><p>{{.Name}}</p></section>
 <section class="panel definition-editor">
 <div class="panel-title"><b>Source definition</b>{{if .Source}}<a href="{{clientURL .Source}}" hx-get="{{clientURL .Source}}" hx-target="#content" hx-push-url="true">{{.Source}}</a>{{end}}</div>
-{{if .Error}}<div class="empty-state"><p>{{.Error}}</p>{{if .Source}}<a class="button" href="{{clientURL .Source}}#configuration">Open source configuration</a>{{end}}</div>{{else}}
+{{if .Error}}<div class="empty-state text-center text-secondary py-4"><p>{{.Error}}</p>{{if .Source}}<a class="btn btn-primary" href="{{clientURL .Source}}#configuration">Open source configuration</a>{{end}}</div>{{else}}
 <form class="form" hx-post="/metrics/{{path .Name}}/definition" data-dirty-form>
 <input type="hidden" name="source" value="{{.Source}}"><input type="hidden" name="config_hash" value="{{.Hash}}"><input type="hidden" name="back" value="{{.Back}}">
 <p class="form-intro">HTTP source · {{.Host}} · metric <code>{{.Key}}</code></p>
 {{if .Prefix}}<p class="form-intro">The source prepends the host description: <b>{{.Prefix}}</b></p>{{end}}
-<label>Description<input name="description" value="{{.Description}}" maxlength="4000" id="definition-description"><small>Edit the metric's part of the description. The source publishes the combined text.</small></label>
-<label>Unit<input name="unit" value="{{.Unit}}" maxlength="200" id="definition-unit"><small>Rate and interval are generated from the source's sampling configuration.</small></label>
-<div class="actions"><button>Review change</button><a class="button secondary" href="{{.Back}}" hx-get="{{.Back}}" hx-target="#content" hx-push-url="true">Cancel</a></div>
+<label>Description<input class="form-control" name="description" value="{{.Description}}" maxlength="4000" id="definition-description"><small>Edit the metric's part of the description. The source publishes the combined text.</small></label>
+<label>Unit<input class="form-control" name="unit" value="{{.Unit}}" maxlength="200" id="definition-unit"><small>Rate and interval are generated from the source's sampling configuration.</small></label>
+<div class="actions"><button class="btn btn-primary">Review change</button><a class="btn btn-outline-secondary" href="{{.Back}}" hx-get="{{.Back}}" hx-target="#content" hx-push-url="true">Cancel</a></div>
 </form>
 <details class="advanced"><summary>Current declared metadata</summary><pre>{{jsonPretty .Observed}}</pre></details>
 {{end}}

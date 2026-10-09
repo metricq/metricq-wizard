@@ -2,20 +2,20 @@
 <section class="page-title">
   <a href="{{if .Back}}{{.Back}}{{else}}/metrics{{end}}" hx-get="{{if .Back}}{{.Back}}{{else}}/metrics{{end}}" hx-target="#content" hx-push-url="true" data-catalog-back>← Back to results</a>
   <h1>{{.Name}}</h1>
-  <div class="actions">{{if .Source}}<a class="button" href="/metrics/{{path .Name}}/definition?back={{urlquery .Back}}" hx-get="/metrics/{{path .Name}}/definition?back={{urlquery .Back}}" hx-target="#content" hx-push-url="true">Edit at source</a>{{end}}<label class="check"><input type="checkbox" data-select-metric="{{.Name}}"> In selection</label>{{if .WebviewURL}}<a class="button secondary" href="{{.WebviewURL}}#.now-1h*now*{{.Name}}" target="_blank" rel="noopener">Open in WebView</a>{{end}}{{if .CodexLink}}<a class="button secondary" href="{{.CodexLink}}" target="_blank" rel="noopener">Open in codex</a>{{end}}</div>
+  <div class="actions">{{if .Source}}<a class="btn btn-primary" href="/metrics/{{path .Name}}/definition?back={{urlquery .Back}}" hx-get="/metrics/{{path .Name}}/definition?back={{urlquery .Back}}" hx-target="#content" hx-push-url="true">Edit at source</a>{{end}}<label class="check"><input class="form-check-input" type="checkbox" data-select-metric="{{.Name}}"> In selection</label>{{if .WebviewURL}}<a class="btn btn-outline-secondary" href="{{.WebviewURL}}#.now-1h*now*{{.Name}}" target="_blank" rel="noopener">Open in WebView</a>{{end}}{{if .CodexLink}}<a class="btn btn-outline-secondary" href="{{.CodexLink}}" target="_blank" rel="noopener">Open in codex</a>{{end}}</div>
   <details class="action-menu"><summary>Lifecycle actions</summary><form class="actions" hx-post="/metrics/{{path .Name}}/lifecycle" hx-target="#content">
     {{if index .Metadata "archived"}}
-      <button name="action" value="unarchive">Unarchive</button>
+      <button class="btn btn-primary" name="action" value="unarchive">Unarchive</button>
     {{else}}
-      <button name="action" value="archive">Archive</button>
+      <button class="btn btn-primary" name="action" value="archive">Archive</button>
     {{end}}
     {{if index .Metadata "hidden"}}
-      <button class="secondary" name="action" value="unhide">Unhide</button>
+      <button class="btn btn-outline-secondary" name="action" value="unhide">Unhide</button>
     {{else}}
-      <button class="secondary" name="action" value="hide">Hide</button>
+      <button class="btn btn-outline-secondary" name="action" value="hide">Hide</button>
     {{end}}
-    {{if not (hasKey .Metadata "historic")}}<button class="secondary" name="action" value="live-only">Mark live-only</button>{{end}}
-    {{if not (index .Metadata "historic")}}<button class="danger" name="action" value="delete">Delete metadata</button>{{end}}
+    {{if not (hasKey .Metadata "historic")}}<button class="btn btn-outline-secondary" name="action" value="live-only">Mark live-only</button>{{end}}
+    {{if not (index .Metadata "historic")}}<button class="btn btn-danger" name="action" value="delete">Delete metadata</button>{{end}}
   </form></details>
 </section>
 <div class="metric-detail-grid">

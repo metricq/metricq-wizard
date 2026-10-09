@@ -8,5 +8,5 @@
   <section class="panel"><div class="panel-title"><b>Current configuration</b></div><pre>{{jsonPretty .Current}}</pre></section>
   <section class="panel"><div class="panel-title"><b>Selected backup</b></div><pre>{{jsonPretty .Backup}}</pre></section>
 </div>
-<section class="panel backup-actions"><b>Restore this backup for {{.Token}}?</b><button class="danger" hx-post="{{.RestoreURL}}">Restore backup</button></section>
+<section class="panel backup-actions"><b>Restore this backup for {{.Token}}?</b><button class="btn btn-danger" hx-post="{{.RestoreURL}}">Restore backup</button></section>
 {{end}}
