@@ -1,0 +1,7 @@
+e4fd49181388c48ec5040bd3fe66f57c29c8e67fcd8502b3354b96ec7ab47cc7  ./bootstrap/bootstrap.bundle.min.js
+d85327d99c7a3ee1f9b5d0500d1370acea3ad2db39c163c2f51f232baedbdede  ./bootstrap/bootstrap.min.css
+4620c84ad5ce8602ff65640ed6b7c8b78ebb9e036584f0ebc1ccc88206a4bb51  ./bootstrap/LICENSE
+57d9191515339922bd1356d7b2d80b1ee3b29f1b3a2c65a078bb8b2e8fd9ae5f  ./htmx/htmx.min.js
+d3d2456f76414f2456104660ebd65aff1c04cd7966b942bdabd63f3cdb316a38  ./htmx/LICENSE
+5811b9a7eda14878b7dab4378bf60432e1bb6f11fcfb970cc26540642650181e  ./idiomorph/idiomorph-ext.min.js
+d3d2456f76414f2456104660ebd65aff1c04cd7966b942bdabd63f3cdb316a38  ./idiomorph/LICENSE

@@ -32,7 +32,9 @@ http.go              JSON helpers, static file handler, headers
 ui.go                HTML UI: router, page handlers, source helpers, health scan, dependency wheel
 web/templates/*.html Go templates, one file per page plus fragments
 web/*.js             live chart, expression editor, topology filter; ui.js: error toasts and the metric selection
-web/htmx.min.js      vendored HTMX 2.0.9 (licence in web/HTMX-LICENSE)
+web/theme.css        MetricQ theme on top of Bootstrap (variables, navbar, dialog)
+web/vendor/          vendored Bootstrap, HTMX and idiomorph with licences and SHA256SUMS
+scripts/             update-vendor.sh: pinned versions, --verify, --record
 tests/               Node regression tests for the expression editor
 docs/                this documentation (MkDocs, published by GitHub Pages)
 ```
@@ -71,7 +73,24 @@ CouchDB themselves.
 - Frontend code has no build step; scripts are plain ES5/ES2015 and must pass
   `node --check`.
 
-`web/workspace.css` styles the navigation, catalog workspace, inspector, tabs
-and inline change feedback. `web/workspace.js` handles those interactions,
-keyboard focus, unsaved-edit protection for marked forms and session context.
-Both are served as static assets alongside the existing UI scripts.
+## Frontend
+
+The UI is server-rendered HTML enhanced by HTMX, styled with Bootstrap 5.3 and
+the MetricQ theme (`web/theme.css`). There is no Node.js or npm step: Bootstrap,
+HTMX and the idiomorph extension are vendored under `web/vendor/` and updated
+with `scripts/update-vendor.sh` (pinned versions; `--verify` checks
+`web/vendor/SHA256SUMS`). `base.html` loads Bootstrap CSS first, then the theme
+and the remaining legacy layers (`style.css`, `htmx.css`, `workspace.css`),
+which are replaced by Bootstrap components page by page. Class names that
+collide with Bootstrap were renamed (`.row` → `.fields`, `.lead` → `.subtitle`,
+`.card` → `.tile`).
+
+New markup uses Bootstrap components and utilities; the theme overrides
+Bootstrap variables and the few components whose colours are compiled into
+literals. Dialogs are native `<dialog class="dlg">` elements served into
+`#modal`; `workspace.js` opens them with `showModal()` (focus trap, inert
+background and Escape come from the browser, Escape is blocked while a change
+is being applied). Toasts use Bootstrap's toast component.
+
+`web/workspace.js` handles navigation state, tabs, keyboard focus, unsaved-edit
+protection for marked forms and session context.

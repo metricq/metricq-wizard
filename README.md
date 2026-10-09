@@ -2,7 +2,7 @@
 
 Management-Oberfläche für MetricQ als einzelnes Go-Binary mit serverseitigen Go-Templates und einem eingebetteten HTMX-Frontend. Es gibt keinen Node-/npm-Buildschritt. Die ausführliche Dokumentation liegt in [`docs/`](docs/index.md) (MkDocs, veröffentlicht über GitHub Pages).
 
-HTMX 2.0.9 ist als `web/htmx.min.js` vendort; die zugehörige Lizenz liegt in `web/HTMX-LICENSE`.
+Bootstrap 5.3, HTMX 2.0.9 und idiomorph sind unter `web/vendor/` vendort (Lizenzen und `SHA256SUMS` liegen dabei); Aktualisierung mit `scripts/update-vendor.sh`.
 
 ## Funktionen
 

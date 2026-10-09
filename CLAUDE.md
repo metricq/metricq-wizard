@@ -1,6 +1,6 @@
 # metricq-wizard
 
-Go/HTMX reimplementation of the MetricQ wizard (legacy: ../metricq-wizard-backend,
+Go/HTMX/Bootstrap reimplementation of the MetricQ wizard (legacy: ../metricq-wizard-backend,
 ../metricq-wizard-frontend). Not a 1:1 port: the goal is
 an operations interface for MetricQ, described in `docs/concept/vision.md`
 (admins only, basic auth, manager may be extended, client protocol changes
@@ -26,7 +26,9 @@ with the documentation it requires. Do not commit in other repositories
 ## Checks
 
     go test ./... && go vet ./...
-    node --check web/live.js web/combinator.js web/topology.js web/ui.js
+    node --check web/live.js web/combinator.js web/topology.js web/ui.js web/workspace.js
+    node tests/workspace.test.cjs && node tests/combinator.test.cjs
+    scripts/update-vendor.sh --verify
 
 A local MetricQ dev environment (../metricq/docker-compose-development.yml:
 RabbitMQ 5672/15672, CouchDB 5984, admin/admin) can be used for manual tests;

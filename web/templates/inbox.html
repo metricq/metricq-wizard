@@ -1,5 +1,5 @@
 {{define "inbox"}}
-<section class="page-title"><h1>Inbox 📥 <span class="lead">Proposals from rules and clean-up checks</span></h1><a class="button secondary" href="/rules" hx-get="/rules" hx-target="#content" hx-push-url="true">Rules</a></section>
+<section class="page-title"><h1>Inbox 📥 <span class="subtitle">Proposals from rules and clean-up checks</span></h1><a class="button secondary" href="/rules" hx-get="/rules" hx-target="#content" hx-push-url="true">Rules</a></section>
 {{if .Error}}<section class="panel"><div class="list-item error">{{.Error}}</div></section>{{end}}
 {{with .Inbox}}
 {{range .Proposals}}<section class="panel proposal"><form hx-post="/inbox/apply">
@@ -20,7 +20,7 @@
 {{end}}
 
 {{define "rules"}}
-<section class="page-title"><a href="/inbox" hx-get="/inbox" hx-target="#content" hx-push-url="true">← Inbox</a><h1>Rules <span class="lead">They only propose; every proposal is reviewed</span></h1><a class="button" href="/rules/new" hx-get="/rules/new" hx-target="#content" hx-push-url="true">New rule</a></section>
+<section class="page-title"><a href="/inbox" hx-get="/inbox" hx-target="#content" hx-push-url="true">← Inbox</a><h1>Rules <span class="subtitle">They only propose; every proposal is reviewed</span></h1><a class="button" href="/rules/new" hx-get="/rules/new" hx-target="#content" hx-push-url="true">New rule</a></section>
 {{if .Error}}<section class="panel"><div class="list-item error">{{.Error}}</div></section>{{end}}
 <section class="panel"><div style="overflow:auto"><table class="meta"><thead><tr><th>Order</th><th>Rule</th><th>Matches</th><th>Proposes</th><th></th></tr></thead><tbody>
 {{range .Rules}}<tr><td>{{.Order}}</td><td><a href="/rules/{{path .ID}}" hx-get="/rules/{{path .ID}}" hx-target="#content" hx-push-url="true"><b>{{.Name}}</b></a>{{if not .Enabled}} <span class="chip">disabled</span>{{end}}</td><td><code>{{if .Pattern}}{{.Pattern}}{{else}}*{{end}}</code>{{if .Source}} · source {{.Source}}{{end}}{{if .Unit}} · unit {{.Unit}}{{end}}</td><td>{{.Describe}}</td><td></td></tr>{{else}}<tr><td colspan="5">No rules yet.</td></tr>{{end}}
@@ -31,15 +31,15 @@
 {{define "rule_form"}}
 <section class="page-title"><a href="/rules" hx-get="/rules" hx-target="#content" hx-push-url="true">← Rules</a><h1>{{if .New}}New rule{{else}}{{.Rule.Name}}{{end}}</h1>{{if not .New}}<button class="danger" hx-delete="/rules/{{path .Rule.ID}}">Delete rule</button>{{end}}</section>
 <section class="panel"><form class="form rule-form" data-action="{{.Rule.Action}}" {{if .New}}hx-post="/rules"{{else}}hx-put="/rules/{{path .Rule.ID}}"{{end}}>
-  <div class="row"><label class="grow">Name<input name="name" value="{{.Rule.Name}}" required></label><label>Order<input name="order" type="number" value="{{.Rule.Order}}"></label><label class="check"><input type="checkbox" name="enabled" value="true" {{if .Rule.Enabled}}checked{{end}}> enabled</label></div>
-  <div class="row"><label class="grow">Metric name pattern <small><code>*</code> anything, <code>?</code> one character, <code>{name}</code> captures a part without dots</small><input name="pattern" value="{{.Rule.Pattern}}" placeholder="elab.{room}.rack{rack}.*.power"></label></div>
-  <div class="row"><label>Source<input name="source" value="{{.Rule.Source}}" list="rule-sources" placeholder="any"></label><label>Unit<input name="unit" value="{{.Rule.Unit}}" placeholder="any"></label></div>
+  <div class="fields"><label class="grow">Name<input name="name" value="{{.Rule.Name}}" required></label><label>Order<input name="order" type="number" value="{{.Rule.Order}}"></label><label class="check"><input type="checkbox" name="enabled" value="true" {{if .Rule.Enabled}}checked{{end}}> enabled</label></div>
+  <div class="fields"><label class="grow">Metric name pattern <small><code>*</code> anything, <code>?</code> one character, <code>{name}</code> captures a part without dots</small><input name="pattern" value="{{.Rule.Pattern}}" placeholder="elab.{room}.rack{rack}.*.power"></label></div>
+  <div class="fields"><label>Source<input name="source" value="{{.Rule.Source}}" list="rule-sources" placeholder="any"></label><label>Unit<input name="unit" value="{{.Rule.Unit}}" placeholder="any"></label></div>
   <datalist id="rule-sources">{{range .Sources}}<option value="{{.}}">{{end}}</datalist>
-  <div class="row"><label>Proposal<select name="action" onchange="this.form.dataset.action=this.value">{{$action := .Rule.Action}}{{if eq .Rule.Action "set-fields"}}<option value="set-fields" selected>Removed: set metadata fields (delete this rule)</option>{{end}}{{range ruleActions}}<option value="{{.Value}}" {{if eq .Value $action}}selected{{end}}>{{.Label}}</option>{{end}}</select></label></div>
+  <div class="fields"><label>Proposal<select name="action" onchange="this.form.dataset.action=this.value">{{$action := .Rule.Action}}{{if eq .Rule.Action "set-fields"}}<option value="set-fields" selected>Removed: set metadata fields (delete this rule)</option>{{end}}{{range ruleActions}}<option value="{{.Value}}" {{if eq .Value $action}}selected{{end}}>{{.Label}}</option>{{end}}</select></label></div>
   <div class="for-persist">
-    <div class="row"><label>Database<select name="database"><option value="">Choose…</option>{{$db := .Rule.Database}}{{range .Databases}}<option {{if eq . $db}}selected{{end}}>{{.}}</option>{{end}}</select></label>
+    <div class="fields"><label>Database<select name="database"><option value="">Choose…</option>{{$db := .Rule.Database}}{{range .Databases}}<option {{if eq . $db}}selected{{end}}>{{.}}</option>{{end}}</select></label>
     <label>Intervals<select name="intervals" onchange="this.form.dataset.intervals=this.value"><option value="auto" {{if not .Rule.IntervalMin}}selected{{end}}>automatic from the rate</option><option value="fixed" {{if .Rule.IntervalMin}}selected{{end}}>fixed</option></select></label></div>
-    <div class="row for-fixed"><label>Interval min<input name="interval_min" value="{{.Rule.IntervalMin}}" placeholder="1s"></label><label>Interval max<input name="interval_max" value="{{.Rule.IntervalMax}}" placeholder="27h46m40s"></label><label>Factor<input name="interval_factor" type="number" value="{{if .Rule.IntervalFactor}}{{.Rule.IntervalFactor}}{{else}}10{{end}}" min="2"></label></div>
+    <div class="fields for-fixed"><label>Interval min<input name="interval_min" value="{{.Rule.IntervalMin}}" placeholder="1s"></label><label>Interval max<input name="interval_max" value="{{.Rule.IntervalMax}}" placeholder="27h46m40s"></label><label>Factor<input name="interval_factor" type="number" value="{{if .Rule.IntervalFactor}}{{.Rule.IntervalFactor}}{{else}}10{{end}}" min="2"></label></div>
   </div>
   <div class="for-ignore-issues"><label>Issue types <small>comma-separated, e.g. <code>stale, no_value</code>; empty ignores all issues. The pattern is matched against metric names and client tokens.</small><input name="issues" value="{{join .Rule.Issues ", "}}" placeholder="all issue types"></label></div>
   <div class="actions modal-actions"><button>Review…</button><button type="button" class="secondary" hx-post="/rules/test" hx-target="#rule-test">Test</button></div>

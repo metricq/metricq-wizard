@@ -3,10 +3,10 @@
   const toast = (message, error = true) => {
     const t = document.getElementById('toast');
     if (!t) return;
-    t.textContent = message;
-    t.className = 'show' + (error ? ' error' : '');
-    clearTimeout(t._timer);
-    t._timer = setTimeout(() => { t.className = ''; }, 6000);
+    t.querySelector('.toast-body').textContent = message;
+    t.classList.toggle('text-bg-danger', error);
+    t.classList.toggle('text-bg-dark', !error);
+    bootstrap.Toast.getOrCreateInstance(t, { delay: 6000 }).show();
   };
   document.addEventListener('htmx:responseError', (event) => {
     const xhr = event.detail.xhr;
@@ -110,7 +110,7 @@
     } else if (button.matches('[data-selection-show]')) {
       const modal = document.getElementById('modal');
       const items = names().map((n) => '<tr><td><a href="/metrics/' + encodeURIComponent(n) + '">' + escapeHTML(n) + '</a></td><td><button type="button" class="secondary" data-selection-remove="' + escapeHTML(n) + '">Remove</button></td></tr>').join('');
-      modal.innerHTML = '<div class="modal-backdrop" onclick="if(event.target===this)this.parentNode.innerHTML=\'\'"><section class="panel modal-dialog" data-selection-list><div class="panel-title"><b>Selection</b><span><span data-selection-size>' + selection.size + '</span> metrics</span></div><div style="overflow:auto;max-height:60vh"><table class="meta">' + items + '</table></div><div class="actions modal-actions"><button type="button" onclick="document.getElementById(\'modal\').innerHTML=\'\'">Close</button></div></section></div>';
+      modal.innerHTML = '<dialog class="dlg panel" data-selection-list><div class="panel-title"><b>Selection</b><span><span data-selection-size>' + selection.size + '</span> metrics</span></div><div style="overflow:auto;max-height:60vh"><table class="meta">' + items + '</table></div><div class="actions modal-actions"><button type="button" data-close-modal>Close</button></div></dialog>';
     } else if (button.matches('[data-selection-remove]')) {
       selection.delete(button.dataset.selectionRemove);
       button.closest('tr').remove();

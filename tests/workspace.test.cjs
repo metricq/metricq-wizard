@@ -37,15 +37,23 @@ assert.equal(panels[0].hidden, true);
 assert.equal(panels[1].hidden, false);
 assert.equal(tabs[1].focused, true);
 
-// An unrelated async request must not unlock an apply dialog.
-activeDialog = {};
+// The native dialog's cancel (Escape) must not close an apply dialog while it is busy.
+const dialogEvents = {};
+activeDialog = { open: false, addEventListener: (n, f) => { dialogEvents[n] = f; }, showModal() { this.open = true; }, querySelector: () => null, setAttribute() {} };
+modal.querySelector = q => q === 'dialog' ? activeDialog : null;
+modal.contains = el => el === activeDialog;
+observer();
+assert.equal(activeDialog.open, true);
 emit('htmx:beforeRequest', { detail: { elt: { closest: () => true } } });
 emit('htmx:afterRequest', { detail: { elt: { closest: () => false } } });
-const escape = { key: 'Escape', target: { closest: () => null }, preventDefault() {} };
-emit('keydown', escape);
-assert.equal(modalClears, 0);
+let cancelled = false;
+dialogEvents.cancel({ preventDefault() { cancelled = true; } });
+assert.equal(cancelled, true);
 emit('htmx:afterRequest', { detail: { elt: { closest: () => true } } });
-emit('keydown', escape);
+cancelled = false;
+dialogEvents.cancel({ preventDefault() { cancelled = true; } });
+assert.equal(cancelled, false);
+dialogEvents.close();
 assert.equal(modalClears, 1);
 
 // Declining navigation keeps edits; beforeunload must still warn afterwards.

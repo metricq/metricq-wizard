@@ -1,5 +1,5 @@
 {{define "issues"}}
-<section class="page-title"><h1>Cluster Health 🩺 <span class="lead">Metrics and clients that need attention</span></h1><div><button hx-post="/cluster/health/scan" hx-target="#health-job">Scan now</button><span id="health-job"></span></div></section>
+<section class="page-title"><h1>Cluster Health 🩺 <span class="subtitle">Metrics and clients that need attention</span></h1><div><button hx-post="/cluster/health/scan" hx-target="#health-job">Scan now</button><span id="health-job"></span></div></section>
 <section class="panel"><div class="panel-title"><b>Health scan</b><span>{{if .Scan.Interval}}every {{.Scan.Interval}}{{else}}scheduled scans disabled{{end}}</span></div>
 {{if .Scan.Running}}<div class="list-item">Running since {{.Scan.Started.Format "15:04:05"}} ({{.Scan.Trigger}}): {{.Scan.Phase}}{{if eq .Scan.Phase "history"}} <progress value="{{.Scan.Done}}" max="{{.Scan.Total}}"></progress> {{.Scan.Done}} / {{.Scan.Total}}{{end}} <a href="/cluster/health" hx-get="/cluster/health" hx-target="#content">refresh</a></div>{{end}}
 {{if not .Scan.LastSuccess.IsZero}}<div class="list-item">Last complete scan {{.Scan.LastSuccess.Format "2006-01-02 15:04:05"}}, took {{.Scan.LastDuration.Round 1000000000}}.</div>{{else if not .Scan.Running}}<div class="list-item">No scan has completed since the wizard started.</div>{{end}}

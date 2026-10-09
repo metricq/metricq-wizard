@@ -1,5 +1,5 @@
 {{define "metadata"}}
-<section class="page-title"><h1>Metadata <span class="lead">Coverage and values of the metadata taxonomy</span></h1></section>
+<section class="page-title"><h1>Metadata <span class="subtitle">Coverage and values of the metadata taxonomy</span></h1></section>
 <section class="panel"><form class="form catalog-form" hx-get="/metadata" hx-target="#content" hx-push-url="true" hx-trigger="change"><div class="facets"><label>state<select name="state">{{$state := .State}}{{range stateOptions}}<option value="{{.Value}}" {{if eq .Value $state}}selected{{end}}>{{.Label}}</option>{{end}}</select></label></div></form></section>
 {{if .Error}}<section class="panel"><div class="list-item error">{{.Error}}</div></section>{{end}}
 <section class="panel"><div class="panel-title"><b>Coverage</b><span>{{.Coverage.Total}} metrics</span></div>
@@ -10,7 +10,7 @@
 {{end}}
 
 {{define "metadata_field"}}
-<section class="page-title"><a href="/metadata?state={{urlquery .State}}" hx-get="/metadata?state={{urlquery .State}}" hx-target="#content" hx-push-url="true">← Metadata</a><h1>{{.Field}} <span class="lead">{{len .Values}} values</span></h1></section>
+<section class="page-title"><a href="/metadata?state={{urlquery .State}}" hx-get="/metadata?state={{urlquery .State}}" hx-target="#content" hx-push-url="true">← Metadata</a><h1>{{.Field}} <span class="subtitle">{{len .Values}} values</span></h1></section>
 {{if .Error}}<section class="panel"><div class="list-item error">{{.Error}}</div></section>{{end}}
 {{if .Similar}}<section class="panel"><div class="panel-title"><b>Similar values</b><span>Values that differ only in case, spaces or punctuation</span></div>
 {{range .Similar}}<div class="list-item">{{range .}}<a href="/metrics?f.{{$.Field}}={{urlquery .Value}}" hx-get="/metrics?f.{{$.Field}}={{urlquery .Value}}" hx-target="#content" hx-push-url="true">{{.Value}} ({{.Count}})</a> {{end}}</div>{{end}}<p class="list-item">Inspect these metrics and correct their definitions at the responsible sources.</p></section>{{end}}

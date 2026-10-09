@@ -2,7 +2,7 @@
   const content = document.getElementById('content');
   const modal = document.getElementById('modal');
   const feedback = document.getElementById('change-feedback');
-  let dialogFocus = null, dialogBusy = false, dirty = false;
+  let dialogBusy = false, dirty = false;
   const stored = (key, value) => {
     try { if (value !== undefined) sessionStorage.setItem(key, JSON.stringify(value)); else return JSON.parse(sessionStorage.getItem(key)); } catch (_) { /* storage is optional */ }
   };
@@ -52,21 +52,14 @@
       }
       return;
     }
-    const dialog = modal.querySelector('.modal-dialog');
-    const active = Boolean(dialog);
-    document.querySelectorAll('body > header, body > main, body > .section-nav, #selection-bar, #change-feedback').forEach(el => { el.inert = active; });
-    if (dialog) {
-      if (!dialogFocus) dialogFocus = document.activeElement;
-      dialog.setAttribute('role', 'dialog'); dialog.setAttribute('aria-modal', 'true');
+    // The native <dialog> provides the focus trap, inert background, Escape and focus restoration.
+    const dialog = modal.querySelector('dialog');
+    if (dialog && !dialog.open) {
+      dialog.addEventListener('cancel', event => { if (dialogBusy) event.preventDefault(); });
+      dialog.addEventListener('close', () => { if (modal.contains(dialog)) modal.replaceChildren(); });
+      dialog.showModal();
       const title = dialog.querySelector('.panel-title b, h2, h3');
       if (title) { title.id = 'wizard-dialog-title'; dialog.setAttribute('aria-labelledby', title.id); }
-      if (!dialog.contains(document.activeElement)) {
-        const first = dialog.querySelector('input:not([type=hidden]),select,textarea,button,a[href],summary');
-        first?.focus({ preventScroll: true });
-      }
-    } else if (dialogFocus) {
-      if (dialogFocus.isConnected) dialogFocus.focus({ preventScroll: true });
-      dialogFocus = null;
     }
   };
   new MutationObserver(modalChanged).observe(modal, { childList: true });
@@ -78,20 +71,12 @@
       const index = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (tabs.indexOf(tab) + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length;
       event.preventDefault(); selectTab(container, tabs[index].dataset.tab); tabs[index].focus();
     }
-    const dialog = modal.querySelector('.modal-dialog');
-    if (event.key === 'Escape') { if (dialog) { event.preventDefault(); closeModal(); } return; }
-    if (event.key === 'Tab' && dialog) {
-      const nodes = [...dialog.querySelectorAll('a[href],button,input:not([type=hidden]),select,textarea,summary')].filter(el => !el.disabled && el.getClientRects().length);
-      const first = nodes[0], last = nodes[nodes.length - 1];
-      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
-      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
-    }
   });
   document.addEventListener('input', event => { if (event.target.closest('[data-dirty-form]')) dirty = true; });
   document.addEventListener('change', event => { if (event.target.closest('[data-dirty-form]')) dirty = true; });
   window.addEventListener('beforeunload', event => { if (dirty) { event.preventDefault(); event.returnValue = ''; } });
   document.addEventListener('click', event => {
-    if (event.target.closest('[data-close-modal]') || event.target.matches('[data-modal-backdrop]')) closeModal();
+    if (event.target.closest('[data-close-modal]')) closeModal();
     if (event.target.closest('[data-dismiss-feedback]')) feedback.replaceChildren();
     if (event.target.closest('[data-close-inspector]')) { const panel = document.getElementById('metric-inspector'); panel.hidden = true; panel.replaceChildren(); }
     const tab = event.target.closest('[data-tab]');

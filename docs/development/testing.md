@@ -6,6 +6,7 @@ go vet ./...
 for script in web/live.js web/combinator.js web/topology.js web/ui.js web/workspace.js; do node --check "$script"; done
 node tests/combinator.test.cjs
 node tests/workspace.test.cjs
+scripts/update-vendor.sh --verify   # vendored libraries match SHA256SUMS
 ```
 
 The unit tests need no running services. They cover:

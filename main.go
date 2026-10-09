@@ -54,9 +54,10 @@ func main() {
 		frontend = sub
 	}
 	assets := spaFiles(frontend, devFrontend)
-	for _, asset := range []string{"/workspace.css", "/workspace.js", "/style.css", "/htmx.css", "/htmx.min.js", "/live.js", "/combinator.js", "/topology.js", "/ui.js", "/metricq-logo.png", "/HTMX-LICENSE"} {
+	for _, asset := range []string{"/workspace.css", "/workspace.js", "/style.css", "/htmx.css", "/theme.css", "/live.js", "/combinator.js", "/topology.js", "/ui.js", "/metricq-logo.png"} {
 		mux.Handle(asset, assets)
 	}
+	mux.Handle("/vendor/", assets)
 	uiHandler, err := newUI(svc, frontend)
 	if err != nil {
 		log.Fatalf("failed to initialize UI templates: %v", err)

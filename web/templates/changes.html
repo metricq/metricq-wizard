@@ -1,5 +1,5 @@
 {{define "change_preview"}}
-<div class="modal-backdrop" data-modal-backdrop><section class="panel modal-dialog" role="dialog" aria-modal="true">
+<dialog class="dlg panel">
 {{if .Error}}
   <div class="panel-title"><b>Change not possible</b></div>
   <div class="list-item error">{{.Error}}</div>
@@ -17,7 +17,7 @@
     <div class="actions modal-actions"><button>Apply</button><button type="button" class="secondary" data-close-modal>Cancel</button><span id="apply-indicator" class="htmx-indicator loading">Applying…</span></div>
   </form>
 {{end}}
-</section></div>
+</dialog>
 {{end}}
 
 {{define "change_documents"}}
@@ -45,7 +45,7 @@
 {{define "reconfigure_results"}}{{range .}}<div class="list-item {{if not .OK}}error{{end}}">Reconfigure <b>{{.Token}}</b>: {{if .OK}}accepted by the client{{else}}failed — {{.Error}}{{end}}</div>{{end}}{{end}}
 
 {{define "changes"}}
-<section class="page-title"><h1>Changes <span class="lead">{{if .Token}}of {{.Token}}{{else}}Everything changed through the wizard{{end}}</span></h1>{{if .Token}}<a href="/changes" hx-get="/changes" hx-target="#content" hx-push-url="true">All changes</a>{{end}}</section>
+<section class="page-title"><h1>Changes <span class="subtitle">{{if .Token}}of {{.Token}}{{else}}Everything changed through the wizard{{end}}</span></h1>{{if .Token}}<a href="/changes" hx-get="/changes" hx-target="#content" hx-push-url="true">All changes</a>{{end}}</section>
 <section class="panel">{{template "change_table" .}}</section>
 {{end}}
 
