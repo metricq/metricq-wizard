@@ -31,7 +31,7 @@ websocket.go         minimal RFC 6455 server (text, ping/pong, close)
 http.go              JSON helpers, static file handler, headers
 ui.go                HTML UI: router, page handlers, source helpers, health scan, dependency wheel
 web/templates/*.html Go templates, one file per page plus fragments
-web/*.js             live chart, expression editor, topology filter; ui.js: error toasts and the metric selection
+web/*.js             live chart (uPlot), expression editor, topology filter; ui.js: error toasts and the metric selection
 web/theme.css        MetricQ theme on top of Bootstrap (variables, navbar, dialog)
 web/vendor/          vendored Bootstrap, HTMX and idiomorph with licences and SHA256SUMS
 scripts/             update-vendor.sh: pinned versions, --verify, --record
@@ -77,7 +77,7 @@ CouchDB themselves.
 
 The UI is server-rendered HTML enhanced by HTMX, styled with Bootstrap 5.3 and
 the MetricQ theme (`web/theme.css`). There is no Node.js or npm step: Bootstrap,
-HTMX and the idiomorph extension are vendored under `web/vendor/` and updated
+HTMX, the idiomorph extension and uPlot are vendored under `web/vendor/` and updated
 with `scripts/update-vendor.sh` (pinned versions; `--verify` checks
 `web/vendor/SHA256SUMS`). `base.html` loads Bootstrap CSS first, then `theme.css` (variables and
 components Bootstrap compiles into literals) and `app.css` (page structure,
@@ -90,7 +90,10 @@ Bootstrap variables and the few components whose colours are compiled into
 literals. Dialogs are native `<dialog class="dlg">` elements served into
 `#modal`; `workspace.js` opens them with `showModal()` (focus trap, inert
 background and Escape come from the browser, Escape is blocked while a change
-is being applied). Toasts use Bootstrap's toast component.
+is being applied). Toasts use Bootstrap's toast component. The catalog and client searches swap
+their results with idiomorph (`hx-swap="morph:outerHTML"`), which keeps focus
+and scroll position; the live chart of a metric is a uPlot chart fed by the
+`/api/live` WebSocket (last 300 points).
 
 `web/workspace.js` handles navigation state, tabs, keyboard focus, unsaved-edit
 protection for marked forms and session context.

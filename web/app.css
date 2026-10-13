@@ -103,7 +103,7 @@ pre, .editor { background: #111b24; color: #d7e6ee; border-radius: 7px; padding:
 .metric-detail-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; margin-bottom: 18px; }
 .live-panel { margin-top: 18px; padding-bottom: 14px; }
 .live-panel .live-value { padding: 0 18px; }
-.live-chart { display: block; width: calc(100% - 28px); height: auto; aspect-ratio: 4/1; margin: 0 14px; background: #f8fafc; border: 1px solid var(--bs-border-color); border-radius: 7px; }
+.live-chart { width: calc(100% - 28px); margin: 0 14px; min-height: 220px; }
 .metadata-note { color: var(--bs-secondary-color); }
 
 /* Review and change dialogs */

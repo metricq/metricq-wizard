@@ -11,6 +11,7 @@ CDN=https://cdn.jsdelivr.net/npm
 
 BOOTSTRAP=5.3.8
 IDIOMORPH=0.8.0
+UPLOT=1.6.32
 
 fetch() { # url destination
   mkdir -p "$(dirname "$2")"
@@ -23,6 +24,9 @@ download() {
   fetch "https://raw.githubusercontent.com/twbs/bootstrap/v$BOOTSTRAP/LICENSE" bootstrap/LICENSE
   fetch "$CDN/idiomorph@$IDIOMORPH/dist/idiomorph-ext.min.js" idiomorph/idiomorph-ext.min.js
   fetch "https://raw.githubusercontent.com/bigskysoftware/idiomorph/v$IDIOMORPH/LICENSE" idiomorph/LICENSE
+  fetch "$CDN/uplot@$UPLOT/dist/uPlot.iife.min.js" uplot/uPlot.iife.min.js
+  fetch "$CDN/uplot@$UPLOT/dist/uPlot.min.css" uplot/uPlot.min.css
+  fetch "https://raw.githubusercontent.com/leeoniya/uPlot/$UPLOT/LICENSE" uplot/LICENSE
 }
 # htmx is vendored by hand (htmx/htmx.min.js, version 2.0.9); update it by
 # replacing the file and running --record.

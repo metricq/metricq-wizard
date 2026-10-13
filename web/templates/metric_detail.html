@@ -24,7 +24,7 @@
   <section class="panel" hx-get="/metrics/{{path .Name}}/consumers" hx-trigger="load" hx-swap="outerHTML"><div class="panel-title"><b>Consumers</b></div><div class="loading">Loading RabbitMQ bindings…</div></section>
   <section class="panel" hx-get="/metrics/{{path .Name}}/storage" hx-trigger="load" hx-swap="outerHTML"><div class="panel-title"><b>Storage</b></div><div class="loading">Checking database configurations…</div></section>
 </div>
-<section class="panel live-panel" data-live-metric="{{.Name}}" data-live-unit="{{index .Metadata "unit"}}"><div class="panel-title"><b>Live Data Points</b><span class="live-time">Waiting for data…</span></div><div class="live-value">—</div><svg class="live-chart" viewBox="0 0 800 200" preserveAspectRatio="xMidYMid meet"></svg></section>
+<section class="panel live-panel" data-live-metric="{{.Name}}" data-live-unit="{{index .Metadata "unit"}}"><div class="panel-title"><b>Live Data Points</b><span class="live-time">Waiting for data…</span></div><div class="live-value">—</div><div class="live-chart"></div></section>
 {{if .Issues}}<section class="panel"><div class="panel-title"><b>Associated Issues</b></div><div class="list">{{range .Issues}}<div class="list-item"><b>{{index . "severity"}} · {{index . "type"}}</b><pre>{{json .}}</pre></div>{{end}}</div></section>{{end}}
 {{end}}
 {{define "metric_consumers"}}<section class="panel"><div class="panel-title"><b>Consumers</b><span>{{len .Consumers}}</span></div><div class="list">{{range .Consumers}}<a class="list-item" href="/clients/{{path .}}" hx-get="/clients/{{path .}}" hx-target="#content" hx-push-url="true"><b>{{.}}</b></a>{{else}}<div class="list-item">No consumers.</div>{{end}}</div></section>{{end}}
