@@ -456,7 +456,7 @@ func (u *ui) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case strings.HasPrefix(p, "/changes/") && r.Method == http.MethodGet:
 		u.changeDetail(w, r, strings.TrimPrefix(p, "/changes/"))
 	case strings.HasPrefix(p, "/jobs/") && r.Method == http.MethodGet:
-		u.jobStatus(w, strings.TrimPrefix(p, "/jobs/"))
+		u.jobStatus(w, r, strings.TrimPrefix(p, "/jobs/"))
 	case strings.HasPrefix(p, "/workshop/combinators/"):
 		u.combinatorMetric(w, r, strings.TrimPrefix(p, "/workshop/combinators/"))
 	default:
@@ -464,7 +464,7 @@ func (u *ui) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (u *ui) jobStatus(w http.ResponseWriter, id string) {
+func (u *ui) jobStatus(w http.ResponseWriter, r *http.Request, id string) {
 	job, ok := u.service.job(id)
 	if !ok {
 		apiError(w, 404, fmt.Errorf("job not found"))
@@ -478,6 +478,7 @@ func (u *ui) jobStatus(w http.ResponseWriter, id string) {
 		fmt.Fprintf(w, `<span class="job failed">%s failed: %s</span>`, template.HTMLEscapeString(job.Label), template.HTMLEscapeString(job.Error))
 	default:
 		fmt.Fprintf(w, `<span class="job done">%s completed.</span>`, template.HTMLEscapeString(job.Label))
+		writeJobRefresh(w, r, job)
 		if job.Kind == "bacnet-devices" {
 			u.renderBACnetDevices(w, job)
 			return
@@ -495,6 +496,24 @@ func (u *ui) jobStatus(w http.ResponseWriter, id string) {
 		}
 	}
 }
+
+// writeJobRefresh reloads what a finished job changed, if the page that
+// started it is still open: the health scan renews the issue list and the
+// discovery the client table. The current page URL keeps its filters.
+func writeJobRefresh(w http.ResponseWriter, r *http.Request, job backgroundJob) {
+	current, err := url.Parse(r.Header.Get("HX-Current-URL"))
+	if err != nil {
+		return
+	}
+	target := current.RequestURI()
+	switch {
+	case job.Label == "Health scan" && current.Path == "/cluster/health":
+		fmt.Fprintf(w, `<span hidden hx-get="%s" hx-trigger="load" hx-target="#content" hx-swap="morph:innerHTML"></span>`, template.HTMLEscapeString(target))
+	case job.Label == "Client discovery" && current.Path == "/clients":
+		fmt.Fprintf(w, `<span hidden hx-get="%s" hx-trigger="load" hx-target="#client-results" hx-select="#client-results" hx-swap="morph:outerHTML"></span>`, template.HTMLEscapeString(target))
+	}
+}
+
 func (u *ui) jobAccepted(w http.ResponseWriter, job backgroundJob) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(http.StatusAccepted)

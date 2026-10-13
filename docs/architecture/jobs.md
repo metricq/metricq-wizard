@@ -13,7 +13,11 @@ background jobs:
 Starting a job returns `202 Accepted` and an HTML placeholder that polls
 `GET /jobs/<id>` once per second until the job is `done` or `failed`. Finished
 discovery jobs render their results (device, object or key selection) in place
-of the placeholder.
+of the placeholder. When a *Health scan* or *Client discovery* finishes while
+the page that started it (`HX-Current-URL`) is still open, the answer also
+reloads the issue list or the client table with the page's current filters.
+Polling is enough here: jobs report only `running`, `done` or `failed`, so a
+server-sent event stream would add no information.
 
 Jobs live in memory only. They are lost on restart and never removed while the
 process runs; with typical usage this is a few hundred small entries.
