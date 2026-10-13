@@ -63,7 +63,7 @@ known client token (from `config` and `clients`).
 from `web/templates`. A request with `HX-Request: true` gets only the page
 fragment; any other request gets the fragment wrapped in the `base` layout, so
 every URL can be opened directly. Navigation uses `hx-get` with
-`hx-push-url`. Static assets (`style.css`, `htmx.min.js`, `live.js`,
+`hx-push-url`. Static assets (`app.css`, `theme.css`, `vendor/…`, `live.js`,
 `combinator.js`, `topology.js`, …) are served from the embedded `web/`
 directory, or from `WEB_DIR` during development.
 

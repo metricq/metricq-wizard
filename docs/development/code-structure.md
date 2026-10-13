@@ -79,10 +79,10 @@ The UI is server-rendered HTML enhanced by HTMX, styled with Bootstrap 5.3 and
 the MetricQ theme (`web/theme.css`). There is no Node.js or npm step: Bootstrap,
 HTMX and the idiomorph extension are vendored under `web/vendor/` and updated
 with `scripts/update-vendor.sh` (pinned versions; `--verify` checks
-`web/vendor/SHA256SUMS`). `base.html` loads Bootstrap CSS first, then the theme
-and the remaining legacy layers (`style.css`, `htmx.css`, `workspace.css`),
-which are replaced by Bootstrap components page by page. Class names that
-collide with Bootstrap were renamed (`.row` → `.fields`, `.lead` → `.subtitle`,
+`web/vendor/SHA256SUMS`). `base.html` loads Bootstrap CSS first, then `theme.css` (variables and
+components Bootstrap compiles into literals) and `app.css` (page structure,
+panels, dialogs, topology and the few components Bootstrap does not provide).
+Class names that collide with Bootstrap were renamed (`.row` → `.fields`, `.lead` → `.subtitle`,
 `.card` → `.tile`).
 
 New markup uses Bootstrap components and utilities; the theme overrides
