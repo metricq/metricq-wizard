@@ -165,3 +165,17 @@ pre, .editor { background: #111b24; color: #d7e6ee; border-radius: 7px; padding:
 @media (max-width: 850px) { .list { max-height: 300px; } }
 @media (max-width: 720px) { .meta input, .meta select { min-width: 0; } .metric-description { max-width: 40ch; } .dlg { max-height: calc(100dvh - 24px); } }
 @media (pointer: coarse) { summary { min-height: 44px; } }
+
+/* Metric trace */
+.trace { padding: 12px 18px 16px; }
+.trace-tree { list-style: none; margin: 0; padding-left: 1.4rem; border-left: 1px solid var(--bs-border-color); }
+.trace-root { padding-left: 0; border-left: 0; }
+.trace-node { margin: .35rem 0; }
+.trace-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.trace-status { width: .7rem; height: .7rem; border-radius: 50%; background: #2b7450; flex: none; }
+.trace-status.trace-error, .trace-status.trace-missing { background: var(--bs-danger); }
+.trace-problem { margin: .15rem 0 .15rem 1.2rem; font-size: .85em; }
+.trace-problem.error { color: var(--bs-danger); }
+.trace-problem.warning { color: #8a5a00; }
+.trace-consumers { margin: .2rem 0 .2rem 1.2rem; color: var(--bs-secondary-color); }
+.lv { cursor: pointer; }

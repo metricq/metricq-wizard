@@ -385,6 +385,10 @@ func (u *ui) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		u.bulkMetricLifecycle(w, r)
 	case strings.HasSuffix(p, "/lifecycle") && strings.HasPrefix(p, "/metrics/") && r.Method == http.MethodPost:
 		u.metricLifecycle(w, r, strings.TrimSuffix(strings.TrimPrefix(p, "/metrics/"), "/lifecycle"))
+	case strings.HasSuffix(p, "/trace") && strings.HasPrefix(p, "/metrics/") && r.Method == http.MethodGet:
+		u.metricTrace(w, r, strings.TrimSuffix(strings.TrimPrefix(p, "/metrics/"), "/trace"))
+	case strings.HasSuffix(p, "/lastvalue") && strings.HasPrefix(p, "/metrics/") && r.Method == http.MethodGet:
+		u.metricLastValue(w, r, strings.TrimSuffix(strings.TrimPrefix(p, "/metrics/"), "/lastvalue"))
 	case strings.HasSuffix(p, "/consumers") && strings.HasPrefix(p, "/metrics/") && r.Method == http.MethodGet:
 		u.metricConsumers(w, r, strings.TrimSuffix(strings.TrimPrefix(p, "/metrics/"), "/consumers"))
 	case strings.HasSuffix(p, "/storage") && strings.HasPrefix(p, "/metrics/") && r.Method == http.MethodGet:

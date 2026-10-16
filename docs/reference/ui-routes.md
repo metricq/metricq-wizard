@@ -23,6 +23,8 @@ scan answer with `202 Accepted` and a job placeholder.
 | GET, POST | `/metrics/<name>/definition` | source definition editor / review; POST fields `source`, `config_hash`, `description`, `unit`, `back` |
 | POST | `/metrics/<name>/lifecycle` | single-metric action; form `action` |
 | GET | `/metrics/<name>/consumers` | consumers panel |
+| GET | `/metrics/<name>/trace` | dependency trace: what the metric depends on and what is built on it |
+| GET | `/metrics/<name>/lastvalue` | fragment: newest stored value and its age |
 | GET | `/metrics/<name>/storage` | storage panel |
 
 `action` is one of `live-only`, `archive`, `unarchive`, `hide`, `unhide`,

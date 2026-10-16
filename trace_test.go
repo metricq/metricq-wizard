@@ -1,0 +1,106 @@
+package main
+
+import (
+	"context"
+	"strings"
+	"testing"
+)
+
+func testTraceGraph() *traceGraph {
+	meta := map[string]map[string]any{
+		"a.x":        {"source": "source-a"},
+		"dash.total": {"source": "transformer-a"},
+		"dash.loop":  {"source": "transformer-a"},
+	}
+	g := &traceGraph{
+		derived: map[string]derivedMetric{
+			"dash.total": {Token: "transformer-a", Inputs: []string{"a.x", "b.y"}},
+			"dash.loop":  {Token: "transformer-a", Inputs: []string{"dash.total"}},
+		},
+		usedBy:    map[string][]string{"a.x": {"dash.total"}, "b.y": {"dash.total"}, "dash.total": {"dash.loop"}},
+		consumers: map[string][]string{"dash.total": {"transformer-a", "sink-1"}, "a.x": {"transformer-a"}},
+		issues:    map[string][]issueRef{"a.x": {{"stale", "error"}}},
+		clients: map[string]uiClient{
+			"source-a": {ID: "source-a", Active: false}, "transformer-a": {ID: "transformer-a", Active: true},
+		},
+		workers:   map[string]map[string]combinatorStatus{},
+		workerErr: map[string]string{},
+		fetch: func(_ context.Context, names []string) map[string]map[string]any {
+			out := map[string]map[string]any{}
+			for _, n := range names {
+				if m, ok := meta[n]; ok {
+					out[n] = m
+				}
+			}
+			return out
+		},
+		workerState: func(_ context.Context, token string) (map[string]combinatorStatus, error) {
+			return map[string]combinatorStatus{"dash.total": {Name: "dash.total", WaitingFor: []string{"b.y"}}}, nil
+		},
+	}
+	return g
+}
+
+func problemTexts(n *traceNode) string {
+	var parts []string
+	for _, p := range n.Problems {
+		parts = append(parts, p.Level+": "+p.Text)
+	}
+	return strings.Join(parts, "\n")
+}
+
+func TestTraceUpstreamFindsMissingInput(t *testing.T) {
+	g := testTraceGraph()
+	root := g.upstream(context.Background(), "dash.total", g.fetch(context.Background(), []string{"dash.total"})["dash.total"], 0, map[string]bool{})
+	if len(root.Children) != 2 || root.Children[0].Name != "a.x" || root.Children[1].Name != "b.y" {
+		t.Fatalf("children = %+v", root.Children)
+	}
+	if got := problemTexts(root); !strings.Contains(got, "waits for data of: b.y") {
+		t.Fatalf("root problems = %q", got)
+	}
+	if got := problemTexts(root.Children[1]); !strings.Contains(got, "error: No metadata") {
+		t.Fatalf("b.y problems = %q", got)
+	}
+	ax := problemTexts(root.Children[0])
+	if !strings.Contains(ax, "Source source-a does not answer") || !strings.Contains(ax, "Health issue: stale") {
+		t.Fatalf("a.x problems = %q", ax)
+	}
+	if root.errors() != 2 {
+		t.Fatalf("errors = %d, want 2 (a.x and b.y)", root.errors())
+	}
+}
+
+func TestTraceDownstreamRecursesAndHidesCombinatorConsumers(t *testing.T) {
+	g := testTraceGraph()
+	root := g.downstream(context.Background(), "a.x", g.fetch(context.Background(), []string{"a.x"})["a.x"], 0, map[string]bool{})
+	if len(root.Consumers) != 0 {
+		t.Fatalf("the combinator is shown through its metric, consumers = %v", root.Consumers)
+	}
+	total := root.Children[0]
+	if total.Name != "dash.total" || len(total.Consumers) != 1 || total.Consumers[0] != "sink-1" {
+		t.Fatalf("dash.total = %+v", total)
+	}
+	if len(total.Children) != 1 || total.Children[0].Name != "dash.loop" {
+		t.Fatalf("recursion lost: %+v", total.Children)
+	}
+}
+
+func TestTraceStopsAtCycles(t *testing.T) {
+	g := testTraceGraph()
+	g.derived["a.x"] = derivedMetric{Token: "transformer-a", Inputs: []string{"dash.total"}}
+	root := g.upstream(context.Background(), "dash.total", map[string]any{}, 0, map[string]bool{})
+	var repeats int
+	var walk func(*traceNode)
+	walk = func(n *traceNode) {
+		if n.Repeat {
+			repeats++
+		}
+		for _, c := range n.Children {
+			walk(c)
+		}
+	}
+	walk(root)
+	if repeats == 0 {
+		t.Fatal("cycle through a.x → dash.total was not cut")
+	}
+}

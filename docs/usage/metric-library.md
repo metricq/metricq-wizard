@@ -106,3 +106,33 @@ configured — *Open in WebView* and *Open in codex*, and:
   The browser reconnects automatically.
 - **Associated Issues**: issue documents from the last
   [health scan](cluster-health.md) for this metric.
+
+## Trace
+
+*Trace dependencies* (metric page and catalog inspector,
+`/metrics/<name>/trace`) answers "why does this metric have no data?" by
+following the dependency graph in both directions:
+
+- **Depends on**: for a combined metric, the inputs of its expression in the
+  `transformer-*` configurations, recursively; for a plain metric, its source.
+- **Used by**: combined metrics whose expressions use the metric, recursively,
+  and the clients consuming each metric (RabbitMQ bindings, as in
+  *Consumers*). A combinator is shown through the metrics it derives, not as a
+  consumer.
+
+Each node carries the problems that can explain missing data; a red marker
+means at least one is an error:
+
+| Problem | Meaning |
+| --- | --- |
+| No metadata | Nobody declares the metric and no combinator produces it — typically the missing dependency |
+| Configured in a transformer, but not declared | The combinator was not reconfigured or is not running |
+| Source or transformer does not answer discovery | The producing client is down or silent |
+| Worker error, worker missing, worker waits for data of … | State of the gombinator worker (needs `WIZARD_COMBINATOR_STATE`) |
+| Health issue | Issues of the last [health scan](cluster-health.md) for the metric |
+
+*check value* (per node) and *Check all values* ask the history for the newest
+stored value and show it with its age; an age beyond the metric's allowed age
+is red. Metrics that are not stored have no value. A node already shown
+earlier or beyond depth 8 / 150 nodes is not expanded again; click a node's
+name to trace from there.

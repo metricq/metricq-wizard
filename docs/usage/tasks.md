@@ -26,6 +26,8 @@ Tasks marked *not yet supported* are tracked in [Open work](../roadmap/open-work
 | Set site, room, rack, … for many metrics | Edit the producing source definitions and redeclare |
 | Clean up inconsistent spellings | **Metrics → Metadata quality** → field → *Similar values* to inspect; correct producer definitions |
 | Work on many metrics at once | Metric Library → select rows or *Select all … results* → selection bar |
+| Find out why a metric has no data (missing dependency) | Metric page or inspector → *Trace dependencies* |
+| See which metrics and clients build on a metric (recursively) | *Trace dependencies* → *Used by* |
 | See who produces a metric | Metric page → *Source* panel |
 | See who consumes a metric | Metric page → *Consumers* panel (from RabbitMQ bindings) |
 | See whether and where a metric is stored | Metric page → *Storage* panel |
