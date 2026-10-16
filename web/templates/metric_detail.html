@@ -29,10 +29,19 @@
   <section class="panel stat" hx-get="/metrics/{{path .Name}}/storage" hx-trigger="load" hx-swap="outerHTML"><div class="stat-label">Storage</div><div class="loading">Checking database configurations…</div></section>
 </div>
 <section class="panel live-panel" data-live-metric="{{.Name}}" data-live-unit="{{index .Metadata "unit"}}"><div class="panel-title"><b>Live data</b><span class="live-time">Waiting for data…</span></div><div class="live-value">—</div><div class="live-chart"></div></section>
-{{if .Issues}}<section class="panel" id="metric-issues"><div class="panel-title"><b>Health issues</b><a href="/cluster/health" hx-get="/cluster/health" hx-target="#content" hx-push-url="true">All issues</a></div><div class="list">{{range .Issues}}<div class="list-item"><b><span class="badge {{if eq (index . "severity") "error"}}text-bg-danger{{else}}text-bg-warning{{end}}">{{index . "severity"}}</span> {{index . "type"}}</b>{{with index . "message"}}<small>{{.}}</small>{{end}}<details><summary class="small text-secondary">raw issue</summary><pre>{{json .}}</pre></details></div>{{end}}</div></section>{{end}}
+<section class="panel" id="metric-issues"><div class="panel-title"><b>Health</b><span><button class="btn btn-sm btn-outline-secondary" hx-post="/metrics/{{path .Name}}/scan" hx-swap="none" hx-indicator="#scan-indicator" hx-disabled-elt="this" title="Runs the health checks for this metric only">Check this metric now</button><span id="scan-indicator" class="htmx-indicator ms-2 text-secondary"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Checking…</span></span></div>
+{{range .Issues}}{{template "issue_item" .}}{{else}}<div class="list-item text-secondary">No open issues from the last scan. <a href="/cluster/health" hx-get="/cluster/health" hx-target="#content" hx-push-url="true">Health overview</a></div>{{end}}</section>
 <section class="panel"><div class="panel-title"><b>Metadata</b><span class="small text-secondary">declared by the source</span></div>
   <table class="meta">{{range $key,$value := .Metadata}}{{if not (hasPrefix $key "_")}}<tr><td>{{$key}}</td><td>{{plain $value}}</td></tr>{{end}}{{end}}</table>
   <details class="advanced"><summary>Internal fields</summary><table class="meta">{{range $key,$value := .Metadata}}{{if hasPrefix $key "_"}}<tr><td>{{$key}}</td><td><code>{{json $value}}</code></td></tr>{{end}}{{end}}</table></details></section>
 {{end}}
 {{define "metric_consumers"}}<section class="panel stat"><div class="stat-label">Consumers</div><div class="stat-value">{{len .Consumers}}</div><div class="stat-list">{{range .Consumers}}<a href="/clients/{{path .}}" hx-get="/clients/{{path .}}" hx-target="#content" hx-push-url="true">{{.}}</a>{{else}}<span class="text-secondary">No client consumes this metric.</span>{{end}}</div></section>{{end}}
 {{define "metric_storage"}}<section class="panel stat"><div class="stat-label">Storage</div>{{if .Database}}<div class="stat-value">{{.Database}}</div><small class="text-secondary">Persisted; it cannot be deleted or changed to live-only.</small>{{else}}<div class="stat-value text-secondary">Not stored</div><small class="text-secondary">No database configuration lists this metric.</small>{{end}}</section>{{end}}
+
+{{define "issue_item"}}{{$e := explainIssue .}}<div class="issue-item">
+  <div class="issue-head"><span class="badge {{if eq (index . "severity") "error"}}text-bg-danger{{else if eq (index . "severity") "warning"}}text-bg-warning{{else}}text-bg-light border{{end}}">{{index . "severity"}}</span> <b>{{$e.Title}}</b>{{if index . "first_seen"}} <small class="text-secondary">since {{when (printf "%v" (index . "first_seen"))}}</small>{{end}}</div>
+  {{if $e.Finding}}<div class="issue-finding">{{$e.Finding}}</div>{{end}}
+  {{if $e.Meaning}}<div class="issue-meaning">{{$e.Meaning}}</div>{{end}}
+  {{if $e.Action}}<div class="issue-action"><b>What to do:</b> {{$e.Action}}</div>{{end}}
+  <details><summary class="small text-secondary">raw issue</summary><pre>{{json .}}</pre></details>
+</div>{{end}}

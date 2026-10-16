@@ -120,8 +120,10 @@ of the metric show as a banner. Below, four tiles answer the first questions:
   wizard subscribes a temporary sink (`<METRICQ_TOKEN>-live-<id>`) for the
   metric and forwards each finite data point as `{"time": ms, "value": v}`.
   The browser reconnects automatically.
-- **Health issues**: issue documents from the last
-  [health scan](cluster-health.md) for this metric.
+- **Health**: the open issues of this metric from the last
+  [health scan](cluster-health.md), each with finding, meaning and what to do.
+  *Check this metric now* runs the checks for this metric only
+  ([Checking one metric](cluster-health.md#checking-one-metric)).
 - **Metadata**: the declared metadata as a table; internal fields (`_id`,
   `_rev`) are collapsed. *Mark live-only* is offered only for undecided
   metrics, *Delete metadata* only for non-historic metrics.

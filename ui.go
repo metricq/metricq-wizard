@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"html/template"
 	"io"
@@ -343,6 +344,7 @@ func newUI(service *service, files fs.FS) (*ui, error) {
 			return nil
 		},
 		"issueDetails": issueDetails,
+		"explainIssue": explainIssue,
 		"facetHas": func(values []facetValue, value string) bool {
 			for _, v := range values {
 				if v.Value == value {
@@ -400,6 +402,8 @@ func (u *ui) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		u.metricLifecycle(w, r, strings.TrimSuffix(strings.TrimPrefix(p, "/metrics/"), "/lifecycle"))
 	case strings.HasSuffix(p, "/trace") && strings.HasPrefix(p, "/metrics/") && r.Method == http.MethodGet:
 		u.metricTrace(w, r, strings.TrimSuffix(strings.TrimPrefix(p, "/metrics/"), "/trace"))
+	case strings.HasSuffix(p, "/scan") && strings.HasPrefix(p, "/metrics/") && r.Method == http.MethodPost:
+		u.scanMetric(w, r, strings.TrimSuffix(strings.TrimPrefix(p, "/metrics/"), "/scan"))
 	case strings.HasSuffix(p, "/source-config") && strings.HasPrefix(p, "/metrics/") && r.Method == http.MethodGet:
 		u.metricSourceConfig(w, r, strings.TrimSuffix(strings.TrimPrefix(p, "/metrics/"), "/source-config"))
 	case strings.HasSuffix(p, "/lastvalue") && strings.HasPrefix(p, "/metrics/") && r.Method == http.MethodGet:
@@ -1864,4 +1868,26 @@ func (u *ui) metricFilters(w http.ResponseWriter, r *http.Request) {
 		page.Error = err.Error()
 	}
 	u.render(w, r, "catalog_suggestions", "Filters", page)
+}
+
+// scanMetric re-checks one metric and reloads the page the request came from
+// so that its issues are current.
+func (u *ui) scanMetric(w http.ResponseWriter, r *http.Request, name string) {
+	ctx, cancel := context.WithTimeout(r.Context(), 90*time.Second)
+	defer cancel()
+	if err := u.service.scanMetric(ctx, name); err != nil {
+		status := 502
+		if errors.Is(err, errMetricScanBusy) {
+			status = 409
+		}
+		apiError(w, status, err)
+		return
+	}
+	target := "/metrics/" + url.PathEscape(name)
+	if current, err := url.Parse(r.Header.Get("HX-Current-URL")); err == nil && current.Path != "" {
+		target = current.RequestURI()
+	}
+	location, _ := json.Marshal(map[string]string{"path": target, "target": "#content", "swap": "innerHTML"})
+	w.Header().Set("HX-Location", string(location))
+	w.WriteHeader(http.StatusNoContent)
 }

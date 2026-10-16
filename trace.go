@@ -62,7 +62,10 @@ type traceGraph struct {
 	workerState func(ctx context.Context, token string) (map[string]combinatorStatus, error)
 }
 
-type issueRef struct{ Type, Severity string }
+type issueRef struct {
+	Type, Severity string
+	Doc            map[string]any
+}
 
 // loadTraceGraph reads everything the trace needs once: combinator
 // definitions, RabbitMQ bindings, health issues and client states.
@@ -112,7 +115,7 @@ func (u *ui) loadTraceGraph(ctx context.Context) (*traceGraph, error) {
 		for _, doc := range docs {
 			if doc["scope_type"] == "metric" {
 				name := fmt.Sprint(doc["scope"])
-				g.issues[name] = append(g.issues[name], issueRef{fmt.Sprint(doc["type"]), fmt.Sprint(doc["severity"])})
+				g.issues[name] = append(g.issues[name], issueRef{fmt.Sprint(doc["type"]), fmt.Sprint(doc["severity"]), doc})
 			}
 		}
 	}
@@ -209,7 +212,8 @@ func (g *traceGraph) diagnose(ctx context.Context, n *traceNode) {
 		if issue.Severity == "error" {
 			level = "error"
 		}
-		add(level, "Health issue: %s.", strings.ReplaceAll(issue.Type, "_", " "))
+		e := explainIssue(issue.Doc)
+		add(level, "%s: %s", e.Title, e.Finding)
 	}
 }
 

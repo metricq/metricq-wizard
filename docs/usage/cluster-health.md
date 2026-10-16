@@ -84,9 +84,24 @@ removed by the next scan.
 The page filters issues by severity, type, scope (metrics or clients) and
 client; each filter shows its counts. *By client* summarizes errors, warnings
 and info per client — the source of a metric, or the client itself — sorted by
-errors. The list shows up to 500 issues, errors first, with their details and
-since when they exist. *Dismiss* deletes an issue; the next scan recreates it if
+errors. The list shows up to 500 issues, errors first. Every issue is explained in plain text: a
+title, what the check found (with the concrete values, e.g. the age of the
+newest value or the missing fields), what it means, and what to do — under
+*What does this mean?* in the list and on the metric page. The raw issue
+document stays available under *raw issue*. The text lives in
+`issue_explain.go`; an issue type without an entry shows its type name and
+raw details. The list shows since when an issue exists. *Dismiss* deletes an issue; the next scan recreates it if
 the problem persists.
+
+### Checking one metric
+
+*Re-check* in the list and *Check this metric now* on the metric page run the
+metadata, history and combinator checks for that metric only, without a full
+scan, and reload the page. This is the quick way to see whether a fix worked.
+Issues of a metric whose metadata no longer exists are closed. It is refused
+while a full scan runs. Like a scheduled scan, it counts towards confirming a
+stale metric when the newest value is unchanged, so a re-check right after a
+scan is not independent evidence.
 
 Issues of a metric are also shown on its [metric page](metric-library.md#metric-page),
 and the Metric Library can filter by issue type. Issue counts are exported for

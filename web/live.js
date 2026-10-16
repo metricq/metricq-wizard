@@ -17,7 +17,10 @@
       ...size(),
       legend: { show: false },
       cursor: { drag: { x: false, y: false } },
-      scales: { x: { time: true, range: (u, min, max) => max - min < 20 ? [max - 30, max + 30] : [min, max] } },
+      scales: { x: { time: true, range: (u, min, max) => {
+          if (!data[0].length) { const now = Date.now() / 1000; return [now - 60, now]; }
+          return max - min < 20 ? [max - 30, max + 30] : [min, max];
+        } } },
       axes: [{}, { label: unit, size: 70, values: (u, ticks) => ticks.map(fmt) }],
       series: [{}, { stroke: '#1b587e', width: 2, points: { show: u => u.data[0].length < 40 } }],
     }, data, holder);

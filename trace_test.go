@@ -19,7 +19,7 @@ func testTraceGraph() *traceGraph {
 		},
 		usedBy:    map[string][]string{"a.x": {"dash.total"}, "b.y": {"dash.total"}, "dash.total": {"dash.loop"}},
 		consumers: map[string][]string{"dash.total": {"transformer-a", "sink-1"}, "a.x": {"transformer-a"}},
-		issues:    map[string][]issueRef{"a.x": {{"stale", "error"}}},
+		issues:    map[string][]issueRef{"a.x": {{"stale", "error", map[string]any{"type": "stale", "last_timestamp": "2026-01-01T00:00:00Z"}}}},
 		clients: map[string]uiClient{
 			"source-a": {ID: "source-a", Active: false}, "transformer-a": {ID: "transformer-a", Active: true},
 		},
@@ -62,7 +62,7 @@ func TestTraceUpstreamFindsMissingInput(t *testing.T) {
 		t.Fatalf("b.y problems = %q", got)
 	}
 	ax := problemTexts(root.Children[0])
-	if !strings.Contains(ax, "Source source-a does not answer") || !strings.Contains(ax, "Health issue: stale") {
+	if !strings.Contains(ax, "Source source-a does not answer") || !strings.Contains(ax, "No recent data") {
 		t.Fatalf("a.x problems = %q", ax)
 	}
 	if root.errors() != 2 {

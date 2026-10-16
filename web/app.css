@@ -193,3 +193,11 @@ pre, .editor { background: #111b24; color: #d7e6ee; border-radius: 7px; padding:
 .facets label { flex: 0 1 220px; min-width: 160px; }
 .source-cell { color: var(--bs-secondary-color); overflow-wrap: anywhere; }
 main:focus, main:focus-visible { outline: none; }
+
+/* Health issue explanations */
+.issue-item { padding: 12px 17px; border-top: 1px solid #dde5eb; display: flex; flex-direction: column; gap: 3px; }
+.issue-item:first-of-type { border-top: 0; }
+.issue-finding { font-weight: 500; }
+.issue-meaning { color: var(--bs-secondary-color); }
+.issue-action { margin-top: 2px; }
+.nowrap { white-space: nowrap; }

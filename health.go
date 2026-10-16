@@ -176,7 +176,9 @@ func (s *service) runHealthScan(ctx context.Context, trigger string) error {
 	started := time.Now()
 	s.scan = healthScanState{Running: true, Phase: "discovery", Started: started, Trigger: trigger, LastSuccess: s.scan.LastSuccess, LastDuration: s.scan.LastDuration}
 	s.scanMu.Unlock()
+	s.issueWriteMu.Lock()
 	err := s.healthScan(ctx)
+	s.issueWriteMu.Unlock()
 	s.setScan(func(st *healthScanState) {
 		st.Running, st.Phase, st.Finished = false, "", time.Now()
 		if err != nil {
@@ -186,6 +188,51 @@ func (s *service) runHealthScan(ctx context.Context, trigger string) error {
 		}
 	})
 	return err
+}
+
+var errMetricScanBusy = errors.New("another health scan is running; try again when it has finished")
+
+// scanMetric runs the health checks for one metric (metadata, history and
+// combinator checks) and updates its issues, without a full scan. Issues of
+// a metric whose metadata no longer exists are closed.
+func (s *service) scanMetric(ctx context.Context, name string) error {
+	if !s.issueWriteMu.TryLock() {
+		return errMetricScanBusy
+	}
+	defer s.issueWriteMu.Unlock()
+	rules, err := s.rules(ctx)
+	if err != nil {
+		return err
+	}
+	checker := &issueChecker{}
+	for _, r := range rules {
+		if r.Enabled && r.Action == ruleActionIgnoreIssues {
+			checker.ignore = append(checker.ignore, r)
+		}
+	}
+	if checker.store, err = s.loadIssues(ctx); err != nil {
+		return err
+	}
+	m, err := s.couch.get(ctx, "metadata", name)
+	if isNotFound(err) {
+		for _, doc := range checker.store.docs {
+			kind := fmt.Sprint(doc["type"])
+			if doc["scope_type"] == "metric" && fmt.Sprint(doc["scope"]) == name && !strings.HasPrefix(kind, "combinator_") {
+				checker.store.set(ctx, false, kind, "", "metric", name, nil)
+			}
+		}
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	m["id"] = name
+	s.checkMetadata(ctx, checker, name, m)
+	if value, ok := m["historic"].(bool); ok && value && s.history != nil {
+		s.checkHistory(ctx, checker, m)
+	}
+	s.checkCombinators(ctx, checker)
+	return nil
 }
 
 func (s *service) healthScan(ctx context.Context) error {

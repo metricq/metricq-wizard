@@ -74,5 +74,7 @@ Tasks marked *not yet supported* are tracked in [Open work](../roadmap/open-work
 | Stop reporting expected problems | Rules → *ignore health issues* |
 | Alert on MetricQ problems | Prometheus scrapes `/prometheus` ([Monitoring](../operations/monitoring.md)) |
 | Find metrics with missing metadata | same scan, issue type `missing_metadata` |
+| Check whether a fix helped | Metric page → *Check this metric now*, or *Re-check* in the issue list |
+| Understand what an issue means and what to do | Metric page → *Health*, or *What does this mean?* in Cluster Health |
 | Dismiss an issue | Cluster Health → *Dismiss* |
 | See issues of one metric | Metric page → *Associated Issues* |
