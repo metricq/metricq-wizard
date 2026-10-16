@@ -35,6 +35,10 @@
           <a class="nav-link" data-nav="operations" {{if eq .Nav "operations"}}aria-current="page"{{end}} href="/cluster/health" hx-get="/cluster/health" hx-target="#content" hx-push-url="true">Operations</a>
           <a class="nav-link" data-nav="changes" {{if eq .Nav "changes"}}aria-current="page"{{end}} href="/changes" hx-get="/changes" hx-target="#content" hx-push-url="true">Changes</a>
         </div>
+        <form class="navbar-search ms-md-auto" role="search" action="/metrics" hx-get="/metrics" hx-target="#content" hx-push-url="true">
+          <label class="visually-hidden" for="global-search">Search metrics</label>
+          <input id="global-search" class="form-control form-control-sm" type="search" name="q" placeholder="Search metrics…  ( / )" autocomplete="off">
+        </form>
       </nav>
     </div>
   </header>

@@ -6,6 +6,9 @@ actions for one or many metrics at once.
 
 ## Finding metrics
 
+The search field in the header is available on every page; `/` focuses it
+and *Enter* opens the catalog with that text.
+
 The Library is a catalog of all metrics. Every combination of search and
 filters has its own URL (`/metrics?q=…&mode=…&state=…&archived=…&hidden=…&database=…&issue=…&f.<field>=…&offset=…`),
 so a view can be bookmarked or shared.

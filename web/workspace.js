@@ -72,6 +72,13 @@
       event.preventDefault(); selectTab(container, tabs[index].dataset.tab); tabs[index].focus();
     }
   });
+  // "/" jumps to the global metric search, as on most operations tools.
+  document.addEventListener('keydown', event => {
+    if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.target.closest?.('input,textarea,select,[contenteditable]')) return;
+    const search = document.getElementById('global-search');
+    if (search) { event.preventDefault(); search.focus(); search.select(); }
+  });
   document.addEventListener('input', event => { if (event.target.closest('[data-dirty-form]')) dirty = true; });
   document.addEventListener('change', event => { if (event.target.closest('[data-dirty-form]')) dirty = true; });
   window.addEventListener('beforeunload', event => { if (dirty) { event.preventDefault(); event.returnValue = ''; } });

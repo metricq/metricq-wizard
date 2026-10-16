@@ -80,3 +80,8 @@ a:hover { text-decoration: underline; }
 a.btn:hover, .nav-link:hover, .navbar-brand:hover { text-decoration: none; }
 .panel, .metric-inspector, .tile { box-shadow: 0 1px 2px rgba(16, 47, 70, .08); }
 .table > :not(caption) > * > * { border-bottom-color: #d5dee6; }
+
+.navbar-search { min-width: 16rem; }
+.navbar-search .form-control { background: #0f2a3b; border-color: #4d7287; color: #fff; }
+.navbar-search .form-control::placeholder { color: #b5cbd8; }
+.navbar-search .form-control:focus { background: #0f2a3b; color: #fff; }

@@ -192,3 +192,4 @@ pre, .editor { background: #111b24; color: #d7e6ee; border-radius: 7px; padding:
 .facets { display: flex; flex-wrap: wrap; gap: 0 14px; margin-top: 4px; }
 .facets label { flex: 0 1 220px; min-width: 160px; }
 .source-cell { color: var(--bs-secondary-color); overflow-wrap: anywhere; }
+main:focus, main:focus-visible { outline: none; }
