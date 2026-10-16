@@ -141,7 +141,7 @@ func TestSourceEditorHTTPFlow(t *testing.T) {
 	req.Header.Set("HX-Request", "true")
 	w = httptest.NewRecorder()
 	u.ServeHTTP(w, req)
-	if w.Code != 200 || !strings.Contains(w.Body.String(), "Review field changes") || w.Header().Get("HX-Retarget") != "#modal" {
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "Field changes") || w.Header().Get("HX-Retarget") != "#modal" {
 		t.Fatalf("preview: %s", w.Body.String())
 	}
 	if fake.count(changesDB) != 0 {

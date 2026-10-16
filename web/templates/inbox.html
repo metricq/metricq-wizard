@@ -25,7 +25,7 @@
 <section class="panel"><div style="overflow:auto"><table class="meta"><thead><tr><th>Order</th><th>Rule</th><th>Matches</th><th>Proposes</th><th></th></tr></thead><tbody>
 {{range .Rules}}<tr><td>{{.Order}}</td><td><a href="/rules/{{path .ID}}" hx-get="/rules/{{path .ID}}" hx-target="#content" hx-push-url="true"><b>{{.Name}}</b></a>{{if not .Enabled}} <span class="badge text-bg-light border">disabled</span>{{end}}</td><td><code>{{if .Pattern}}{{.Pattern}}{{else}}*{{end}}</code>{{if .Source}} · source {{.Source}}{{end}}{{if .Unit}} · unit {{.Unit}}{{end}}</td><td>{{.Describe}}</td><td></td></tr>{{else}}<tr><td colspan="5">No rules yet.</td></tr>{{end}}
 </tbody></table></div></section>
-<section class="panel"><div class="list-item">Rules that store, mark live-only or ignore apply to <b>undecided</b> metrics; the first matching rule (lowest order) decides. Rules that set metadata fields propose only fields a metric does not have yet.</div></section>
+<section class="panel"><div class="list-item">Rules that store, mark live-only or ignore apply to <strong>undecided</strong> metrics; the first matching rule (lowest order) decides. Rules that set metadata fields propose only fields a metric does not have yet.</div></section>
 {{end}}
 
 {{define "rule_form"}}

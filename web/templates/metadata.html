@@ -6,7 +6,7 @@
 <div style="overflow:auto"><table class="meta"><thead><tr><th>Field</th><th>Metrics with value</th><th></th><th>Distinct values</th><th></th></tr></thead><tbody>
 {{$total := .Coverage.Total}}{{$state := .State}}{{$required := .Required}}{{range .Coverage.Fields}}<tr><td><b>{{.Field}}</b>{{if index $required .Field}} <span class="badge text-bg-light border">required</span>{{end}}</td><td>{{.Count}} ({{.Percent $total}} %)</td><td><div class="bar"><span style="width:{{.Percent $total}}%"></span></div></td><td>{{if .Values}}<a href="/metadata/fields/{{path .Field}}?state={{urlquery $state}}" hx-get="/metadata/fields/{{path .Field}}?state={{urlquery $state}}" hx-target="#content" hx-push-url="true">{{.Values}} values →</a>{{else}}—{{end}}</td><td>{{if lt .Count $total}}<a href="/metrics?state={{urlquery $state}}&f.{{.Field}}=__missing__" hx-get="/metrics?state={{urlquery $state}}&f.{{.Field}}=__missing__" hx-target="#content" hx-push-url="true">{{minus $total .Count}} without value →</a>{{end}}</td></tr>{{else}}<tr><td colspan="5">No coverage data.</td></tr>{{end}}
 </tbody></table></div></section>
-<section class="panel"><div class="list-item">Metadata is declared by the source. Open a metric in the catalog and choose <b>Edit at source</b> to correct supported fields.</div></section>
+<section class="panel"><div class="list-item">Metadata is declared by the source. Open a metric in the catalog and choose <strong>Edit at source</strong> to correct supported fields.</div></section>
 {{end}}
 
 {{define "metadata_field"}}

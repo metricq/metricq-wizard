@@ -109,7 +109,7 @@
       } catch (error) { toast(error.message); }
     } else if (button.matches('[data-selection-show]')) {
       const modal = document.getElementById('modal');
-      const items = names().map((n) => '<tr><td><a href="/metrics/' + encodeURIComponent(n) + '">' + escapeHTML(n) + '</a></td><td><button type="button" class="secondary" data-selection-remove="' + escapeHTML(n) + '">Remove</button></td></tr>').join('');
+      const items = names().map((n) => '<tr><td><a href="/metrics/' + encodeURIComponent(n) + '">' + escapeHTML(n) + '</a></td><td><button type="button" class="btn btn-sm btn-outline-secondary" data-selection-remove="' + escapeHTML(n) + '">Remove</button></td></tr>').join('');
       modal.innerHTML = '<dialog class="dlg panel" data-selection-list><div class="panel-title"><b>Selection</b><span><span data-selection-size>' + selection.size + '</span> metrics</span></div><div style="overflow:auto;max-height:60vh"><table class="meta">' + items + '</table></div><div class="actions modal-actions"><button type="button" data-close-modal>Close</button></div></dialog>';
     } else if (button.matches('[data-selection-remove]')) {
       selection.delete(button.dataset.selectionRemove);

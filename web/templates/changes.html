@@ -9,8 +9,8 @@
   {{range .Plan.Warnings}}<div class="list-item warning">{{.}}</div>{{end}}
   {{range .Plan.Notes}}<div class="list-item note">{{.}}</div>{{end}}
   {{if .Plan.Skipped}}<details class="skipped" open><summary>{{len .Plan.Skipped}} skipped</summary><table class="meta">{{range $name, $reason := .Plan.Skipped}}<tr><td>{{$name}}</td><td>{{$reason}}</td></tr>{{end}}</table></details>{{end}}
-  <div class="review-summary"><p>{{len .Plan.Docs}} document(s) will change. Review the affected objects and activation below.</p><ul>{{range .Plan.Docs}}<li>{{.Operation}} <b>{{.ID}}</b>{{if eq .DB "config"}} configuration{{end}}</li>{{end}}</ul></div>
-  <details class="advanced"><summary>Review field changes</summary>{{template "change_documents" .Plan.Docs}}</details>
+  <div class="review-summary"><p>{{if eq (len .Plan.Docs) 1}}1 document changes{{else}}{{len .Plan.Docs}} documents change{{end}}:</p><ul>{{range .Plan.Docs}}<li>{{.Operation}} <b>{{.ID}}</b>{{if eq .DB "config"}} configuration{{end}}</li>{{end}}</ul></div>
+  <details class="advanced" {{if le (len .Plan.Docs) 3}}open{{end}}><summary>Field changes</summary>{{template "change_documents" .Plan.Docs}}</details>
   <form class="form" hx-post="/changes/pending/{{.ID}}" hx-target="#modal" hx-indicator="#apply-indicator" hx-disabled-elt="find button">
     <label>Reason <small>(optional, stored with the change)</small><input class="form-control" name="reason" maxlength="500" placeholder="Why is this changed?"></label>
     {{if .Plan.Reconfigure}}<div class="reconfigure-choice">{{$checked := .ReconfigureChecked}}{{range .Plan.Reconfigure}}<label class="check"><input class="form-check-input" type="checkbox" name="reconfigure_token" value="{{.}}" {{if $checked}}checked{{end}}> Reconfigure <b>{{.}}</b> afterwards</label>{{end}}</div>{{end}}
@@ -23,13 +23,13 @@
 {{define "change_documents"}}
 {{range .}}{{$diff := .Diff}}<div class="change-doc">
   <div class="change-doc-title"><span class="badge text-bg-light border">{{.Operation}}</span> <b>{{.DB}}/{{.ID}}</b>{{if and .Result (ne .Result "ok")}} <span class="badge text-bg-danger">{{.Result}}</span>{{end}}</div>
-  {{if $diff}}<table class="meta diff"><thead><tr><th>Field</th><th>Before</th><th>After</th></tr></thead><tbody>{{range $diff}}<tr><td><code>{{if .Path}}{{.Path}}{{else}}(document){{end}}</code></td><td class="before">{{if not .Added}}<code>{{.Before}}</code>{{end}}</td><td class="after">{{if not .Removed}}<code>{{.After}}</code>{{end}}</td></tr>{{end}}</tbody></table>{{else}}<div class="list-item">No differences.</div>{{end}}
+  {{if $diff}}<table class="meta diff"><thead><tr><th>Field</th><th>Before</th><th>After</th></tr></thead><tbody>{{range $diff}}<tr><td><code>{{if .Path}}{{.Path}}{{else}}(document){{end}}</code></td><td class="before">{{if .Added}}<span class="text-secondary">not set</span>{{else}}<code>{{.Before}}</code>{{end}}</td><td class="after">{{if .Removed}}<span class="text-secondary">removed</span>{{else}}<code>{{.After}}</code>{{end}}</td></tr>{{end}}</tbody></table>{{else}}<div class="list-item">No differences.</div>{{end}}
 </div>{{else}}<div class="list-item">No documents are changed.</div>{{end}}
 {{end}}
 
 {{define "change_result"}}
 <section class="change-feedback {{if .Error}}has-error{{end}}" data-change-result data-return="{{.Return}}" {{if .Change}}{{if eq .Change.Status "applied"}}data-refresh="true"{{end}}{{end}} role="status">
-<div class="feedback-heading"><b>{{if .Change}}{{.Change.Summary}}{{else}}Change not applied{{end}}</b><button type="button" class="secondary compact" data-dismiss-feedback>Dismiss</button></div>
+<div class="feedback-heading"><b>{{if .Change}}{{.Change.Summary}}{{else}}Change not applied{{end}}</b><button type="button" class="btn btn-sm btn-outline-secondary" data-dismiss-feedback>Dismiss</button></div>
 {{if .Error}}<p class="error">{{.Error}}</p>{{end}}
 {{if .Change}}<p>{{if eq .Change.Status "applied"}}Saved.{{else}}The change did not complete. Review the record before retrying.{{end}}</p>{{template "reconfigure_results" .Change.Reconfigure}}
 {{template "metadata_checks" .Change.MetadataChecks}}
