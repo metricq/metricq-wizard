@@ -97,5 +97,10 @@ their results with idiomorph (`hx-swap="morph:outerHTML"`), which keeps focus
 and scroll position; the live chart of a metric is a uPlot chart fed by the
 `/api/live` WebSocket (last 300 points).
 
+Contrast rules: text reaches at least 4.5:1 against its background and is not
+smaller than 12 px; `theme.css` therefore darkens Bootstrap's secondary text,
+borders, outline buttons and light badges. Check new pages by scanning the
+computed colours of all text nodes in the browser pane.
+
 `web/workspace.js` handles navigation state, tabs, keyboard focus, unsaved-edit
 protection for marked forms and session context.

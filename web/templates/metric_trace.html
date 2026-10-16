@@ -4,7 +4,7 @@
     <span class="trace-status {{if not .Declared}}trace-missing{{else if .Problems}}{{range .Problems}}{{if eq .Level "error"}}trace-error{{end}}{{end}}{{end}}" aria-hidden="true"></span>
     <a class="metric-name" href="/metrics/{{path .Name}}/trace" hx-get="/metrics/{{path .Name}}/trace" hx-target="#content" hx-push-url="true" title="Trace from this metric">{{.Name}}</a>
     <a class="small" href="/metrics/{{path .Name}}" hx-get="/metrics/{{path .Name}}" hx-target="#content" hx-push-url="true">details</a>
-    {{if .Via}}<span class="badge text-bg-info">combined by <a class="link-light" href="{{clientURL .Via}}" hx-get="{{clientURL .Via}}" hx-target="#content" hx-push-url="true">{{.Via}}</a></span>
+    {{if .Via}}<span class="badge text-bg-info">combined by <a class="link-dark fw-semibold" href="{{clientURL .Via}}" hx-get="{{clientURL .Via}}" hx-target="#content" hx-push-url="true">{{.Via}}</a></span>
     {{else if .Source}}<span class="badge text-bg-light border">source <a href="{{clientURL .Source}}" hx-get="{{clientURL .Source}}" hx-target="#content" hx-push-url="true">{{.Source}}</a></span>{{end}}
     {{if .Declared}}<span class="lv" hx-get="/metrics/{{path .Name}}/lastvalue" hx-trigger="click, check" hx-swap="innerHTML" role="button" tabindex="0"><span class="badge text-bg-light border">check value</span></span>{{end}}
     {{if .Repeat}}<span class="badge text-bg-secondary">shown above</span>{{end}}

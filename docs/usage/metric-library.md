@@ -88,13 +88,16 @@ same way for that metric.
 
 ## Metric page
 
-`/metrics/<name>` shows the lifecycle buttons, *In selection* and — if
-configured — *Open in WebView* and *Open in codex*, and:
+`/metrics/<name>` is organised for checking a metric. The header has the
+name, lifecycle chips and the actions: *Trace dependencies* (primary), *Edit at
+source*, *In selection*, and — if configured — *Open in WebView* and *Open in
+codex*; the lifecycle buttons are under *Lifecycle actions*. Open health issues
+of the metric show as a banner. Below, four tiles answer the first questions:
 
-- **Details**: the full metadata document and lifecycle chips, with the
-  single-metric lifecycle buttons. *Mark live-only* is offered only for
-  undecided metrics, *Delete metadata* only for non-historic metrics.
-- **Source**: the producing client, linked to its source page. *Find in
+- **Last stored value** (stored metrics): the newest value from the history
+  with its age, red if older than the metric's allowed age.
+- **Source**: the producing client with its discovery state (answering or
+  not), linked to its source page. *Find in
   configuration* ranks the entries of the source's configuration by how many
   parts of the metric name their keys and string values share (names are
   derived by each source, so this is a hint, not a proof) and links to the
@@ -105,12 +108,15 @@ configured — *Open in WebView* and *Open in codex*, and:
   management API. Queue names are mapped back to client tokens
   (`<token>-<suffix>-data`, longest known token wins).
 - **Storage**: the first `db-*` configuration that lists the metric.
-- **Live Data Points**: a chart fed through the WebSocket `/api/live`. The
+- **Live data** (below the tiles):  a chart fed through the WebSocket `/api/live`. The
   wizard subscribes a temporary sink (`<METRICQ_TOKEN>-live-<id>`) for the
   metric and forwards each finite data point as `{"time": ms, "value": v}`.
   The browser reconnects automatically.
-- **Associated Issues**: issue documents from the last
+- **Health issues**: issue documents from the last
   [health scan](cluster-health.md) for this metric.
+- **Metadata**: the declared metadata as a table; internal fields (`_id`,
+  `_rev`) are collapsed. *Mark live-only* is offered only for undecided
+  metrics, *Delete metadata* only for non-historic metrics.
 
 ## Trace
 

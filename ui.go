@@ -65,6 +65,9 @@ type metricPage struct {
 	Metadata               map[string]any
 	Consumers              []string
 	Issues                 []map[string]any
+	// SourceState is "answering", "silent" or "unknown" (not a known client).
+	SourceState string
+	Historic    bool
 }
 type clientsPage struct {
 	Query, Show, Kind               string
@@ -302,9 +305,16 @@ func newUI(service *service, files fs.FS) (*ui, error) {
 			q.Del("offset")
 			return "/metrics?" + q.Encode()
 		},
-		"path":            url.PathEscape,
-		"clientURL":       clientURL,
-		"taxonomyFields":  func() []string { return taxonomyFields },
+		"path":           url.PathEscape,
+		"clientURL":      clientURL,
+		"taxonomyFields": func() []string { return taxonomyFields },
+		"plain": func(v any) string {
+			if text, ok := v.(string); ok {
+				return text
+			}
+			b, _ := json.Marshal(v)
+			return string(b)
+		},
 		"json":            func(v any) string { b, _ := json.Marshal(v); return string(b) },
 		"jsonPretty":      func(v any) string { b, _ := json.MarshalIndent(v, "", "  "); return string(b) },
 		"urlquery":        url.QueryEscape,
@@ -634,7 +644,20 @@ func (u *ui) metric(w http.ResponseWriter, r *http.Request, name string) {
 			}
 		}
 	}
-	u.render(w, r, "metric_detail", name, metricPage{Back: back, Name: name, Source: source, Metadata: m, Issues: issues, WebviewURL: u.service.cfg.WebviewURL, CodexLink: u.codexLink(name)})
+	state := "unknown"
+	if source != "" {
+		if clients, _, err := u.clientList(r.Context()); err == nil {
+			for _, c := range clients {
+				if c.ID == source {
+					state = "silent"
+					if c.Active {
+						state = "answering"
+					}
+				}
+			}
+		}
+	}
+	u.render(w, r, "metric_detail", name, metricPage{Back: back, Name: name, Source: source, SourceState: state, Historic: m["historic"] == true, Metadata: m, Issues: issues, WebviewURL: u.service.cfg.WebviewURL, CodexLink: u.codexLink(name)})
 }
 func (u *ui) metricStorage(w http.ResponseWriter, r *http.Request, name string) {
 	database, err := u.service.metricDatabase(r.Context(), name)
