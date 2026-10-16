@@ -197,3 +197,9 @@ func TestCodexLink(t *testing.T) {
 		t.Fatalf("parse %v", got)
 	}
 }
+
+func TestClockSkewToleranceKeepsSmallDifferences(t *testing.T) {
+	if clockSkewTolerance < 30*time.Second {
+		t.Fatal("a tolerance below 30 s flags normal clock differences between hosts as errors")
+	}
+}

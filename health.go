@@ -36,6 +36,11 @@ type healthScanState struct {
 	IssuesBefore, IssuesNow int
 }
 
+// clockSkewTolerance is how far a value may lie ahead of the wizard's clock
+// before it counts as a clock error; hosts of sources, databases and the
+// wizard never agree to the millisecond.
+const clockSkewTolerance = time.Minute
+
 var errScanRunning = errors.New("a health scan is already running")
 
 // issueStore holds the issue documents during a scan, so that each check
@@ -410,7 +415,8 @@ func (s *service) checkHistory(ctx context.Context, c *issueChecker, m map[strin
 		confirmed = fmt.Sprint(previous["last_timestamp"]) == last
 	}
 	c.set(ctx, candidate, "stale", "error", "metric", name, m, map[string]any{"source": source, "last_timestamp": last, "stale_confirmed": confirmed})
-	c.set(ctx, !archived && r.Timestamp.After(r.Answered), "serious_clock_error", "error", "metric", name, m, map[string]any{"source": source, "last_timestamp": last})
+	ahead := r.Timestamp.Sub(r.Answered)
+	c.set(ctx, !archived && ahead > clockSkewTolerance, "serious_clock_error", "error", "metric", name, m, map[string]any{"source": source, "last_timestamp": last, "ahead_seconds": int64(ahead.Seconds())})
 	undead := false
 	if at, err := time.Parse(time.RFC3339, fmt.Sprint(m["archived"])); err == nil {
 		undead = r.Timestamp.After(at)

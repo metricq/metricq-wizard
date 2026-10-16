@@ -145,11 +145,15 @@ func explainIssueAt(doc map[string]any, now time.Time) issueExplanation {
 		}
 		return e
 	case "serious_clock_error":
+		finding := "Newest value is dated " + timeText(doc["last_timestamp"]) + ", " + fmt.Sprint(doc["ahead_seconds"]) + " s ahead of the wizard's clock at the check."
+		if !has("ahead_seconds") {
+			finding = "Newest value is dated " + timeText(doc["last_timestamp"]) + " (" + issueAge(doc["last_timestamp"], now) + ")."
+		}
 		return issueExplanation{
 			Title:   "Timestamp in the future",
-			Finding: "Newest value is dated " + timeText(doc["last_timestamp"]) + " (" + issueAge(doc["last_timestamp"], now) + ").",
-			Meaning: "The producing host's clock is wrong, which also breaks stale detection and history queries.",
-			Action:  "Fix the time synchronisation (NTP) of the host that runs the source.",
+			Finding: finding,
+			Meaning: "Either the clock of the host producing the metric runs ahead, or the clock of the wizard's host runs behind (differences below a minute are tolerated). Wrong clocks also break stale detection and history queries.",
+			Action:  "Compare the clocks of the source's host and the wizard's host and fix the time synchronisation (NTP) of the one that is off.",
 		}
 	case "undead":
 		return issueExplanation{

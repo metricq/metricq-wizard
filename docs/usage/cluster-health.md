@@ -42,7 +42,7 @@ that still finds it.
 | `errored` | error | the database answered with an error, or the request failed; `error` holds the message |
 | `no_value` | warning | the database answered without a value |
 | `stale` | error | the last value is older than 1 min + one sampling interval (`1/rate`, or `interval`) + the runtime of the request, and the metric is not archived; `stale_confirmed` is true when the previous scan saw the same last value |
-| `serious_clock_error` | error | the last value lies in the future, after the answer arrived |
+| `serious_clock_error` | error | the last value lies more than one minute ahead of the wizard's clock when the answer arrived |
 | `undead` | warning | the metric is archived but has a value newer than its `archived` time |
 | `infinite` | info | minimum or maximum over the whole history is not finite; only checked for metrics that have values (an empty aggregate is not reported) |
 
