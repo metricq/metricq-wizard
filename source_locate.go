@@ -1,0 +1,173 @@
+package main
+
+import (
+	"fmt"
+	"net/http"
+	"net/url"
+	"regexp"
+	"sort"
+	"strconv"
+	"strings"
+)
+
+// Sources derive metric names from their configuration in source-specific
+// ways (prefix + keys, templates, sanitised object names). Instead of one
+// reverse mapping per source type, the wizard ranks configuration entries by
+// how many name tokens their keys and string values share with the metric.
+// The result is a hint to the entry to look at, not a proof.
+
+var tokenSplit = regexp.MustCompile(`[^a-z0-9]+`)
+
+func nameTokens(s string) []string {
+	out := []string{}
+	for _, t := range tokenSplit.Split(strings.ToLower(s), -1) {
+		if t != "" {
+			out = append(out, t)
+		}
+	}
+	return out
+}
+
+type configHit struct {
+	Group, Key string // top-level key and the item (list index or map key) in it
+	Path       []string
+	Matched    []string
+	Score      int
+	URL        string
+}
+
+// locateInConfig finds the entries of a source configuration whose keys and
+// string values share tokens with the metric name.
+func locateInConfig(token string, config map[string]any, metric string) []configHit {
+	want := map[string]bool{}
+	for _, t := range nameTokens(metric) {
+		want[t] = true
+	}
+	bestByItem := map[string]*configHit{}
+	var walk func(path []string, value any, matched map[string]bool)
+	walk = func(path []string, value any, matched map[string]bool) {
+		own := func(text string) map[string]bool {
+			next := map[string]bool{}
+			for k := range matched {
+				next[k] = true
+			}
+			for _, t := range nameTokens(text) {
+				if want[t] {
+					next[t] = true
+				}
+			}
+			return next
+		}
+		record := func(m map[string]bool) {
+			if len(path) < 2 {
+				return
+			}
+			id := path[0] + "\x00" + path[1]
+			score := len(m)
+			if current := bestByItem[id]; current == nil || score > current.Score || (score == current.Score && len(path) < len(current.Path)) {
+				tokens := make([]string, 0, len(m))
+				for t := range m {
+					tokens = append(tokens, t)
+				}
+				sort.Strings(tokens)
+				bestByItem[id] = &configHit{Group: path[0], Key: path[1], Path: append([]string{}, path...), Matched: tokens, Score: score}
+			}
+		}
+		switch v := value.(type) {
+		case map[string]any:
+			keys := make([]string, 0, len(v))
+			for k := range v {
+				keys = append(keys, k)
+			}
+			sort.Strings(keys)
+			for _, k := range keys {
+				walk(append(path, k), v[k], own(k))
+			}
+		case []any:
+			for i, item := range v {
+				walk(append(path, strconv.Itoa(i)), item, matched)
+			}
+		case string:
+			record(own(v))
+		default:
+			record(matched)
+		}
+	}
+	for key, value := range config {
+		if key == "type" || strings.HasPrefix(key, "_") {
+			continue
+		}
+		walk([]string{key}, value, map[string]bool{})
+	}
+	minimum := 2
+	if len(want) < minimum {
+		minimum = len(want)
+	}
+	hits := []configHit{}
+	for _, hit := range bestByItem {
+		if hit.Score >= minimum && minimum > 0 {
+			hits = append(hits, *hit)
+		}
+	}
+	sort.Slice(hits, func(i, j int) bool {
+		if hits[i].Score != hits[j].Score {
+			return hits[i].Score > hits[j].Score
+		}
+		return strings.Join(hits[i].Path, "/") < strings.Join(hits[j].Path, "/")
+	})
+	if len(hits) > 8 {
+		hits = hits[:8]
+	}
+	for i := range hits {
+		hits[i].URL = configItemURL(token, config, hits[i])
+	}
+	return hits
+}
+
+// configItemURL links to the item editor for list and keyed groups, and to
+// the source page otherwise.
+func configItemURL(token string, config map[string]any, hit configHit) string {
+	base := "/sources/" + url.PathEscape(token)
+	switch group := config[hit.Group].(type) {
+	case []any:
+		if _, err := strconv.Atoi(hit.Key); err == nil {
+			return base + "/items/" + url.PathEscape(hit.Group) + "/" + hit.Key
+		}
+	case map[string]any:
+		if hit.Group != "metrics" && structuredConfigMap(hit.Group, group) {
+			return base + "/map-items/" + url.PathEscape(hit.Group) + "/" + url.PathEscape(hit.Key)
+		}
+	}
+	return base
+}
+
+type sourceLocation struct {
+	Name, Source string
+	Exact        string // link to the entry of a combined metric
+	Hits         []configHit
+	Error        string
+}
+
+// metricSourceConfig renders where in its source's configuration a metric
+// probably comes from.
+func (u *ui) metricSourceConfig(w http.ResponseWriter, r *http.Request, name string) {
+	page := sourceLocation{Name: name}
+	metadata, _ := u.service.metric(r.Context(), name)
+	page.Source, _ = metricSource(metadata)
+	if page.Source == "" {
+		page.Error = "The metric's metadata names no source."
+	} else if config, err := u.service.couch.get(r.Context(), "config", page.Source); err != nil {
+		page.Error = fmt.Sprintf("%s has no configuration document (%v).", page.Source, err)
+	} else if metrics, ok := config["metrics"].(map[string]any); ok && strings.HasPrefix(page.Source, "transformer-") && metrics[name] != nil {
+		page.Exact = "/workshop/combinators/" + url.PathEscape(page.Source) + "/" + url.PathEscape(name)
+	} else {
+		page.Hits = locateInConfig(page.Source, stripCouch(config), name)
+	}
+	var body strings.Builder
+	if err := u.templates.ExecuteTemplate(&body, "metric_source_config", page); err != nil {
+		apiError(w, 500, err)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	_, _ = w.Write([]byte(body.String()))
+}

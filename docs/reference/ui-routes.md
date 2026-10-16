@@ -24,6 +24,7 @@ scan answer with `202 Accepted` and a job placeholder.
 | POST | `/metrics/<name>/lifecycle` | single-metric action; form `action` |
 | GET | `/metrics/<name>/consumers` | consumers panel |
 | GET | `/metrics/<name>/trace` | dependency trace: what the metric depends on and what is built on it |
+| GET | `/metrics/<name>/source-config` | fragment: entries of the source configuration that resemble the metric |
 | GET | `/metrics/<name>/lastvalue` | fragment: newest stored value and its age |
 | GET | `/metrics/<name>/storage` | storage panel |
 

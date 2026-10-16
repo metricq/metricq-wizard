@@ -20,7 +20,7 @@
 </section>
 <div class="metric-detail-grid">
   <section class="panel"><div class="panel-title"><b>Details</b><span>{{template "lifecycle_chips" .Metadata}}</span></div><table class="meta">{{range $key,$value := .Metadata}}<tr><td>{{$key}}</td><td><code>{{json $value}}</code></td></tr>{{end}}</table></section>
-  <section class="panel"><div class="panel-title"><b>Source</b></div><div class="list">{{if .Source}}<a class="list-item" href="{{clientURL .Source}}" hx-get="{{clientURL .Source}}" hx-target="#content" hx-push-url="true"><b>{{.Source}}</b><small>Open source configuration →</small></a>{{else}}<p class="list-item">No producing source declared.</p>{{end}}</div></section>
+  <section class="panel"><div class="panel-title"><b>Source</b></div><div class="list">{{if .Source}}<a class="list-item" href="{{clientURL .Source}}" hx-get="{{clientURL .Source}}" hx-target="#content" hx-push-url="true"><b>{{.Source}}</b><small>Open source configuration →</small></a><div class="list-item"><button class="btn btn-sm btn-outline-secondary" hx-get="/metrics/{{path .Name}}/source-config" hx-target="next .source-slot" hx-swap="innerHTML">Find in configuration</button><div class="source-slot mt-2"></div></div>{{else}}<p class="list-item">No producing source declared.</p>{{end}}</div></section>
   <section class="panel" hx-get="/metrics/{{path .Name}}/consumers" hx-trigger="load" hx-swap="outerHTML"><div class="panel-title"><b>Consumers</b></div><div class="loading">Loading RabbitMQ bindings…</div></section>
   <section class="panel" hx-get="/metrics/{{path .Name}}/storage" hx-trigger="load" hx-swap="outerHTML"><div class="panel-title"><b>Storage</b></div><div class="loading">Checking database configurations…</div></section>
 </div>

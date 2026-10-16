@@ -94,7 +94,12 @@ configured — *Open in WebView* and *Open in codex*, and:
 - **Details**: the full metadata document and lifecycle chips, with the
   single-metric lifecycle buttons. *Mark live-only* is offered only for
   undecided metrics, *Delete metadata* only for non-historic metrics.
-- **Source**: the producing client, linked to its source page.
+- **Source**: the producing client, linked to its source page. *Find in
+  configuration* ranks the entries of the source's configuration by how many
+  parts of the metric name their keys and string values share (names are
+  derived by each source, so this is a hint, not a proof) and links to the
+  item editor of list and keyed entries. For a combined metric it links
+  directly to the combinator entry.
 - **Consumers**: clients whose data queue is bound to the metric (or to `#`)
   on the `metricq.data` exchange, loaded asynchronously from the RabbitMQ
   management API. Queue names are mapped back to client tokens

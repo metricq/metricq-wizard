@@ -387,6 +387,8 @@ func (u *ui) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		u.metricLifecycle(w, r, strings.TrimSuffix(strings.TrimPrefix(p, "/metrics/"), "/lifecycle"))
 	case strings.HasSuffix(p, "/trace") && strings.HasPrefix(p, "/metrics/") && r.Method == http.MethodGet:
 		u.metricTrace(w, r, strings.TrimSuffix(strings.TrimPrefix(p, "/metrics/"), "/trace"))
+	case strings.HasSuffix(p, "/source-config") && strings.HasPrefix(p, "/metrics/") && r.Method == http.MethodGet:
+		u.metricSourceConfig(w, r, strings.TrimSuffix(strings.TrimPrefix(p, "/metrics/"), "/source-config"))
 	case strings.HasSuffix(p, "/lastvalue") && strings.HasPrefix(p, "/metrics/") && r.Method == http.MethodGet:
 		u.metricLastValue(w, r, strings.TrimSuffix(strings.TrimPrefix(p, "/metrics/"), "/lastvalue"))
 	case strings.HasSuffix(p, "/consumers") && strings.HasPrefix(p, "/metrics/") && r.Method == http.MethodGet:

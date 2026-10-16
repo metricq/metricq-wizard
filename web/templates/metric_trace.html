@@ -26,3 +26,13 @@
 <section class="panel"><div class="panel-title"><b>Used by</b><span>{{if .DownErrors}}<span class="badge text-bg-danger">{{.DownErrors}} with problems</span>{{else}}no problems found{{end}}</span></div>
 <div class="trace"><ul class="trace-tree trace-root">{{template "trace_node" .Down}}</ul></div></section>
 {{end}}
+
+{{define "metric_source_config"}}
+<div class="source-config">
+{{if .Error}}<div class="text-secondary small">{{.Error}}</div>
+{{else if .Exact}}<a class="btn btn-sm btn-primary" href="{{.Exact}}" hx-get="{{.Exact}}" hx-target="#content" hx-push-url="true">Open the combinator entry</a>
+{{else if .Hits}}<div class="small text-secondary mb-1">Entries of {{.Source}} sharing the most name parts (a hint, names are derived by the source):</div>
+{{range .Hits}}<div class="list-item"><a href="{{.URL}}" hx-get="{{.URL}}" hx-target="#content" hx-push-url="true"><b>{{range $i, $p := .Path}}{{if $i}} › {{end}}{{$p}}{{end}}</b></a><small>matches {{range .Matched}}<span class="badge text-bg-light border fw-normal">{{.}}</span> {{end}}</small></div>{{end}}
+{{else}}<div class="text-secondary small">No entry of {{.Source}} resembles this metric name.</div>{{end}}
+</div>
+{{end}}
