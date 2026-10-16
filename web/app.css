@@ -181,7 +181,7 @@ pre, .editor { background: #fff; color: #1b2a38; border: 1px solid var(--bs-bord
 .lv { cursor: pointer; }
 
 /* Metric page */
-.metric-title { font-size: 24px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 600; letter-spacing: -.01em; }
+.page-title h1.metric-title { overflow-wrap: normal; font-size: 20px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 600; letter-spacing: -.01em; }
 .metric-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 18px; }
 .metric-tiles > .panel, .metric-tiles > .panel + .panel { margin-top: 0; }
 .panel.stat { padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
@@ -216,3 +216,4 @@ main:focus, main:focus-visible { outline: none; }
 .meta td .metric-name, .meta td a { overflow-wrap: break-word; }
 .workshop-table td:nth-child(2) { min-width: 20rem; }
 .workshop-table td:nth-child(3), .workshop-table td:nth-child(4), .workshop-table td:nth-child(7) { white-space: nowrap; }
+.stat .badge { white-space: normal; text-align: left; }

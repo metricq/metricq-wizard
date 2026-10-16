@@ -423,6 +423,18 @@ func (s *service) checkHistory(ctx context.Context, c *issueChecker, m map[strin
 	}
 	c.set(ctx, undead, "undead", "warning", "metric", name, m, map[string]any{"source": source, "last_timestamp": last, "archived": m["archived"]})
 
+	// the sampling rate is only judged for metrics that deliver data now;
+	// stale ones are reported by the stale check
+	if !candidate && !archived {
+		rate := s.measureRate(ctx, name, m)
+		c.set(ctx, rate.Error == "" && rate.mismatch(), "rate_mismatch", "warning", "metric", name, m, map[string]any{
+			"source": source, "declared_rate": rate.Declared, "measured_rate": rate.Measured,
+			"samples": rate.Samples, "window_seconds": int64(rate.Window.Seconds()),
+		})
+	} else {
+		c.set(ctx, false, "rate_mismatch", "warning", "metric", name, m, nil)
+	}
+
 	actx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	resp, _, err := s.history.Request(actx, name, time.Unix(0, 0), time.Now(), 0, metricq.HistoryRequestTypeAggregate)

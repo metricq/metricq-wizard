@@ -44,7 +44,20 @@ that still finds it.
 | `stale` | error | the last value is older than 1 min + one sampling interval (`1/rate`, or `interval`) + the runtime of the request, and the metric is not archived; `stale_confirmed` is true when the previous scan saw the same last value |
 | `serious_clock_error` | error | the last value lies more than one minute ahead of the wizard's clock when the answer arrived |
 | `undead` | warning | the metric is archived but has a value newer than its `archived` time |
+| `rate_mismatch` | warning | the measured sampling rate differs from the declared one (`rate`, or `1/interval`) by more than a factor of 1.3 (see below); only for metrics that deliver data and have at least 5 samples in the window |
 | `infinite` | info | minimum or maximum over the whole history is not finite; only checked for metrics that have values (an empty aggregate is not reported) |
+
+#### Sampling rate
+
+The wizard counts the samples stored in a recent window and divides by the time
+the data covers (`count / active_time` of one aggregate request). The window
+holds about 30 samples at the declared rate, but is between one minute and one
+hour long. A metric whose rate is not declared is measured over five minutes for
+display only. Deviations of up to a factor of 1.3 in either direction are
+ignored: sources jitter and the window has edges. Metrics that are stale or
+archived are not measured, and live-only metrics cannot be measured because
+the history has no data for them. The same measurement is shown on the
+[metric page](metric-library.md#metric-page).
 
 ### Clients
 

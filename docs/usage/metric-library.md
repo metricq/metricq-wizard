@@ -104,6 +104,11 @@ of the metric show as a banner. Below, four tiles answer the first questions:
 
 - **Last stored value** (stored metrics): the newest value from the history
   with its age, red if older than the metric's allowed age.
+- **Sampling rate** (stored metrics): the declared rate in plain words, e.g.
+  *100 Hz (every 10 ms)* or *every 10 s (0.1 Hz)*, taken from `rate` or
+  `interval`, and the rate measured from the stored data. A green badge means
+  they match, red means they differ by more than a factor of 1.3
+  ([how it is measured](cluster-health.md#sampling-rate)).
 - **Source**: the producing client with its discovery state (answering or
   not), linked to its source page. *Find in
   configuration* ranks the entries of the source's configuration by how many

@@ -162,6 +162,19 @@ func explainIssueAt(doc map[string]any, now time.Time) issueExplanation {
 			Meaning: "The metric was archived as gone, but a source still produces data for it.",
 			Action:  "Stop the producer or its metric, or unarchive the metric.",
 		}
+	case "rate_mismatch":
+		declared, _ := doc["declared_rate"].(float64)
+		measured, _ := doc["measured_rate"].(float64)
+		e := issueExplanation{
+			Title:   "Sampling rate differs from the metadata",
+			Finding: fmt.Sprintf("Declared %s, measured %s; %v samples in the last %s.", rateText(declared), rateText(measured), doc["samples"], periodText(numberOr(doc["window_seconds"], 0))),
+			Meaning: "The source delivers values at a different rate than it declares. Alerts and dashboards that rely on the rate (stale detection, panel intervals, database intervals) then misjudge the metric.",
+			Action:  "If the data is right, correct rate or interval in the source's configuration. If the declared rate is right, find out why values are missing or sent too often (source load, network, a second producer).",
+		}
+		if measured > declared {
+			e.Meaning += " More values arrive than declared: check for a second producer of the same metric."
+		}
+		return e
 	case "infinite":
 		return issueExplanation{
 			Title:   "Infinite or NaN values",
@@ -235,4 +248,11 @@ func explainIssueAt(doc map[string]any, now time.Time) issueExplanation {
 		return e
 	}
 	return issueExplanation{Title: strings.ReplaceAll(kind, "_", " "), Finding: issueDetails(doc)}
+}
+
+func numberOr(v any, fallback float64) float64 {
+	if f, ok := numberValue(v); ok {
+		return f
+	}
+	return fallback
 }

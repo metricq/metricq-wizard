@@ -345,6 +345,10 @@ func newUI(service *service, files fs.FS) (*ui, error) {
 		},
 		"issueDetails": issueDetails,
 		"explainIssue": explainIssue,
+		"rateText":     metadataRateText,
+		"breakable": func(name string) template.HTML {
+			return template.HTML(strings.ReplaceAll(template.HTMLEscapeString(name), ".", ".<wbr>"))
+		},
 		"facetHas": func(values []facetValue, value string) bool {
 			for _, v := range values {
 				if v.Value == value {
@@ -402,6 +406,8 @@ func (u *ui) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		u.metricLifecycle(w, r, strings.TrimSuffix(strings.TrimPrefix(p, "/metrics/"), "/lifecycle"))
 	case strings.HasSuffix(p, "/trace") && strings.HasPrefix(p, "/metrics/") && r.Method == http.MethodGet:
 		u.metricTrace(w, r, strings.TrimSuffix(strings.TrimPrefix(p, "/metrics/"), "/trace"))
+	case strings.HasSuffix(p, "/rate") && strings.HasPrefix(p, "/metrics/") && r.Method == http.MethodGet:
+		u.metricRate(w, r, strings.TrimSuffix(strings.TrimPrefix(p, "/metrics/"), "/rate"))
 	case strings.HasSuffix(p, "/scan") && strings.HasPrefix(p, "/metrics/") && r.Method == http.MethodPost:
 		u.scanMetric(w, r, strings.TrimSuffix(strings.TrimPrefix(p, "/metrics/"), "/scan"))
 	case strings.HasSuffix(p, "/source-config") && strings.HasPrefix(p, "/metrics/") && r.Method == http.MethodGet:

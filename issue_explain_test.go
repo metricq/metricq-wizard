@@ -7,7 +7,7 @@ import (
 )
 
 func TestExplainIssueCoversAllCheckedTypes(t *testing.T) {
-	types := []string{"missing_historic", "missing_metadata", "invalid_name", "missing_taxonomy", "timeout", "errored", "no_value", "stale", "serious_clock_error", "undead", "infinite", "not_answering", "never_discovered", "reconfigure_failed", "backlog", "state_unreachable", "combinator_no_worker", "combinator_error", "combinator_backlog"}
+	types := []string{"missing_historic", "missing_metadata", "invalid_name", "missing_taxonomy", "timeout", "errored", "no_value", "stale", "serious_clock_error", "undead", "infinite", "rate_mismatch", "not_answering", "never_discovered", "reconfigure_failed", "backlog", "state_unreachable", "combinator_no_worker", "combinator_error", "combinator_backlog"}
 	for _, kind := range types {
 		e := explainIssue(map[string]any{"type": kind})
 		if e.Title == "" || e.Meaning == "" || e.Action == "" || strings.Contains(e.Title, "_") {
