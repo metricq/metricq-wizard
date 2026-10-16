@@ -12,7 +12,7 @@
   --bs-link-hover-color: #14354b;
   --bs-link-hover-color-rgb: 20, 53, 75;
   --bs-body-color: #182230;
-  --bs-body-bg: #fff;
+  --bs-body-bg: #edf1f5;
   --bs-border-color: #c3cfd9;
   --bs-secondary-color: #46566a;
   --bs-secondary-rgb: 70, 86, 106;
@@ -86,9 +86,13 @@ a.btn:hover, .nav-link:hover, .navbar-brand:hover { text-decoration: none; }
 .navbar-search .form-control::placeholder { color: #b5cbd8; }
 .navbar-search .form-control:focus { background: #0f2a3b; color: #fff; }
 
-/* All content sits on white; structure comes from borders, not from grey fills */
-body, main, .section-nav { background: #fff; }
-.panel, .metric-inspector, .tile { box-shadow: none; }
+/* The page is light grey; every box with content (panels, lists, tables, forms, dialogs) is white */
+body { background: var(--bs-body-bg); }
+.section-nav { background: #fff; }
+.panel, .metric-inspector, .tile, .catalog-search { box-shadow: 0 1px 2px rgba(16, 47, 70, .08); }
+.table { --bs-table-bg: #fff; }
+.dropdown-menu { --bs-dropdown-bg: #fff; }
+.page-link { --bs-pagination-bg: #fff; }
 .table > thead > tr > th, #catalog-results thead th { background: #fff; border-bottom: 2px solid var(--bs-border-color); }
 .table-hover > tbody > tr:hover > * { --bs-table-hover-bg: #f1f6f9; }
 .form-control, .form-select { background-color: #fff; }

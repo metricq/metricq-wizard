@@ -76,12 +76,14 @@ pre, .editor { background: #fff; color: #1b2a38; border: 1px solid var(--bs-bord
 .data-table td:last-child, .data-table td:nth-last-child(2) { white-space: nowrap; }
 .table-scroll { overflow-x: auto; }
 .metric-name { font-weight: 600; overflow-wrap: anywhere; }
-.metric-description { max-width: 65ch; }
+.metric-description { display: block; max-width: 65ch; font-size: .85em; color: var(--bs-secondary-color); margin-top: 2px; }
 .link-list { max-height: 18rem; overflow: auto; }
 .live-value { font: 700 42px/1.1 ui-monospace, monospace; color: var(--bs-primary); margin: 12px 0; }
 
 /* Catalog */
 .catalog-search { margin-bottom: 18px; }
+.catalog-search, #client-filter { background: #fff; border: 1px solid var(--bs-border-color); border-radius: 8px; padding: 14px 18px; }
+#client-filter { margin-bottom: 18px; }
 .catalog-workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
 .catalog-workspace:has(.metric-inspector:not([hidden])) { grid-template-columns: minmax(0, 1fr) 310px; }
 .metric-inspector { min-width: 0; }
