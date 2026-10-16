@@ -56,7 +56,12 @@ hour long. A metric whose rate is not declared is measured over five minutes for
 display only. Deviations of up to a factor of 1.3 in either direction are
 ignored: sources jitter and the window has edges. Metrics that are stale or
 archived are not measured, and live-only metrics cannot be measured because
-the history has no data for them. The same measurement is shown on the
+the history has no data for them; the wizard never subscribes to metrics to
+measure them. With tens of thousands of metrics one history request each per
+scan is too much, so a full scan measures only `WIZARD_RATE_CHECK_PER_SCAN`
+metrics (default 500), continuing round-robin where the previous scan stopped;
+the other metrics keep their last result. *Check this metric now* and the
+metric page always measure. The same measurement is shown on the
 [metric page](metric-library.md#metric-page).
 
 ### Clients

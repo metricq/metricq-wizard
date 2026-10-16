@@ -71,3 +71,31 @@ func TestExplainRateMismatch(t *testing.T) {
 		t.Fatalf("finding = %q", e.Finding)
 	}
 }
+
+func TestRateCheckSetRoundRobin(t *testing.T) {
+	s := &service{cfg: config{RateCheckPerScan: 2}}
+	docs := []map[string]any{{"id": "d"}, {"id": "a"}, {"id": "c"}, {"id": "b"}, {"id": "e"}}
+	seen := map[string]int{}
+	for scan := 0; scan < 5; scan++ {
+		set := s.rateCheckSet(docs)
+		if len(set) != 2 {
+			t.Fatalf("scan %d checked %d metrics, want the budget of 2", scan, len(set))
+		}
+		for name := range set {
+			seen[name]++
+		}
+	}
+	for _, name := range []string{"a", "b", "c", "d", "e"} {
+		if seen[name] != 2 {
+			t.Fatalf("after 5 scans of 2, every metric should be checked twice: %v", seen)
+		}
+	}
+	s.cfg.RateCheckPerScan = 0
+	if len(s.rateCheckSet(docs)) != 0 {
+		t.Fatal("a budget of 0 disables the check")
+	}
+	s.cfg.RateCheckPerScan = 100
+	if len(s.rateCheckSet(docs)) != 5 {
+		t.Fatal("a budget above the number of metrics checks all of them")
+	}
+}

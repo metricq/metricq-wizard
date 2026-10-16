@@ -23,6 +23,9 @@ type service struct {
 	couch     *couch
 	closeOnce sync.Once
 	scanMu    sync.RWMutex
+	// rateCursor is where the next full scan continues its round-robin
+	// through the metrics for the sampling rate check.
+	rateCursor int
 	// issueWriteMu serialises writers of the issues database: the full scan
 	// and scans of single metrics.
 	issueWriteMu sync.Mutex

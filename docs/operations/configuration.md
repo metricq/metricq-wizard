@@ -19,6 +19,7 @@ back to the default.
 | `WIZARD_COMBINATOR_STATE` | empty | `token=http://host:port,…`: observation addresses of metricq-gombinator instances for [worker status](../usage/metric-workshop.md#worker-status) |
 | `WIZARD_REQUIRED_FIELDS` | empty | Comma-separated taxonomy fields every metric should have, e.g. `site,room`; marked on the [Metadata](../usage/metadata.md) page and reported by the health scan |
 | `WIZARD_HEALTH_INTERVAL` | `15m` | Interval of the background [health scan](../usage/cluster-health.md) (Go duration); `0` disables it |
+| `WIZARD_RATE_CHECK_PER_SCAN` | `500` | How many stored metrics a full health scan checks for a sampling rate that differs from the metadata. The scan continues round-robin where the previous one stopped, so every metric is measured eventually (50,000 metrics at 500 per scan: all after 100 scans). `0` disables the check in the scan; the metric page and *Check this metric now* always measure |
 | `WIZARD_BACKLOG_THRESHOLD` | `10000` | Ready messages in a client's data queues from which a `backlog` issue is reported |
 | `WIZARD_USER_HEADER` | empty | Request header with the user name set by an authenticating proxy, used when the wizard does not authenticate itself |
 

@@ -129,6 +129,9 @@ func (st *issueStore) set(ctx context.Context, active bool, issueType, severity,
 type issueChecker struct {
 	store  *issueStore
 	ignore []rule
+	// rate holds the metrics whose sampling rate is measured in this scan;
+	// the others keep their last result.
+	rate map[string]bool
 }
 
 func (c *issueChecker) set(ctx context.Context, active bool, issueType, severity, scopeType, scope string, metadata map[string]any, extra map[string]any) {
@@ -195,6 +198,29 @@ func (s *service) runHealthScan(ctx context.Context, trigger string) error {
 	return err
 }
 
+// rateCheckSet picks the next RateCheckPerScan historic metrics, continuing
+// where the previous scan stopped and wrapping around, so that every metric
+// is measured eventually without one history request per metric per scan.
+func (s *service) rateCheckSet(historic []map[string]any) map[string]bool {
+	set := map[string]bool{}
+	budget := s.cfg.RateCheckPerScan
+	if budget <= 0 || len(historic) == 0 {
+		return set
+	}
+	budget = min(budget, len(historic))
+	names := make([]string, 0, len(historic))
+	for _, m := range historic {
+		names = append(names, fmt.Sprint(m["id"]))
+	}
+	sort.Strings(names)
+	start := s.rateCursor % len(names)
+	for i := 0; i < budget; i++ {
+		set[names[(start+i)%len(names)]] = true
+	}
+	s.rateCursor = (start + budget) % len(names)
+	return set
+}
+
 var errMetricScanBusy = errors.New("another health scan is running; try again when it has finished")
 
 // scanMetric runs the health checks for one metric (metadata, history and
@@ -232,6 +258,7 @@ func (s *service) scanMetric(ctx context.Context, name string) error {
 		return err
 	}
 	m["id"] = name
+	checker.rate = map[string]bool{name: true}
 	s.checkMetadata(ctx, checker, name, m)
 	if value, ok := m["historic"].(bool); ok && value && s.history != nil {
 		s.checkHistory(ctx, checker, m)
@@ -285,6 +312,7 @@ func (s *service) healthScan(ctx context.Context) error {
 		}
 	}
 
+	checker.rate = s.rateCheckSet(historic)
 	s.setScan(func(st *healthScanState) { st.Phase, st.Total = "history", len(historic) })
 	if s.history == nil {
 		s.setScan(func(st *healthScanState) { st.HistoryUnavailable = true })
@@ -426,11 +454,13 @@ func (s *service) checkHistory(ctx context.Context, c *issueChecker, m map[strin
 	// the sampling rate is only judged for metrics that deliver data now;
 	// stale ones are reported by the stale check
 	if !candidate && !archived {
-		rate := s.measureRate(ctx, name, m)
-		c.set(ctx, rate.Error == "" && rate.mismatch(), "rate_mismatch", "warning", "metric", name, m, map[string]any{
-			"source": source, "declared_rate": rate.Declared, "measured_rate": rate.Measured,
-			"samples": rate.Samples, "window_seconds": int64(rate.Window.Seconds()),
-		})
+		if c.rate[name] {
+			rate := s.measureRate(ctx, name, m)
+			c.set(ctx, rate.Error == "" && rate.mismatch(), "rate_mismatch", "warning", "metric", name, m, map[string]any{
+				"source": source, "declared_rate": rate.Declared, "measured_rate": rate.Measured,
+				"samples": rate.Samples, "window_seconds": int64(rate.Window.Seconds()),
+			})
+		}
 	} else {
 		c.set(ctx, false, "rate_mismatch", "warning", "metric", name, m, nil)
 	}

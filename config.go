@@ -17,10 +17,13 @@ type config struct {
 	RequiredFields                          []string
 	RequestTimeout, HealthInterval          time.Duration
 	BacklogThreshold                        int
+	// RateCheckPerScan is how many metrics a full health scan checks for a
+	// sampling rate that differs from the metadata; 0 disables the check there.
+	RateCheckPerScan int
 }
 
 func configFromEnv() config {
-	c := config{ListenAddr: ":8080", MetricQServer: "amqp://admin:admin@localhost:5672/", MetricQToken: "metricq-wizard", CouchDBURL: "http://admin:admin@localhost:5984", RabbitMQAPIURL: "http://admin:admin@localhost:15672/api", RabbitMQDataVHost: "/", RequestTimeout: 20 * time.Second, HealthInterval: 15 * time.Minute, BacklogThreshold: 10000}
+	c := config{ListenAddr: ":8080", MetricQServer: "amqp://admin:admin@localhost:5672/", MetricQToken: "metricq-wizard", CouchDBURL: "http://admin:admin@localhost:5984", RabbitMQAPIURL: "http://admin:admin@localhost:15672/api", RabbitMQDataVHost: "/", RequestTimeout: 20 * time.Second, HealthInterval: 15 * time.Minute, BacklogThreshold: 10000, RateCheckPerScan: 500}
 	set := func(key string, dst *string) {
 		if v := strings.TrimSpace(os.Getenv(key)); v != "" {
 			*dst = v
@@ -47,6 +50,9 @@ func configFromEnv() config {
 		} else if v == "0" {
 			c.HealthInterval = 0
 		}
+	}
+	if v, err := strconv.Atoi(strings.TrimSpace(os.Getenv("WIZARD_RATE_CHECK_PER_SCAN"))); err == nil && v >= 0 {
+		c.RateCheckPerScan = v
 	}
 	if v, err := strconv.Atoi(strings.TrimSpace(os.Getenv("WIZARD_BACKLOG_THRESHOLD"))); err == nil && v > 0 {
 		c.BacklogThreshold = v
