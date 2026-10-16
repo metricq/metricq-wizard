@@ -10,6 +10,11 @@ The Library is a catalog of all metrics. Every combination of search and
 filters has its own URL (`/metrics?q=…&mode=…&state=…&archived=…&hidden=…&database=…&issue=…&f.<field>=…&offset=…`),
 so a view can be bookmarked or shared.
 
+The table shows name, source, unit and lifecycle chips. A red *error* or amber
+*issue* badge marks metrics with an open error or warning from the last
+[health scan](cluster-health.md); info issues (such as missing metadata) are
+not marked.
+
 | Control | Effect |
 | --- | --- |
 | **Search in: Metric name** | The term must match the beginning of a dot-separated name component: `cpu` and `cpu.us` find `localhost.cpu.usage`, `pu` does not (it finds `….publish_in.rate`). Case-sensitive. |

@@ -57,6 +57,9 @@ type metricsPage struct {
 	First, Last      int
 	PrevURL, NextURL string
 	Return           string
+	// IssueLevels maps metric names to their worst open health issue
+	// ("error" or "warning").
+	IssueLevels map[string]string
 }
 type metricPage struct {
 	Back                   string
@@ -581,6 +584,7 @@ func (u *ui) catalogPage(ctx context.Context, q catalogQuery) metricsPage {
 		result.Metrics[i].Tags = taxonomyTags(result.Metrics[i].Metadata)
 	}
 	page.Metrics, page.Total, page.Exact = result.Metrics, result.Total, result.Exact
+	page.IssueLevels = u.service.issueLevels(ctx)
 	if result.Legacy {
 		page.Notice = "This metricq-manager predates the catalog: it searches historic metrics only and reports no totals. Update the manager to see all metrics."
 	}

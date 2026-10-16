@@ -191,3 +191,4 @@ pre, .editor { background: #111b24; color: #d7e6ee; border-radius: 7px; padding:
 .form-check-input { width: 1.15em; height: 1.15em; margin-top: 0; }
 .facets { display: flex; flex-wrap: wrap; gap: 0 14px; margin-top: 4px; }
 .facets label { flex: 0 1 220px; min-width: 160px; }
+.source-cell { color: var(--bs-secondary-color); overflow-wrap: anywhere; }

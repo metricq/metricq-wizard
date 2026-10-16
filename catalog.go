@@ -182,6 +182,32 @@ func flagArg(v string) any {
 
 // issueNames maps every issue type, and "any", to the metrics with an issue
 // of that type.
+// issueLevels maps metric names to the worst severity of their open health
+// issues: "error" if any is an error, "warning" if any is a warning; info
+// issues are left out so that the badge stays meaningful.
+func (s *service) issueLevels(ctx context.Context) map[string]string {
+	docs, err := s.couch.list(ctx, "issues")
+	if err != nil {
+		return nil
+	}
+	levels := map[string]string{}
+	for _, doc := range docs {
+		if doc["scope_type"] != "metric" {
+			continue
+		}
+		name := fmt.Sprint(doc["scope"])
+		switch fmt.Sprint(doc["severity"]) {
+		case "error":
+			levels[name] = "error"
+		case "warning":
+			if levels[name] == "" {
+				levels[name] = "warning"
+			}
+		}
+	}
+	return levels
+}
+
 func (s *service) issueNames(ctx context.Context) (map[string][]string, error) {
 	docs, err := s.couch.list(ctx, "issues")
 	if err != nil {
