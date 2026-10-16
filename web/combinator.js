@@ -1,6 +1,6 @@
 (() => {
   const ops = ['+', '-', '*', '/', 'sum', 'min', 'max', 'throttle'];
-  const el = (tag, attrs = {}, text = '') => { const x = document.createElement(tag); Object.entries(attrs).forEach(([k,v]) => k === 'class' ? x.className = v : x.setAttribute(k,v)); x.textContent = text; return x; };
+  const el = (tag, attrs = {}, text = '') => { const x = document.createElement(tag); Object.entries(attrs).forEach(([k,v]) => k === 'class' ? x.className = v : x.setAttribute(k,v)); x.textContent = text; if (!attrs.class) { if (tag === 'select') x.className = 'form-select form-select-sm'; else if (tag === 'input') x.className = 'form-control form-control-sm'; } return x; };
   const kind = n => typeof n === 'number' ? 'number' : typeof n === 'string' ? 'metric' : 'operation';
   const inputsOf = node => ['+','-','*','/'].includes(node.operation)
     ? [node.left ?? 0, node.right ?? 0]
@@ -23,7 +23,7 @@
       if (kind(node)==='metric') { const x=el('input',{type:'text',value:node,placeholder:'metric.name'}); x.oninput=()=>{node=x.value;replace(node);sync();}; controls.append(x); }
       else if (kind(node)==='number') { const x=el('input',{type:'number',step:'any',value:node}); x.oninput=()=>{node=Number(x.value);replace(node);sync();}; controls.append(x); }
       else { const s=el('select'); ops.forEach(v=>{const o=el('option',{value:v},v);o.selected=node.operation===v;s.append(o);}); s.onchange=()=>{const children=inputsOf(node);node={operation:s.value};setInputs(node,children);replace(node);draw();sync();}; controls.append(s); if(node.operation==='throttle'){const x=el('input',{type:'text',value:node.cooldown_period??'10s',placeholder:'10s',title:'Cooldown period (duration)'});x.oninput=()=>{node.cooldown_period=x.value;sync();};controls.append(x);} }
-      if(removable){const b=el('button',{type:'button',class:'danger compact'},'Remove');b.onclick=()=>replace(undefined);controls.append(b);} type.onchange=()=>{node=type.value==='metric'?'':type.value==='number'?0:{operation:'sum',inputs:[]};replace(node);draw();sync();}; box.append(controls);
+      if(removable){const b=el('button',{type:'button',class:'btn btn-sm btn-outline-danger'},'Remove');b.onclick=()=>replace(undefined);controls.append(b);} type.onchange=()=>{node=type.value==='metric'?'':type.value==='number'?0:{operation:'sum',inputs:[]};replace(node);draw();sync();}; box.append(controls);
       if(kind(node)==='operation') {
         const children=el('div',{class:'expression-children'}), inputs=inputsOf(node);
         const fixed=['+','-','*','/'].includes(node.operation)?2:node.operation==='throttle'?1:Infinity;
@@ -35,7 +35,7 @@
           setInputs(node,inputs);draw();sync();
         })));
         if(fixed===Infinity) {
-          const b=el('button',{type:'button',class:'compact'},'Add input');
+          const b=el('button',{type:'button',class:'btn btn-sm btn-outline-secondary'},'Add input');
           b.onclick=()=>{inputs.push('');setInputs(node,inputs);draw();sync();};children.append(b);
         }
         box.append(children);

@@ -68,7 +68,7 @@ pre, .editor { background: #fff; color: #1b2a38; border: 1px solid var(--bs-bord
 
 /* Tables */
 .meta { width: 100%; border-collapse: collapse; }
-.meta td, .meta th { padding: 12px 14px; border-bottom: 1px solid #dde5eb; vertical-align: top; overflow-wrap: anywhere; }
+.meta td, .meta th { padding: 12px 14px; border-bottom: 1px solid #dde5eb; vertical-align: top; overflow-wrap: break-word; }
 .meta th { text-align: left; font-weight: 550; font-size: 12px; background: #fff; color: #34465a; border-bottom: 2px solid var(--bs-border-color); white-space: nowrap; }
 .meta td:first-child { color: var(--bs-secondary-color); }
 .meta input:not([type=checkbox]), .meta select { padding: 6px; min-width: 90px; }
@@ -208,3 +208,9 @@ main:focus, main:focus-visible { outline: none; }
 .dlg .advanced { padding: 12px 18px; }
 .dlg .advanced summary { color: var(--bs-body-color); font-weight: 600; }
 .dlg .list-item { padding: 10px 18px; }
+.expression-controls .form-select { width: auto; }
+.expression-controls .form-control { width: auto; flex: 1 1 16rem; }
+/* metric names break at dots, never inside a word; wide tables scroll */
+.meta td .metric-name, .meta td a { overflow-wrap: break-word; }
+.workshop-table td:nth-child(2) { min-width: 20rem; }
+.workshop-table td:nth-child(3), .workshop-table td:nth-child(4), .workshop-table td:nth-child(7) { white-space: nowrap; }
