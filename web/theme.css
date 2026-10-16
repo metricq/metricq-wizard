@@ -12,7 +12,7 @@
   --bs-link-hover-color: #14354b;
   --bs-link-hover-color-rgb: 20, 53, 75;
   --bs-body-color: #182230;
-  --bs-body-bg: #edf1f5;
+  --bs-body-bg: #fff;
   --bs-border-color: #c3cfd9;
   --bs-secondary-color: #46566a;
   --bs-secondary-rgb: 70, 86, 106;
@@ -85,3 +85,17 @@ a.btn:hover, .nav-link:hover, .navbar-brand:hover { text-decoration: none; }
 .navbar-search .form-control { background: #0f2a3b; border-color: #4d7287; color: #fff; }
 .navbar-search .form-control::placeholder { color: #b5cbd8; }
 .navbar-search .form-control:focus { background: #0f2a3b; color: #fff; }
+
+/* All content sits on white; structure comes from borders, not from grey fills */
+body, main, .section-nav { background: #fff; }
+.panel, .metric-inspector, .tile { box-shadow: none; }
+.table > thead > tr > th, #catalog-results thead th { background: #fff; border-bottom: 2px solid var(--bs-border-color); }
+.table-hover > tbody > tr:hover > * { --bs-table-hover-bg: #f1f6f9; }
+.form-control, .form-select { background-color: #fff; }
+.form-control:disabled, .form-select:disabled { background-color: #f3f5f7; }
+.alert { --bs-alert-bg: #fff; --bs-alert-color: var(--bs-body-color); --bs-alert-border-color: var(--bs-border-color); border-left-width: 5px; }
+.alert-warning { border-left-color: #e0a800; }
+.alert-danger { border-left-color: var(--bs-danger); }
+.alert-info { border-left-color: var(--bs-info); }
+.alert-success { border-left-color: #156f46; }
+.alert-link { color: var(--bs-link-color); }

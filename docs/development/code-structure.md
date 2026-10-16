@@ -98,6 +98,9 @@ their results with idiomorph (`hx-swap="morph:outerHTML"`), which keeps focus
 and scroll position; the live chart of a metric is a uPlot chart fed by the
 `/api/live` WebSocket (last 300 points).
 
+Content is always on a white background: page, panels, tables, forms,
+alerts, code blocks and the chart are white and separated by borders, not
+grey fills. Only the header, badges, buttons and hover states are coloured.
 Contrast rules: text reaches at least 4.5:1 against its background and is not
 smaller than 12 px; `theme.css` therefore darkens Bootstrap's secondary text,
 borders, outline buttons and light badges. Check new pages by scanning the
