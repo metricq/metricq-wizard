@@ -182,6 +182,8 @@ type clientPage struct {
 	Produced, Consumed, Backups []string
 	ConfigHash                  string
 	Active, Missing             bool
+	// DB is the prepared configuration of a db-* client.
+	DB *databaseView
 }
 type backupPage struct {
 	Token, ID, Kind, ReturnURL, RestoreURL string
@@ -933,7 +935,11 @@ func (u *ui) client(w http.ResponseWriter, r *http.Request, rest string) {
 			return
 		}
 		backups, _ := u.backups(r.Context(), token)
-		u.render(w, r, "client_detail", token, clientPage{Token: token, Config: cfg, Missing: cfg == nil, Discovery: discovery, Backups: backups, ConfigHash: configEntryHash(cfg), Active: u.answering(r.Context(), token)})
+		page := clientPage{Token: token, Config: cfg, Missing: cfg == nil, Discovery: discovery, Backups: backups, ConfigHash: configEntryHash(cfg), Active: u.answering(r.Context(), token)}
+		if cfg != nil && strings.HasPrefix(token, "db-") {
+			page.DB = newDatabaseView(cfg)
+		}
+		u.render(w, r, "client_detail", token, page)
 		return
 	}
 	if len(parts) == 1 && r.Method == http.MethodDelete {

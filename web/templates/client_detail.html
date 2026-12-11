@@ -22,6 +22,29 @@
 <div class="tab-links" role="tablist" aria-label="Client sections"><button class="btn btn-primary" role="tab" type="button" data-tab="overview" aria-controls="client-overview" aria-selected="true" id="client-tab-overview">Overview</button><button class="btn btn-primary" role="tab" type="button" data-tab="configuration" aria-controls="client-configuration" aria-selected="false" id="client-tab-configuration">Configuration</button><button class="btn btn-primary" role="tab" type="button" data-tab="history" aria-controls="client-history" aria-selected="false" id="client-tab-history">History</button></div>
 <div data-tab-panel="overview" id="client-overview" role="tabpanel" aria-labelledby="client-tab-overview">
 {{if .Missing}}<section class="panel"><div class="list-item warning">This client answers discovery but has no configuration document.</div></section>{{end}}
+{{with .DB}}
+<div class="db-grid">
+  <section class="panel">
+    <div class="panel-title"><b>Settings</b><span class="small text-secondary">edit in Configuration</span></div>
+    {{if .Settings}}<dl class="settings-list">{{range .Settings}}<dt>{{.Key}}</dt><dd>{{.Value}}</dd>{{end}}</dl>
+    {{else}}<div class="empty-state small">No settings in the configuration document; this database reads them from elsewhere (e.g. a file).</div>{{end}}
+  </section>
+  <section class="panel">
+    <div class="panel-title"><b>Stored metrics <span class="text-secondary fw-normal">{{len .Metrics}}</span>{{if .Problems}} <span class="badge text-bg-danger">{{.Problems}} invalid</span>{{end}}</b>
+      <span class="d-flex gap-2"><input class="form-control form-control-sm" type="search" placeholder="Filter…" data-filter-rows="#db-metrics tbody" style="width:14rem" aria-label="Filter stored metrics">
+      <a class="btn btn-sm btn-outline-secondary" href="/workshop?load=database&amp;load_id={{urlquery $.Token}}" hx-get="/workshop?load=database&amp;load_id={{urlquery $.Token}}" hx-target="#content" hx-push-url="true">Change intervals…</a></span></div>
+    {{if .ListOnly}}<div class="alert alert-info m-3 small">The metrics are a list of names without intervals; the database uses its defaults.</div>{{end}}
+    {{if .Metrics}}<div class="table-scroll db-table-wrap"><table class="table table-hover align-middle mb-0" id="db-metrics">
+      <thead><tr><th>Metric</th>{{if not .ListOnly}}<th>Finest interval</th><th>Coarsest interval</th><th>Factor</th><th>Levels</th><th>Mode</th>{{end}}</tr></thead>
+      <tbody>{{range .Metrics}}<tr>
+        <td><a class="metric-name" href="/metrics/{{path (or .Input .Name)}}" hx-get="/metrics/{{path (or .Input .Name)}}" hx-target="#content" hx-push-url="true">{{breakable (or .Input .Name)}}</a>{{if .Input}}<span class="metric-description">stored as {{.Name}}</span>{{end}}
+          {{with .Invalid}}<div class="text-danger small">{{.}}</div>{{end}}</td>
+        {{if not $.DB.ListOnly}}<td title="{{.MinExact}}">{{.Min}}</td><td title="{{.MaxExact}}">{{.Max}}</td><td>{{if .Factor}}×{{.Factor}}{{end}}</td><td>{{if .Levels}}{{.Levels}}{{end}}</td><td>{{.Mode}}</td>{{end}}
+      </tr>{{end}}</tbody></table></div>
+    {{else}}<div class="empty-state">No metrics configured.</div>{{end}}
+  </section>
+</div>
+{{end}}
 <div hx-get="/clients/{{path .Token}}/metrics" hx-trigger="load" hx-swap="outerHTML"><section class="panel loading">Loading produced and consumed metrics…</section></div>
 <details class="panel advanced"><summary>Discovery details</summary>{{if .Discovery}}<table class="meta">{{range $key,$value := .Discovery}}<tr><td>{{$key}}</td><td><code>{{json $value}}</code></td></tr>{{end}}</table>{{else}}<p>Client has not answered discovery yet.</p>{{end}}</details>
 </div>

@@ -279,6 +279,16 @@ main:focus, main:focus-visible { outline: none; }
 .change-meta { font-size: 13px; color: var(--bs-secondary-color); }
 .empty-state b { color: var(--bs-body-color); }
 
+/* Database page */
+.db-grid { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); gap: 16px; align-items: start; margin-bottom: 16px; }
+@media (max-width: 1100px) { .db-grid { grid-template-columns: 1fr; } }
+.settings-list { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; padding: 14px 16px; }
+.settings-list dt { font-weight: 600; color: var(--bs-secondary-color); }
+.settings-list dd { margin: 0; overflow-wrap: anywhere; font-family: ui-monospace, monospace; font-size: 13px; }
+.db-table-wrap { max-height: 70vh; overflow-y: auto; }
+#db-metrics tr[hidden] { display: none; }
+#db-metrics td:nth-child(n+2) { white-space: nowrap; }
+
 /* Store & combine: numbered steps */
 .step + .step, .step + form .step, form .step + .step { margin-top: 14px; }
 #workshop-metrics { margin-top: 14px; }

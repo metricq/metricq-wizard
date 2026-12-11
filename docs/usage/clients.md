@@ -48,6 +48,21 @@ host and version, and the actions: *Reconfigure*, for databases *Stored metrics
 & intervals* (the [Workshop](metric-workshop.md) loaded with the database), for
 transformers *Combined metrics*.
 
+### Databases
+
+For `db-*` clients the *Overview* tab starts with the prepared configuration:
+
+- **Settings**: the configuration's values except `metrics` (passwords hidden).
+  `db-hta-s3` keeps its settings in a file, so the list can be empty.
+- **Stored metrics**: one row per entry of `metrics` with the finest and
+  coarsest interval in readable form (exact Go duration as tooltip), the
+  factor, the number of aggregation levels (`log(max/min) / log(factor) + 1`)
+  and the mode. For `db-hta-s3` entries with an `input`, the row shows the
+  metric and *stored as* the key. Invalid entries (missing values, max < min,
+  min not divisible by the factor) are marked. A filter narrows the table;
+  *Change intervals…* opens Store & combine with the database loaded. A
+  `metrics` list without intervals is shown as names only.
+
 - **Configuration** contains a JSON editor for the whole document. *Review change* opens the [review](changes.md); it is rejected if the
   document changed since the page was loaded.
 - **Reconfigure** sends the stored configuration to the client: an RPC

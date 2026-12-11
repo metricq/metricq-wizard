@@ -16,6 +16,7 @@ plugin_bacnet.go     source-bacnet plugin (devices, object groups, RPC discovery
 plugin_lmgd.go       source-lmgd plugin (channels, measurement modes)
 ui_sources.go        UI: source workbench (items, settings, metrics) driven by the plugins
 ui_overview.go       UI: overview start page, sidebar badges
+database_view.go     readable view of a db-* configuration (settings, stored metrics, intervals)
 source_locate.go     ranks source configuration entries by name parts shared with a metric
 rate.go              declared and measured sampling rate, rate text
 issue_explain.go     plain-text explanation of every health issue type
