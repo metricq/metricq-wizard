@@ -34,7 +34,8 @@
       <label class="visually-hidden" for="global-search">Search metrics</label>
       <input id="global-search" class="form-control form-control-sm" type="search" name="q" placeholder="Search metrics…" autocomplete="off"><kbd>/</kbd>
     </form>
-    <nav class="side-nav" hx-get="/nav/counts" hx-trigger="load, every 60s" hx-swap="none">
+    <span hidden hx-get="/nav/counts" hx-trigger="load, every 60s" hx-swap="none"></span>
+    <nav class="side-nav">
       {{template "nav_link" (navItem "/" "^/$" "Overview" "M3 12l9-8 9 8v8a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" "")}}
       <div class="side-group">Metrics</div>
       {{template "nav_link" (navItem "/metrics" "^/metrics(?!/.*/trace)" "Catalog" "M4 5h16M4 10h16M4 15h10M4 20h7" "")}}
