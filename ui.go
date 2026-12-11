@@ -892,7 +892,7 @@ func (u *ui) client(w http.ResponseWriter, r *http.Request, rest string) {
 			return
 		}
 		backups, _ := u.backups(r.Context(), token)
-		u.render(w, r, "client_detail", token, clientPage{Token: token, Config: cfg, Missing: cfg == nil, Discovery: discovery, Backups: backups, ConfigHash: configEntryHash(cfg), Active: len(discovery) > 0})
+		u.render(w, r, "client_detail", token, clientPage{Token: token, Config: cfg, Missing: cfg == nil, Discovery: discovery, Backups: backups, ConfigHash: configEntryHash(cfg), Active: u.answering(r.Context(), token)})
 		return
 	}
 	if len(parts) == 1 && r.Method == http.MethodDelete {

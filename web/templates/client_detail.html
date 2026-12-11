@@ -1,5 +1,23 @@
 {{define "client_detail"}}
-<section class="page-title"><a href="/clients" hx-get="/clients" hx-target="#content" hx-push-url="true">← Clients</a><h1>{{.Token}}</h1>{{if .Missing}}<form hx-put="/clients"><input type="hidden" name="token" value="{{.Token}}"><button class="btn btn-primary">Create configuration</button></form>{{end}}</section>
+<div class="page-head">
+  <div>
+    {{if hasPrefix .Token "db-"}}<a class="crumb" href="/clients?kind=db" hx-get="/clients?kind=db" hx-target="#content" hx-push-url="true">Databases</a>{{else}}<a class="crumb" href="/clients" hx-get="/clients" hx-target="#content" hx-push-url="true">Clients</a>{{end}}
+    <h1>{{.Token}}</h1>
+    <div class="page-meta">
+      {{if .Active}}<span class="badge text-bg-success">answering</span>{{else if .Discovery}}<span class="badge text-bg-danger">not answering</span>{{else}}<span class="badge text-bg-secondary">never seen</span>{{end}}
+      {{with index .Config "type"}}<span>{{.}}</span>{{end}}
+      {{with index .Discovery "hostname"}}<span>on {{.}}</span>{{end}}
+      {{with index .Discovery "version"}}<span>version {{.}}</span>{{end}}
+    </div>
+  </div>
+  <div class="page-actions">
+    {{if hasPrefix .Token "db-"}}<a class="btn btn-outline-secondary" href="/workshop?load=database&amp;load_id={{urlquery .Token}}" hx-get="/workshop?load=database&amp;load_id={{urlquery .Token}}" hx-target="#content" hx-push-url="true">Stored metrics &amp; intervals</a>{{end}}
+    {{if hasPrefix .Token "transformer-"}}<a class="btn btn-outline-secondary" href="/workshop" hx-get="/workshop" hx-target="#content" hx-push-url="true">Combined metrics</a>{{end}}
+    {{if .Missing}}<form hx-put="/clients"><input type="hidden" name="token" value="{{.Token}}"><button class="btn btn-primary">Create configuration</button></form>
+    {{else}}<button class="btn btn-primary" hx-post="/clients/{{path .Token}}/reconfigure" hx-target="#client-message" hx-disabled-elt="this">Reconfigure</button>{{end}}
+  </div>
+</div>
+<div id="client-message"></div>
 <div data-tabs>
 <div class="tab-links" role="tablist" aria-label="Client sections"><button class="btn btn-primary" role="tab" type="button" data-tab="overview" aria-controls="client-overview" aria-selected="true" id="client-tab-overview">Overview</button><button class="btn btn-primary" role="tab" type="button" data-tab="configuration" aria-controls="client-configuration" aria-selected="false" id="client-tab-configuration">Configuration</button><button class="btn btn-primary" role="tab" type="button" data-tab="history" aria-controls="client-history" aria-selected="false" id="client-tab-history">History</button></div>
 <div data-tab-panel="overview" id="client-overview" role="tabpanel" aria-labelledby="client-tab-overview">

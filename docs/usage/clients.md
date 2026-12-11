@@ -40,7 +40,13 @@ the same edges as a table. Wildcard bindings (`#`) are not counted here.
 
 `/clients/<token>` shows the discovery document, the produced metrics (manager
 metadata with `source = token`) and the consumed metrics (routing keys bound to
-the client's data queues), the raw configuration and its backups.
+the client's data queues), the raw configuration and its backups. Sources open
+their [workbench](sources.md#workbench) instead.
+
+The header shows whether the client answered the last discovery, its type,
+host and version, and the actions: *Reconfigure*, for databases *Stored metrics
+& intervals* (the [Workshop](metric-workshop.md) loaded with the database), for
+transformers *Combined metrics*.
 
 - **Configuration** contains a JSON editor for the whole document. *Review change* opens the [review](changes.md); it is rejected if the
   document changed since the page was loaded.
