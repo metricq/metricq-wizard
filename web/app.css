@@ -283,6 +283,7 @@ main:focus, main:focus-visible { outline: none; }
 .db-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; margin-bottom: 16px; }
 .db-table-wrap { max-height: 70vh; overflow-y: auto; }
 #db-metrics tr[hidden] { display: none; }
+.row-unbound td { background: #fdf1ef; }
 #db-metrics td:nth-child(n+2) { white-space: nowrap; }
 
 /* Store & combine: numbered steps */

@@ -44,29 +44,31 @@ the client's data queues), the raw configuration and its backups. Sources open
 their [workbench](sources.md#workbench) instead.
 
 The header shows whether the client answered the last discovery, its type,
-host and version, and the actions: *Reconfigure*, for databases *Stored metrics
-& intervals* (the [Workshop](metric-workshop.md) loaded with the database), for
-transformers *Combined metrics*.
+host and version, and the actions: *Reconfigure*, for transformers *Combined metrics*.
 
 ### Databases
 
-For `db-*` clients the *Overview* tab starts with the prepared configuration:
+For `db-*` clients the *Overview* tab is about what the database stores; the
+produced and consumed metric lists of other clients are not shown.
 
-- **Settings**: every value of the configuration except `metrics` as a form —
-  strings, numbers and booleans as inputs (including the storage `type`),
-  objects and lists as JSON, passwords empty (an empty password keeps the
-  stored one). *Review changes…* opens the [review](changes.md); it is
+- **Stored metrics** (first): one row per entry of `metrics` with the finest
+  and coarsest interval in readable form (exact Go duration as tooltip), the
+  factor, the number of aggregation levels (`log(max/min) / log(factor) + 1`)
+  and the mode. For `db-hta-s3` entries with an `input`, the row shows the
+  metric and *stored as* the key. A metric to which the database's data queue
+  is **not bound** is marked *not subscribed*: it is configured but receives
+  no data (the database was not reconfigured, does not run, or failed to
+  subscribe); *only not subscribed* shows just these. Invalid entries (missing
+  values, max < min, min not divisible by the factor) are marked as well. A
+  filter narrows the table; *Change intervals…* opens Store & combine with the
+  database loaded. A `metrics` list without intervals is shown as names only.
+- **Settings** (collapsed): every value of the configuration except `metrics`
+  as a form — strings, numbers and booleans as inputs (including the storage
+  `type`), objects and lists as JSON, passwords empty (an empty password keeps
+  the stored one). *Review changes…* opens the [review](changes.md); it is
   rejected if the configuration changed since the page was loaded. New keys
   are added in *Configuration* (raw JSON). `db-hta-s3` keeps its settings in a
   file, so the form can be empty.
-- **Stored metrics**: one row per entry of `metrics` with the finest and
-  coarsest interval in readable form (exact Go duration as tooltip), the
-  factor, the number of aggregation levels (`log(max/min) / log(factor) + 1`)
-  and the mode. For `db-hta-s3` entries with an `input`, the row shows the
-  metric and *stored as* the key. Invalid entries (missing values, max < min,
-  min not divisible by the factor) are marked. A filter narrows the table;
-  *Change intervals…* opens Store & combine with the database loaded. A
-  `metrics` list without intervals is shown as names only.
 
 - **Configuration** contains a JSON editor for the whole document. *Review change* opens the [review](changes.md); it is rejected if the
   document changed since the page was loaded.

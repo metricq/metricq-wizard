@@ -20,6 +20,9 @@ type dbMetricRow struct {
 	Factor             int64
 	Levels             int
 	Invalid            string
+	// Unbound: configured, but the database's queue is not bound to the
+	// metric, so it receives no data for it.
+	Unbound bool
 }
 
 // dbSettingsFields offers every value of a database configuration except
@@ -54,6 +57,32 @@ type databaseView struct {
 	// ListOnly: metrics is a list of names without intervals.
 	ListOnly bool
 	Problems int
+	// Unbound counts metrics without a binding; BindingsKnown is false when
+	// the bindings could not be read.
+	Unbound       int
+	BindingsKnown bool
+}
+
+// markBindings flags the metrics the database does not consume.
+func (v *databaseView) markBindings(consumed []string) {
+	bound := map[string]bool{}
+	for _, name := range consumed {
+		bound[name] = true
+	}
+	if bound["#"] {
+		return
+	}
+	v.BindingsKnown = true
+	for i := range v.Metrics {
+		name := v.Metrics[i].Name
+		if v.Metrics[i].Input != "" {
+			name = v.Metrics[i].Input
+		}
+		if !bound[name] {
+			v.Metrics[i].Unbound = true
+			v.Unbound++
+		}
+	}
 }
 
 func readableNS(ns int64) string {

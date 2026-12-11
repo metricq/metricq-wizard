@@ -11,7 +11,6 @@
     </div>
   </div>
   <div class="page-actions">
-    {{if hasPrefix .Token "db-"}}<a class="btn btn-outline-secondary" href="/workshop?load=database&amp;load_id={{urlquery .Token}}" hx-get="/workshop?load=database&amp;load_id={{urlquery .Token}}" hx-target="#content" hx-push-url="true">Stored metrics &amp; intervals</a>{{end}}
     {{if hasPrefix .Token "transformer-"}}<a class="btn btn-outline-secondary" href="/workshop" hx-get="/workshop" hx-target="#content" hx-push-url="true">Combined metrics</a>{{end}}
     {{if .Missing}}<form hx-put="/clients"><input type="hidden" name="token" value="{{.Token}}"><button class="btn btn-primary">Create configuration</button></form>
     {{else}}<button class="btn btn-primary" hx-post="/clients/{{path .Token}}/reconfigure" hx-target="#client-message" hx-disabled-elt="this">Reconfigure</button>{{end}}
@@ -25,31 +24,34 @@
 {{with .DB}}
 <div class="db-grid">
   <section class="panel">
-    <div class="panel-title"><b>Settings</b><span class="small text-secondary">everything except the metrics; new keys via Configuration</span></div>
-    {{if .Fields}}<form class="p-3" hx-post="/clients/{{path $.Token}}/settings" hx-target="#modal" data-dirty-form>
-      <input type="hidden" name="config_hash" value="{{$.ConfigHash}}">
-      {{template "plugin_fields" .Fields}}
-      <div class="mt-3"><button class="btn btn-primary">Review changes…</button></div>
-    </form>
-    {{else}}<div class="empty-state small">No settings in the configuration document; this database reads them from elsewhere (e.g. a file).</div>{{end}}
-  </section>
-  <section class="panel">
-    <div class="panel-title"><b>Stored metrics <span class="text-secondary fw-normal">{{len .Metrics}}</span>{{if .Problems}} <span class="badge text-bg-danger">{{.Problems}} invalid</span>{{end}}</b>
-      <span class="d-flex gap-2"><input class="form-control form-control-sm" type="search" placeholder="Filter…" data-filter-rows="#db-metrics tbody" style="width:14rem" aria-label="Filter stored metrics">
+    <div class="panel-title"><b>Stored metrics <span class="text-secondary fw-normal">{{len .Metrics}}</span>{{if .Problems}} <span class="badge text-bg-danger">{{.Problems}} invalid</span>{{end}}{{if .Unbound}} <span class="badge text-bg-danger" title="configured, but the database's queue is not bound to them">{{.Unbound}} not subscribed</span>{{end}}</b>
+      <span class="d-flex gap-2 align-items-center">{{if .Unbound}}<label class="form-check small mb-0"><input class="form-check-input" type="checkbox" data-only-unbound> <span class="form-check-label">only not subscribed</span></label>{{end}}
+      <input class="form-control form-control-sm" type="search" placeholder="Filter…" data-filter-rows="#db-metrics tbody" style="width:14rem" aria-label="Filter stored metrics">
       <a class="btn btn-sm btn-outline-secondary" href="/workshop?load=database&amp;load_id={{urlquery $.Token}}" hx-get="/workshop?load=database&amp;load_id={{urlquery $.Token}}" hx-target="#content" hx-push-url="true">Change intervals…</a></span></div>
     {{if .ListOnly}}<div class="alert alert-info m-3 small">The metrics are a list of names without intervals; the database uses its defaults.</div>{{end}}
     {{if .Metrics}}<div class="table-scroll db-table-wrap"><table class="table table-hover align-middle mb-0" id="db-metrics">
       <thead><tr><th>Metric</th>{{if not .ListOnly}}<th>Finest interval</th><th>Coarsest interval</th><th>Factor</th><th>Levels</th><th>Mode</th>{{end}}</tr></thead>
-      <tbody>{{range .Metrics}}<tr>
+      <tbody>{{range .Metrics}}<tr class="{{if .Unbound}}row-unbound{{end}}">
         <td><a class="metric-name" href="/metrics/{{path (or .Input .Name)}}" hx-get="/metrics/{{path (or .Input .Name)}}" hx-target="#content" hx-push-url="true">{{breakable (or .Input .Name)}}</a>{{if .Input}}<span class="metric-description">stored as {{.Name}}</span>{{end}}
+          {{if .Unbound}} <span class="badge text-bg-danger" title="The database's queue is not bound to this metric: it receives no data. Reconfigure the database; if that does not help, check its log.">not subscribed</span>{{end}}
           {{with .Invalid}}<div class="text-danger small">{{.}}</div>{{end}}</td>
         {{if not $.DB.ListOnly}}<td title="{{.MinExact}}">{{.Min}}</td><td title="{{.MaxExact}}">{{.Max}}</td><td>{{if .Factor}}×{{.Factor}}{{end}}</td><td>{{if .Levels}}{{.Levels}}{{end}}</td><td>{{.Mode}}</td>{{end}}
       </tr>{{end}}</tbody></table></div>
     {{else}}<div class="empty-state">No metrics configured.</div>{{end}}
   </section>
+  <details class="panel advanced">
+    <summary>Settings</summary>
+    {{if .Fields}}<form class="pt-3" hx-post="/clients/{{path $.Token}}/settings" hx-target="#modal" data-dirty-form>
+      <input type="hidden" name="config_hash" value="{{$.ConfigHash}}">
+      {{template "plugin_fields" .Fields}}
+      <div class="mt-3"><button class="btn btn-primary">Review changes…</button></div>
+    </form>
+    {{else}}<div class="small text-secondary pt-2">No settings in the configuration document; this database reads them from elsewhere (e.g. a file).</div>{{end}}
+  </details>
 </div>
-{{end}}
+{{else}}
 <div hx-get="/clients/{{path .Token}}/metrics" hx-trigger="load" hx-swap="outerHTML"><section class="panel loading">Loading produced and consumed metrics…</section></div>
+{{end}}
 <details class="panel advanced"><summary>Discovery details</summary>{{if .Discovery}}<table class="meta">{{range $key,$value := .Discovery}}<tr><td>{{$key}}</td><td><code>{{json $value}}</code></td></tr>{{end}}</table>{{else}}<p>Client has not answered discovery yet.</p>{{end}}</details>
 </div>
 <div data-tab-panel="configuration" id="client-configuration" role="tabpanel" aria-labelledby="client-tab-configuration" hidden>

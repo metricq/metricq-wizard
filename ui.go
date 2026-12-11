@@ -938,6 +938,9 @@ func (u *ui) client(w http.ResponseWriter, r *http.Request, rest string) {
 		page := clientPage{Token: token, Config: cfg, Missing: cfg == nil, Discovery: discovery, Backups: backups, ConfigHash: configEntryHash(cfg), Active: u.answering(r.Context(), token)}
 		if cfg != nil && strings.HasPrefix(token, "db-") {
 			page.DB = newDatabaseView(cfg)
+			if consumed, err := u.service.consumedMetrics(r.Context(), token); err == nil {
+				page.DB.markBindings(consumed)
+			}
 		}
 		u.render(w, r, "client_detail", token, page)
 		return
