@@ -8,7 +8,9 @@
 
 The header shows whether the source answers discovery, its type, host and
 version, and which editor is used. *Its metrics* opens the catalog filtered by
-the source; *Reconfigure* sends the stored configuration to the running source.
+the source; *Store its metrics…* opens [Store & combine](metric-workshop.md)
+with all its metrics loaded; *Reconfigure* sends the stored configuration to
+the running source.
 
 | Tab | Content |
 | --- | --- |

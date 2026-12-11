@@ -218,7 +218,7 @@ main:focus, main:focus-visible { outline: none; }
 /* metric names break at dots, never inside a word; wide tables scroll */
 .meta td .metric-name, .meta td a { overflow-wrap: break-word; }
 .workshop-table td:nth-child(2) { min-width: 20rem; }
-.workshop-table td:nth-child(3), .workshop-table td:nth-child(4), .workshop-table td:nth-child(7) { white-space: nowrap; }
+.workshop-table td:nth-child(3), .workshop-table td:nth-child(4), .workshop-table td:nth-child(5), .workshop-table td:nth-child(7) { white-space: nowrap; }
 .stat .badge { white-space: normal; text-align: left; }
 
 /* Page head: breadcrumb, title, meta line and actions on one row */
@@ -278,6 +278,22 @@ main:focus, main:focus-visible { outline: none; }
 .change-summary { font-weight: 600; }
 .change-meta { font-size: 13px; color: var(--bs-secondary-color); }
 .empty-state b { color: var(--bs-body-color); }
+
+/* Store & combine: numbered steps */
+.step + .step, .step + form .step, form .step + .step { margin-top: 14px; }
+#workshop-metrics { margin-top: 14px; }
+.step-head { display: flex; align-items: center; gap: 10px; padding: 14px 16px 10px; }
+.step-no { width: 26px; height: 26px; border-radius: 50%; background: #14354b; color: #fff; display: inline-grid; place-items: center; font-weight: 700; font-size: 13px; flex: none; }
+.load-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; padding: 0 16px 16px; }
+.load-option { display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid #dde5eb; border-radius: 8px; background: #fff; }
+.load-option .btn { align-self: flex-start; }
+.load-label { font-size: 13px; font-weight: 600; color: var(--bs-secondary-color); }
+.row-stored td { color: var(--bs-secondary-color); background: #f7f9fb; }
+.workshop-table tr[hidden] { display: none; }
+.save-step { position: sticky; bottom: 76px; z-index: 5; box-shadow: 0 -4px 16px rgba(16, 47, 70, .12); }
+.save-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 0 16px 14px; }
+.save-row .form-select { width: auto; min-width: 16rem; }
+.combinator-panel + .combinator-panel { margin-top: 14px; }
 
 /* Health: severity tabs, issues grouped by type, clients on the side */
 .severity-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 14px; }

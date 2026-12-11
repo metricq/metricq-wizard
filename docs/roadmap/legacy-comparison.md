@@ -32,7 +32,7 @@ ported
 | Legacy feature | State | Notes |
 | --- | --- | --- |
 | Workshop as a selection collected across pages (*Load into / unload from Workshop*) | ✅ | Selection in the Metric Library, kept across pages; *Store in database…* opens the Workshop with it. |
-| *Load all metrics of a client into the Workshop* | 🟡 | Load by source exists; no button on the client page. |
+| *Load all metrics of a client into the Workshop* | ✅ | *All metrics of a source* in Store & combine, and *Store its metrics…* on the source page. |
 | Select page / all filtered / deselect | ✅ | Page, all results, remove single metrics, clear. |
 | Database assignment with default intervals | ✅ | Same defaults. Legacy skipped metrics already in the database; the new wizard overwrites entries of non-historic metrics and skips historic metrics and metrics of other databases. |
 | Show intervals of persisted metrics | ✅ | |

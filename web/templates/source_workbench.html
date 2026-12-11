@@ -26,6 +26,7 @@
   </div>
   <div class="page-actions">
     <a class="btn btn-outline-secondary" href="/metrics?f.source={{urlquery .Token}}" hx-get="/metrics?f.source={{urlquery .Token}}" hx-target="#content" hx-push-url="true">Its metrics</a>
+    <a class="btn btn-outline-secondary" href="/workshop?load=source&amp;load_id={{urlquery .Token}}" hx-get="/workshop?load=source&amp;load_id={{urlquery .Token}}" hx-target="#content" hx-push-url="true">Store its metrics…</a>
     <button class="btn btn-primary" hx-post="/sources/{{path .Token}}/reconfigure" hx-target="#source-message" hx-disabled-elt="this">Reconfigure</button>
   </div>
 </div>

@@ -1,27 +1,32 @@
 # Metric Workshop
 
-The Metric Workshop (`/workshop`) is where metrics are persisted in databases
-and combined into new metrics.
+**Store & combine** (`/workshop`, formerly *Metric Workshop*) is where metrics
+are persisted in databases and combined into new metrics. It has two tabs:
+*Store in a database* and *Combined metrics*.
 
 ## Loading metrics
 
-Metrics are chosen in the [Metric Library](metric-library.md#selection) and
-loaded here:
+Storing is a sequence of three numbered steps. Step 1 chooses the metrics:
 
-| Source | Metrics |
+| Option | Metrics |
 | --- | --- |
-| *Load selection* | the current selection; *Store in database…* in the selection bar opens the Workshop and loads it directly |
-| *Metrics of a database* | all metrics listed in the selected `db-*` configuration |
-| *Metrics of a transformer* | all metrics listed in the selected `transformer-*` configuration |
+| *Selection from the catalog* | the current [selection](metric-library.md#selection); *Store in database…* in the selection bar opens this page and loads it directly |
+| *All metrics of a source* | every metric whose `source` is the chosen source |
+| *Metrics stored in a database* | all metrics listed in the chosen `db-*` configuration; the database is preselected in step 3 |
+| *Metrics of a combinator* | all metrics listed in the chosen `transformer-*` configuration |
 
-Database and transformer views are part of the URL
-(`/workshop?load=database&load_id=…`) and can be bookmarked.
+The loaded view is part of the URL (`/workshop?load=source|database|transformer&load_id=…`)
+and can be bookmarked.
 
 ## Persisting metrics in a database
 
-Each row of the metric table shows source, unit, rate, lifecycle and the
-database that already stores the metric, plus editable `Interval min`,
-`Interval max` and `Factor`.
+Step 2 shows the loaded metrics with how many can still be stored and how many
+are already stored (locked). The filter narrows the table, *hide stored
+metrics* hides the locked rows, and the header checkbox checks or unchecks all
+visible rows that can be stored. Each row shows source, unit, rate, state and
+the database that already stores the metric, plus editable `Interval min`,
+`Interval max` and `Factor`. Step 3 stays at the bottom of the window: choose
+the database, keep *Reconfigure the database afterwards*, and *Review…*.
 
 Default intervals for metrics that are not yet stored follow the legacy wizard:
 
@@ -69,9 +74,11 @@ Combined (derived) metrics are defined by a transformer such as
 definition, including unit and description, therefore lives in the
 transformer's configuration ([Metadata ownership](../architecture/metadata-ownership.md)).
 
-The *Combined metrics* panel lists every `transformer-*` configuration with the
-metrics in its `metrics` map. *New metric* or a click on a metric opens the
-editor (`/workshop/combinators/<token>/<metric>`).
+The *Combined metrics* tab lists every `transformer-*` configuration with the
+metrics in its `metrics` map: name, how it is computed in short (*sum of 2
+metrics*, *a − b*), unit, worker state and a link to its
+[trace](metric-library.md#trace). *+ New combined metric* or a click on a
+metric opens the editor (`/workshop/combinators/<token>/<metric>`).
 
 ### Creating from a selection
 

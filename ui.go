@@ -273,6 +273,47 @@ type workshopPage struct {
 	States      map[string]map[string]combinatorStatus
 	StateErrors map[string]string
 }
+
+// Storable counts the loaded metrics that can still be assigned to a
+// database; Stored those that are already persisted.
+func (p workshopPage) Storable() int { return len(p.Metrics) - p.Stored() }
+func (p workshopPage) Stored() int {
+	n := 0
+	for _, m := range p.Metrics {
+		if m.Metadata["historic"] == true {
+			n++
+		}
+	}
+	return n
+}
+
+// expressionSummary describes a combinator expression in a few words.
+func expressionSummary(expression any) string {
+	e, ok := expression.(map[string]any)
+	if !ok {
+		return valueText(expression)
+	}
+	op := valueText(e["operation"])
+	inputs := uniqueStrings(expressionInputs(expression))
+	switch op {
+	case "sum", "min", "max":
+		names := map[string]string{"sum": "sum", "min": "minimum", "max": "maximum"}
+		return fmt.Sprintf("%s of %d metrics", names[op], len(inputs))
+	case "throttle":
+		return "throttled " + strings.Join(inputs, ", ")
+	case "+", "-", "*", "/":
+		left, right := valueText(e["left"]), valueText(e["right"])
+		if _, ok := e["left"].(map[string]any); ok {
+			left = "(" + expressionSummary(e["left"]) + ")"
+		}
+		if _, ok := e["right"].(map[string]any); ok {
+			right = "(" + expressionSummary(e["right"]) + ")"
+		}
+		return left + " " + op + " " + right
+	}
+	return op
+}
+
 type combinatorEditorPage struct {
 	Token, Name, Expression, Hash string
 	Existing                      bool
@@ -328,6 +369,7 @@ func newUI(service *service, files fs.FS) (*ui, error) {
 		"rateText":     metadataRateText,
 		"sourceItem":   sourceItemURL,
 		"navItem":      navItem,
+		"exprSummary":  expressionSummary,
 		"severityList": func() []string { return []string{"", "error", "warning", "info"} },
 		"healthURL": func(severity, issueType, scope, owner string) string {
 			q := url.Values{}
@@ -1175,7 +1217,7 @@ func (u *ui) workshop(w http.ResponseWriter, r *http.Request) {
 			page.States[token] = states
 		}
 	}
-	u.render(w, r, "workshop", "Metric Workshop", page)
+	u.render(w, r, "workshop", "Store & combine", page)
 }
 func (u *ui) workshopMetricTable(w http.ResponseWriter, r *http.Request) {
 	q, source, load, loadID := r.URL.Query().Get("q"), r.URL.Query().Get("source"), r.URL.Query().Get("load"), r.URL.Query().Get("load_id")
@@ -1204,6 +1246,12 @@ func (u *ui) workshopMetricTable(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		m, err = u.service.metricsByNames(r.Context(), metricNamesFromConfig(config))
+	} else if load == "source" && loadID != "" {
+		var names []string
+		names, err = u.service.catalogNames(r.Context(), parseCatalogQuery(url.Values{"f.source": {loadID}}))
+		if err == nil {
+			m, err = u.service.metricsByNames(r.Context(), names)
+		}
 	} else {
 		m, err = u.service.metrics(r.Context(), q, source, 500)
 	}

@@ -6,14 +6,21 @@
     if (!container) return;
     const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
     const rows = input.dataset.filterRows ? container.querySelectorAll('tr') : container.querySelectorAll('a, [data-filter-item]');
+    const hideStored = document.querySelector('[data-hide-stored]')?.checked;
     rows.forEach(row => {
       const text = row.textContent.toLowerCase() + ' ' + [...row.querySelectorAll('input')].map(i => i.value.toLowerCase()).join(' ');
-      row.hidden = !words.every(w => text.includes(w));
+      row.hidden = !words.every(w => text.includes(w)) || (hideStored && row.classList.contains('row-stored'));
     });
   };
   document.addEventListener('input', event => {
     const input = event.target;
     if (input.matches?.('[data-filter-list], [data-filter-rows]')) filter(input);
+  });
+  // "hide stored metrics" in the workshop table re-applies the row filter.
+  document.addEventListener('change', event => {
+    if (!event.target.matches?.('[data-hide-stored]')) return;
+    const input = document.querySelector('[data-filter-rows="#workshop-table tbody"]');
+    if (input) filter(input);
   });
 
   // Counts active metrics of a metric table.
@@ -30,7 +37,7 @@
       const table = box.closest('table');
       table.querySelectorAll('tbody tr').forEach(row => {
         const input = row.querySelector('input[name=metric]');
-        if (input && !row.hidden) input.checked = box.checked;
+        if (input && !row.hidden && !input.disabled) input.checked = box.checked;
       });
       count(table);
     } else if (box.matches?.('input[name=metric]') && box.closest('.metrics-pane')) {
