@@ -46,6 +46,7 @@ nav:
       - UX review: concept/ux-review.md
   - Usage:
       - Typical tasks: usage/tasks.md
+      - Overview and navigation: usage/overview.md
       - Inbox and rules: usage/inbox.md
       - Metric Library: usage/metric-library.md
       - Metric Workshop: usage/metric-workshop.md

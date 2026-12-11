@@ -6,18 +6,18 @@
   const stored = (key, value) => {
     try { if (value !== undefined) sessionStorage.setItem(key, JSON.stringify(value)); else return JSON.parse(sessionStorage.getItem(key)); } catch (_) { /* storage is optional */ }
   };
-  const area = (path) => /^\/(clients|sources|workshop)(\/|$)/.test(path) ? 'clients' : /^\/(cluster|inbox|rules)(\/|$)/.test(path) ? 'operations' : path.startsWith('/changes') ? 'changes' : 'metrics';
+  // The sidebar link whose data-nav-match (a regular expression over path
+  // and query) matches the current location is marked; the first match wins.
   const navigation = () => {
-    const section = area(location.pathname);
-    document.querySelectorAll('[data-nav]').forEach(a => a.dataset.nav === section ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-    document.querySelectorAll('[data-section-nav]').forEach(n => {
-      n.hidden = n.dataset.sectionNav !== section;
-      n.querySelectorAll('a').forEach(a => {
-        const u = new URL(a.href, location.href);
-        const active = u.pathname === location.pathname && (u.search === location.search || (!u.search && !location.search));
-        active ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
-      });
+    const here = location.pathname + location.search;
+    let found = false;
+    document.querySelectorAll('[data-nav-match]').forEach(a => {
+      let match = false;
+      if (!found) { try { match = new RegExp(a.dataset.navMatch).test(here); } catch (_) { /* invalid pattern */ } }
+      if (match) { found = true; a.setAttribute('aria-current', 'page'); } else a.removeAttribute('aria-current');
     });
+    const sidebar = document.getElementById('sidebar');
+    if (sidebar && window.bootstrap) bootstrap.Offcanvas.getInstance(sidebar)?.hide();
   };
   const selectTab = (container, name) => {
     if (!container.querySelector('[data-tab="' + name + '"]')) return;

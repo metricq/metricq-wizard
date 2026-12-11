@@ -18,12 +18,12 @@ func TestLocateInConfigRanksSharedNameParts(t *testing.T) {
 	if len(hits) == 0 || hits[0].Group != "hosts" || hits[0].Key != "1" {
 		t.Fatalf("best hit = %+v", hits)
 	}
-	if hits[0].URL != "/sources/source-x/items/hosts/1" {
+	if hits[0].URL != "/sources/source-x?item=hosts%2F1" {
 		t.Fatalf("url = %q", hits[0].URL)
 	}
 
 	hits = locateInConfig("source-x", config, "x.main.exchange.metricq_data.publish_in.rate")
-	if len(hits) == 0 || hits[0].Group != "vhosts" || hits[0].URL != "/sources/source-x/map-items/vhosts/main" {
+	if len(hits) == 0 || hits[0].Group != "vhosts" || hits[0].URL != "/sources/source-x?item=vhosts%2Fmain" {
 		t.Fatalf("vhost hit = %+v", hits)
 	}
 }

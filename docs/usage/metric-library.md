@@ -6,7 +6,7 @@ actions for one or many metrics at once.
 
 ## Finding metrics
 
-The search field in the header is available on every page; `/` focuses it
+The search field at the top of the sidebar is available on every page; `/` focuses it
 and *Enter* opens the catalog with that text.
 
 The Library is a catalog of all metrics. Every combination of search and

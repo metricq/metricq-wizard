@@ -1,0 +1,137 @@
+{{define "plugin_fields"}}<div class="row g-3">{{range .}}
+  {{if eq .Type "note"}}<div class="col-12"><div class="field-note">{{.Value}}</div></div>
+  {{else if eq .Type "bool"}}<div class="col-12"><label class="form-check"><input class="form-check-input" type="checkbox" name="{{.Key}}" value="true" {{if eq .Value "true"}}checked{{end}}> <span class="form-check-label">{{.Label}}</span></label>{{if .Help}}<div class="form-text">{{.Help}}</div>{{end}}</div>
+  {{else}}<div class="{{if eq .Type "json"}}col-12{{else}}col-md-6{{end}}">
+    <label class="form-label" for="f-{{.Key}}">{{.Label}}{{if .Required}} <span class="text-danger" title="required">*</span>{{end}}</label>
+    {{if eq .Type "label"}}<div class="form-control-plaintext fw-semibold" id="f-{{.Key}}">{{.Value}}</div>
+    {{else if eq .Type "select"}}<select class="form-select" id="f-{{.Key}}" name="{{.Key}}">{{$v := .Value}}{{range .Options}}<option {{if eq . $v}}selected{{end}}>{{.}}</option>{{end}}</select>
+    {{else if eq .Type "json"}}<textarea class="form-control font-monospace" rows="{{if eq .Key "item"}}20{{else}}6{{end}}" id="f-{{.Key}}" name="{{.Key}}" spellcheck="false">{{.Value}}</textarea>
+    {{else}}<input class="form-control" id="f-{{.Key}}" name="{{.Key}}" {{if eq .Type "password"}}type="password" autocomplete="new-password"{{else if eq .Type "number"}}type="number" step="any"{{else}}type="text"{{end}} value="{{.Value}}" {{with .Placeholder}}placeholder="{{.}}"{{end}} {{if .Required}}required{{end}}>{{end}}
+    {{if .Help}}<div class="form-text">{{.Help}}</div>{{end}}
+  </div>{{end}}
+{{end}}</div>{{end}}
+
+{{define "source_workbench"}}
+<div class="page-head">
+  <div>
+    <a class="crumb" href="/clients?kind=source" hx-get="/clients?kind=source" hx-target="#content" hx-push-url="true">Sources</a>
+    <h1>{{.Token}}</h1>
+    <div class="page-meta">
+      {{if .Answering}}<span class="badge text-bg-success">answering</span>{{else if .Known}}<span class="badge text-bg-danger">not answering</span>{{else}}<span class="badge text-bg-secondary">never seen</span>{{end}}
+      {{with .Type}}<span>{{.}}</span>{{end}}
+      {{with .Host}}<span>on {{.}}</span>{{end}}
+      {{with .Version}}<span>version {{.}}</span>{{end}}
+      {{if not .Generic}}<span class="badge text-bg-light border">{{.Plugin}} editor</span>{{end}}
+    </div>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-outline-secondary" href="/metrics?f.source={{urlquery .Token}}" hx-get="/metrics?f.source={{urlquery .Token}}" hx-target="#content" hx-push-url="true">Its metrics</a>
+    <button class="btn btn-primary" hx-post="/sources/{{path .Token}}/reconfigure" hx-target="#source-message" hx-disabled-elt="this">Reconfigure</button>
+  </div>
+</div>
+<div id="source-message"></div>
+
+<div data-tabs>
+<div class="tab-links" role="tablist" aria-label="Source sections">
+  <button role="tab" type="button" data-tab="overview" aria-selected="true">{{if .Generic}}Configuration{{else}}{{title (plural .ItemNoun)}} &amp; metrics{{end}}</button>
+  <button role="tab" type="button" data-tab="settings" aria-selected="false">Global settings</button>
+  <button role="tab" type="button" data-tab="raw" aria-selected="false">Raw JSON</button>
+  <button role="tab" type="button" data-tab="history" aria-selected="false">History</button>
+</div>
+
+<div data-tab-panel="overview" class="workbench">
+  <aside class="panel item-list" aria-label="{{title (plural .ItemNoun)}}">
+    <div class="item-list-head">
+      <input class="form-control form-control-sm" type="search" placeholder="Filter {{plural .ItemNoun}}…" data-filter-list="#source-items" aria-label="Filter {{plural .ItemNoun}}">
+      <button class="btn btn-sm btn-primary text-nowrap" hx-get="/sources/{{path .Token}}/item/new" hx-target="#item-pane" title="Add a {{.ItemNoun}}">+ Add</button>
+    </div>
+    {{with .ItemsError}}<div class="alert alert-danger m-2 small">{{.}}</div>{{end}}
+    <nav id="source-items" class="item-links">{{$sel := .Selected}}{{$t := .Token}}
+      {{range .Items}}<a class="item-link {{if eq .ID $sel}}active{{end}}" href="{{sourceItem $t .ID}}" hx-get="/sources/{{path $t}}/item?id={{urlquery .ID}}" hx-target="#item-pane" hx-push-url="{{sourceItem $t .ID}}" data-item-link>
+        <span class="item-name">{{.Name}}</span>
+        <span class="item-desc">{{.Description}}</span>
+        {{if ge .Metrics 0}}<span class="item-count" title="configured metrics">{{.Metrics}}</span>{{end}}
+      </a>{{else}}<div class="empty-state small">No {{plural $.ItemNoun}} configured yet.</div>{{end}}
+    </nav>
+  </aside>
+  <section id="item-pane" class="item-pane" {{if .Selected}}hx-get="/sources/{{path .Token}}/item?id={{urlquery .Selected}}" hx-trigger="load"{{end}}>
+    {{if not .Selected}}<div class="panel empty-pane">Add a {{.ItemNoun}} to start.</div>{{else}}<div class="panel empty-pane loading">Loading…</div>{{end}}
+  </section>
+</div>
+
+<div data-tab-panel="settings" hidden>
+  <section class="panel"><form class="p-3" hx-post="/sources/{{path .Token}}/global" hx-target="#modal" data-dirty-form>
+    <input type="hidden" name="config_hash" value="{{.ConfigHash}}">
+    {{if .Global}}{{template "plugin_fields" .Global}}<div class="mt-3"><button class="btn btn-primary">Review changes…</button></div>
+    {{else}}<p class="text-secondary mb-0">This configuration has no global settings; use Raw JSON.</p>{{end}}
+  </form></section>
+</div>
+
+<div data-tab-panel="raw" hidden>
+  <section class="panel"><form class="p-3" hx-put="/sources/{{path .Token}}/config" hx-target="#source-message" data-dirty-form>
+    <input type="hidden" name="config_hash" value="{{.ConfigHash}}">
+    <textarea name="config" class="form-control editor" spellcheck="false">{{jsonPretty .Config}}</textarea>
+    <div class="mt-3 d-flex gap-2"><button class="btn btn-primary">Review changes…</button></div>
+  </form></section>
+  <details class="panel advanced mt-3"><summary>Discovery data</summary>{{if .Discovery}}<pre>{{jsonPretty .Discovery}}</pre>{{else}}<p>The client has not answered a discovery yet.</p>{{end}}</details>
+  <details class="panel advanced"><summary>Delete this source</summary><p>Deletes the configuration and discovery entry; a backup is kept.</p><button class="btn btn-danger" hx-delete="/clients/{{path .Token}}" hx-vals='{"config_hash":"{{.ConfigHash}}"}'>Review deletion…</button></details>
+</div>
+
+<div data-tab-panel="history" hidden>
+  <div hx-get="/changes?token={{urlquery .Token}}&panel=1" hx-trigger="revealed" hx-swap="outerHTML"><section class="panel loading p-3">Loading changes…</section></div>
+  <details class="panel advanced"><summary>Configuration backups ({{len .Backups}})</summary>{{range .Backups}}<div class="list-item backup-row"><b>{{.}}</b><a href="/sources/{{path $.Token}}/backups/{{path .}}" hx-get="/sources/{{path $.Token}}/backups/{{path .}}" hx-target="#content" hx-push-url="true">Inspect / restore</a></div>{{else}}<p>No backups.</p>{{end}}</details>
+</div>
+</div>
+{{end}}
+
+{{define "source_item_pane"}}
+{{if .Error}}<div class="panel p-3"><div class="alert alert-danger mb-0">{{.Error}}</div></div>
+{{else if .New}}
+<section class="panel">
+  <div class="panel-title"><b>New {{.ItemNoun}}</b></div>
+  {{if .Advertised}}<div class="p-3 border-bottom"><div class="small text-secondary mb-2">Advertised on the network and not configured yet:</div>
+    <div class="d-flex flex-wrap gap-2">{{range .Advertised}}<button type="button" class="btn btn-sm btn-outline-primary" hx-get="/sources/{{path $.Token}}/item/new?ip={{urlquery .ID}}" hx-target="#item-pane">{{.Name}} <span class="text-secondary">{{.ID}}</span></button>{{end}}</div></div>{{end}}
+  <form class="p-3" hx-post="/sources/{{path .Token}}/item" hx-target="#modal">
+    {{template "plugin_fields" .Fields}}
+    <div class="mt-3 d-flex gap-2"><button class="btn btn-primary">Continue…</button></div>
+  </form>
+</section>
+{{else}}
+<section class="panel">
+  <div class="panel-title"><b>{{title .ItemNoun}} settings</b><button class="btn btn-sm btn-outline-danger" hx-post="/sources/{{path .Token}}/item/delete?id={{urlquery .ID}}" hx-target="#modal">Remove {{.ItemNoun}}…</button></div>
+  <form class="p-3" hx-post="/sources/{{path .Token}}/item?id={{urlquery .ID}}" hx-target="#modal" data-dirty-form>
+    {{template "plugin_fields" .Fields}}
+    <div class="mt-3"><button class="btn btn-primary">Review changes…</button></div>
+  </form>
+</section>
+{{if .SupportsMetrics}}<div hx-get="/sources/{{path .Token}}/item/metrics?id={{urlquery .ID}}" hx-trigger="load" hx-swap="outerHTML">
+  <section class="panel mt-3 p-4 text-secondary"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Asking the {{.ItemNoun}} which metrics it offers…</section>
+</div>{{end}}
+{{end}}
+{{end}}
+
+{{define "source_metrics_pane"}}
+<section class="panel mt-3 metrics-pane">
+  <form hx-post="/sources/{{path .Token}}/item/metrics?id={{urlquery .ID}}" hx-target="#modal" data-dirty-form>
+  <div class="panel-title">
+    <b>Metrics <span class="text-secondary fw-normal" data-active-count>{{.Active}} of {{.Total}} active</span></b>
+    <span class="d-flex gap-2 align-items-center">
+      <input class="form-control form-control-sm" type="search" placeholder="Filter…" data-filter-rows="#plugin-metrics tbody" aria-label="Filter metrics" style="width:14rem">
+      <button type="button" class="btn btn-sm btn-outline-secondary" hx-get="/sources/{{path .Token}}/item/metrics?id={{urlquery .ID}}" hx-target="closest .metrics-pane" hx-swap="outerHTML">Rediscover</button>
+      <button class="btn btn-sm btn-primary">Review selection…</button>
+    </span>
+  </div>
+  {{with .Error}}<div class="alert alert-warning m-3">{{.}}</div>{{end}}
+  {{with .List.Note}}<div class="alert alert-warning m-3 mb-0">{{.}}</div>{{end}}
+  {{if .List.Metrics}}<div class="table-scroll"><table class="table table-hover align-middle mb-0" id="plugin-metrics">
+    <thead><tr><th class="select-column"><input class="form-check-input" type="checkbox" data-check-all aria-label="Select all visible"></th><th>Metric</th>{{range .List.Columns}}<th>{{.Label}}</th>{{end}}</tr></thead>
+    <tbody>{{$cols := .List.Columns}}{{range .List.Metrics}}{{$m := .}}<tr class="{{if .Missing}}row-missing{{end}}">
+      <td class="select-column"><input class="form-check-input" type="checkbox" name="metric" value="{{.ID}}" {{if .Active}}checked{{end}} aria-label="Activate {{.ID}}"></td>
+      <td>{{if .Name}}<a class="metric-name" href="/metrics/{{path .Name}}" target="_blank" rel="noopener">{{.Name}}</a>{{if not (hasSuffix .Name .ID)}}<span class="metric-description">{{.ID}}</span>{{end}}{{else}}<span class="metric-name">{{.ID}}</span>{{end}}
+        {{if .Missing}}<span class="badge text-bg-warning" title="configured, but no longer offered">not offered</span>{{end}}</td>
+      {{range $cols}}<td>{{if .Editable}}<input class="form-control form-control-sm" name="{{.Key}}.{{$m.ID}}" value="{{index $m.Values .Key}}" {{if eq .Type "number"}}type="number" min="1" style="width:6rem"{{end}}>{{else}}{{index $m.Values .Key}}{{end}}</td>{{end}}
+    </tr>{{end}}</tbody></table></div>
+  {{else if not .Error}}<div class="empty-state">Nothing offered here.</div>{{end}}
+  </form>
+</section>
+{{end}}

@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"html/template"
-	"io"
 	"io/fs"
 	"math"
 	"net/http"
@@ -189,76 +188,6 @@ type backupPage struct {
 	Current, Backup                        map[string]any
 }
 type sourcesPage struct{ Sources []map[string]any }
-type sourcePage struct {
-	Token             string
-	Config            map[string]any
-	Discovery         map[string]any
-	Produced, Backups []string
-	Groups            []sourceConfigGroup
-	MapGroups         []sourceConfigMapGroup
-	HTTPItems         []httpSourceItem
-}
-type httpSourceItem struct {
-	HostIndex          int
-	Host, Prefix, Path string
-}
-type httpMetricChoice struct {
-	Key, Name, Value string
-	Active           bool
-}
-type httpMetricsPage struct {
-	Token, Path, Host string
-	HostIndex         int
-	Metrics           []httpMetricChoice
-}
-type sourceConfigGroup struct {
-	Name  string
-	Items []any
-}
-type sourceConfigMapGroup struct {
-	Name  string
-	Items []sourceConfigMapItem
-}
-type sourceConfigMapItem struct {
-	Key   string
-	Value any
-}
-type sourceItemPage struct {
-	Token, Group string
-	Index        int
-	Item         any
-}
-type sourceMapItemPage struct {
-	Token, Group, Key string
-	Item              any
-}
-type bacnetDevice struct {
-	IP, Name string
-	ID       any
-	Config   map[string]any
-}
-type bacnetDevicesPage struct {
-	Token   string
-	Devices []bacnetDevice
-}
-type bacnetObject struct {
-	ID, Name, Description string
-	Active                bool
-	Interval              int64
-}
-type bacnetObjectsPage struct {
-	Token, IP string
-	Objects   []bacnetObject
-}
-type sourceMetricChoice struct {
-	ID, Name, Bandwidth string
-	Active              bool
-}
-type sourceMetricsPage struct {
-	Token, Group string
-	Index        int
-	Metrics      []sourceMetricChoice
-}
 
 func structuredConfigMap(name string, items map[string]any) bool {
 	if name == "devices" {
@@ -327,6 +256,7 @@ func newUI(service *service, files fs.FS) (*ui, error) {
 		"hash":            func(v any) string { return configEntryHash(v) },
 		"minus":           func(a, b int) int { return a - b },
 		"hasPrefix":       strings.HasPrefix,
+		"hasSuffix":       strings.HasSuffix,
 		"when": func(v string) string {
 			if t, err := time.Parse(time.RFC3339Nano, v); err == nil {
 				return t.Local().Format("2006-01-02 15:04:05")
@@ -346,6 +276,21 @@ func newUI(service *service, files fs.FS) (*ui, error) {
 		"issueDetails": issueDetails,
 		"explainIssue": explainIssue,
 		"rateText":     metadataRateText,
+		"sourceItem":   sourceItemURL,
+		"navItem":      navItem,
+		"plural": func(noun string) string {
+			if strings.HasSuffix(noun, "y") {
+				return strings.TrimSuffix(noun, "y") + "ies"
+			}
+			return noun + "s"
+		},
+		"since": func(t time.Time) string { return strings.TrimSuffix(agoText(time.Since(t)), " ago") },
+		"title": func(s string) string {
+			if s == "" {
+				return s
+			}
+			return strings.ToUpper(s[:1]) + s[1:]
+		},
 		"breakable": func(name string) template.HTML {
 			return template.HTML(strings.ReplaceAll(template.HTMLEscapeString(name), ".", ".<wbr>"))
 		},
@@ -386,10 +331,11 @@ func (u *ui) render(w http.ResponseWriter, r *http.Request, name, title string, 
 
 func (u *ui) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	p := strings.TrimSuffix(r.URL.Path, "/")
-	if p == "" {
-		p = "/metrics"
-	}
 	switch {
+	case (p == "" || p == "/overview") && r.Method == http.MethodGet:
+		u.overview(w, r)
+	case p == "/nav/counts" && r.Method == http.MethodGet:
+		u.navCounts(w, r)
 	case p == "/metrics" && r.Method == http.MethodGet:
 		u.metrics(w, r)
 	case p == "/metrics/filters" && r.Method == http.MethodGet:
@@ -508,18 +454,6 @@ func (u *ui) jobStatus(w http.ResponseWriter, r *http.Request, id string) {
 	default:
 		fmt.Fprintf(w, `<span class="job done">%s completed.</span>`, template.HTMLEscapeString(job.Label))
 		writeJobRefresh(w, r, job)
-		if job.Kind == "bacnet-devices" {
-			u.renderBACnetDevices(w, job)
-			return
-		}
-		if job.Kind == "bacnet-objects" {
-			u.renderBACnetObjects(w, job)
-			return
-		}
-		if job.Kind == "source-http" {
-			u.renderHTTPSourceMetrics(w, job)
-			return
-		}
 		if job.Result != "" {
 			fmt.Fprintf(w, `<pre class="job-result">%s</pre>`, template.HTMLEscapeString(job.Result))
 		}
@@ -768,7 +702,11 @@ func (u *ui) clients(w http.ResponseWriter, r *http.Request) {
 	if r.Header.Get("HX-Target") == "client-results" {
 		u.render(w, r, "client_results", "Clients", page)
 	} else {
-		u.render(w, r, "clients", "Clients", page)
+		title := map[string]string{"source": "Sources", "db": "Databases"}[page.Kind]
+		if title == "" {
+			title = "Clients"
+		}
+		u.render(w, r, "clients", title, page)
 	}
 }
 func (u *ui) clientDependencies(w http.ResponseWriter, r *http.Request) {
@@ -1015,140 +953,12 @@ func (u *ui) sources(w http.ResponseWriter, r *http.Request) {
 func (u *ui) source(w http.ResponseWriter, r *http.Request, rest string) {
 	parts := strings.Split(rest, "/")
 	token := parts[0]
-	if len(parts) == 5 && parts[1] == "items" && parts[4] == "metrics" {
-		index, err := strconv.Atoi(parts[3])
-		if err != nil {
-			apiError(w, 400, err)
-			return
-		}
-		if r.Method == http.MethodGet {
-			u.sourceItemMetrics(w, r, token, parts[2], index)
-			return
-		}
-		if r.Method == http.MethodPost {
-			u.saveSourceItemMetrics(w, r, token, parts[2], index)
-			return
-		}
-	}
-	if len(parts) == 2 && parts[1] == "http-metrics" {
-		if r.Method == http.MethodGet {
-			u.httpSourceMetrics(w, r, token)
-			return
-		}
-		if r.Method == http.MethodPost {
-			u.saveHTTPSourceMetrics(w, r, token)
-			return
-		}
-	}
-	if len(parts) == 4 && parts[1] == "map-items" {
-		switch r.Method {
-		case http.MethodGet:
-			u.sourceMapItem(w, r, token, parts[2], parts[3])
-		case http.MethodPut:
-			u.saveSourceMapItem(w, r, token, parts[2], parts[3])
-		case http.MethodDelete:
-			u.deleteSourceMapItem(w, r, token, parts[2], parts[3])
-		default:
-			http.NotFound(w, r)
-		}
+	if pluginRouteFor(parts) {
+		u.sourcePluginRoute(w, r, token, parts[1:])
 		return
-	}
-	if len(parts) == 3 && (parts[1] == "items" || parts[1] == "map-items") && r.Method == http.MethodPost {
-		u.addSourceItem(w, r, token, parts[2], parts[1] == "map-items")
-		return
-	}
-	if len(parts) > 1 && parts[1] == "discovery" && r.Method == http.MethodPost {
-		u.sourceDiscovery(w, r, token)
-		return
-	}
-	if len(parts) > 1 && parts[1] == "bacnet-objects" && r.Method == http.MethodPost {
-		u.saveBACnetObjects(w, r, token)
-		return
-	}
-	if len(parts) == 4 && parts[1] == "items" {
-		index, err := strconv.Atoi(parts[3])
-		if err != nil {
-			apiError(w, 400, err)
-			return
-		}
-		if r.Method == http.MethodGet {
-			u.sourceItem(w, r, token, parts[2], index)
-			return
-		}
-		if r.Method == http.MethodPut {
-			u.saveSourceItem(w, r, token, parts[2], index)
-			return
-		}
-		if r.Method == http.MethodDelete {
-			u.deleteSourceItem(w, r, token, parts[2], index)
-			return
-		}
 	}
 	if len(parts) == 1 && r.Method == http.MethodGet {
-		cfg, err := u.service.couch.get(r.Context(), "config", token)
-		if err != nil {
-			apiError(w, 404, err)
-			return
-		}
-		backups, _ := u.backups(r.Context(), token)
-		clean := stripCouch(cfg)
-		groups := []sourceConfigGroup{}
-		mapGroups := []sourceConfigMapGroup{}
-		httpItems := []httpSourceItem{}
-		for key, value := range clean {
-			if items, ok := value.([]any); ok {
-				groups = append(groups, sourceConfigGroup{key, items})
-			} else if items, ok := value.(map[string]any); ok && key != "metrics" && structuredConfigMap(key, items) {
-				mapped := make([]sourceConfigMapItem, 0, len(items))
-				for itemKey, item := range items {
-					mapped = append(mapped, sourceConfigMapItem{itemKey, item})
-				}
-				sort.Slice(mapped, func(i, j int) bool { return mapped[i].Key < mapped[j].Key })
-				mapGroups = append(mapGroups, sourceConfigMapGroup{key, mapped})
-			}
-		}
-		if fmt.Sprint(clean["type"]) == "source-http" {
-			if hosts, ok := clean["hosts"].([]any); ok {
-				for index, rawHost := range hosts {
-					host, _ := rawHost.(map[string]any)
-					paths := map[string]bool{}
-					if metrics, ok := host["metrics"].(map[string]any); ok {
-						for _, rawMetric := range metrics {
-							if metric, ok := rawMetric.(map[string]any); ok {
-								paths[fmt.Sprint(metric["path"])] = true
-							}
-						}
-					}
-					for path := range paths {
-						httpItems = append(httpItems, httpSourceItem{index, fmt.Sprint(host["hosts"]), fmt.Sprint(host["names"]), path})
-					}
-				}
-			}
-			sort.Slice(httpItems, func(i, j int) bool {
-				if httpItems[i].HostIndex == httpItems[j].HostIndex {
-					return httpItems[i].Path < httpItems[j].Path
-				}
-				return httpItems[i].HostIndex < httpItems[j].HostIndex
-			})
-		}
-		sort.Slice(groups, func(i, j int) bool { return groups[i].Name < groups[j].Name })
-		sort.Slice(mapGroups, func(i, j int) bool { return mapGroups[i].Name < mapGroups[j].Name })
-		discovery, _ := u.service.couch.get(r.Context(), "clients", token)
-		u.render(w, r, "source_detail", token, sourcePage{Token: token, Discovery: stripCouch(discovery), Config: clean, Backups: backups, Groups: groups, MapGroups: mapGroups, HTTPItems: httpItems})
-		return
-	}
-	if len(parts) > 1 && parts[1] == "metrics" && r.Method == http.MethodGet {
-		m, err := u.service.metrics(r.Context(), "", token, 5000)
-		if err != nil {
-			apiError(w, 502, err)
-			return
-		}
-		names := make([]string, 0, len(m))
-		for n := range m {
-			names = append(names, n)
-		}
-		sort.Strings(names)
-		u.render(w, r, "source_metrics", token, metricLists{Produced: names})
+		u.sourceWorkbenchPage(w, r, token)
 		return
 	}
 	if len(parts) > 1 && parts[1] == "config" && r.Method == http.MethodPut {
@@ -1168,412 +978,6 @@ func (u *ui) source(w http.ResponseWriter, r *http.Request, rest string) {
 		return
 	}
 	http.NotFound(w, r)
-}
-func (u *ui) sourceDiscovery(w http.ResponseWriter, r *http.Request, token string) {
-	if err := r.ParseForm(); err != nil {
-		apiError(w, 400, err)
-		return
-	}
-	action := r.FormValue("action")
-	function, payload := "", map[string]any{}
-	switch action {
-	case "devices":
-		function = "source_bacnet.get_advertised_devices"
-	case "objects":
-		if strings.TrimSpace(r.FormValue("ip")) == "" {
-			apiError(w, 400, fmt.Errorf("device IP is required"))
-			return
-		}
-		function, payload["ip"] = "source_bacnet.get_object_list_with_info", strings.TrimSpace(r.FormValue("ip"))
-	default:
-		apiError(w, 400, fmt.Errorf("unknown discovery action"))
-		return
-	}
-	kind := "bacnet-" + action
-	job := u.service.startResultJob("BACnet discovery", kind, token, strings.TrimSpace(r.FormValue("ip")), 15*time.Second, func(ctx context.Context) (string, error) {
-		body, err := u.service.agent.RpcRoutingKey(ctx, "", token+"-rpc", function, payload)
-		if err != nil {
-			return "", err
-		}
-		var value any
-		if decodeJSONBytes(body, &value) == nil {
-			pretty, _ := json.MarshalIndent(value, "", "  ")
-			return string(pretty), nil
-		}
-		return string(body), nil
-	})
-	u.jobAccepted(w, job)
-}
-func httpHostAt(doc map[string]any, index int) (map[string]any, error) {
-	hosts, ok := doc["hosts"].([]any)
-	if !ok || index < 0 || index >= len(hosts) {
-		return nil, fmt.Errorf("HTTP host not found")
-	}
-	host, ok := hosts[index].(map[string]any)
-	if !ok {
-		return nil, fmt.Errorf("invalid HTTP host config")
-	}
-	return host, nil
-}
-func (u *ui) httpSourceMetrics(w http.ResponseWriter, r *http.Request, token string) {
-	index, err := strconv.Atoi(r.URL.Query().Get("host"))
-	if err != nil {
-		apiError(w, 400, fmt.Errorf("invalid host index"))
-		return
-	}
-	path := r.URL.Query().Get("path")
-	doc, err := u.service.couch.get(r.Context(), "config", token)
-	if err != nil {
-		apiError(w, 404, err)
-		return
-	}
-	host, err := httpHostAt(doc, index)
-	if err != nil {
-		apiError(w, 404, err)
-		return
-	}
-	param, _ := json.Marshal(map[string]any{"host": index, "path": path})
-	job := u.service.startResultJob("HTTP metric discovery", "source-http", token, string(param), u.service.cfg.RequestTimeout, func(ctx context.Context) (string, error) {
-		scheme := "https"
-		if insecure, _ := host["insecure"].(bool); insecure {
-			scheme = "http"
-		}
-		base, err := url.Parse(scheme + "://" + fmt.Sprint(host["hosts"]))
-		if err != nil {
-			return "", err
-		}
-		relative, err := url.Parse(path)
-		if err != nil {
-			return "", err
-		}
-		request, err := http.NewRequestWithContext(ctx, http.MethodGet, base.ResolveReference(relative).String(), nil)
-		if err != nil {
-			return "", err
-		}
-		if fmt.Sprint(host["login_type"]) == "basic" {
-			request.SetBasicAuth(fmt.Sprint(host["user"]), fmt.Sprint(host["password"]))
-		}
-		response, err := http.DefaultClient.Do(request)
-		if err != nil {
-			return "", err
-		}
-		defer response.Body.Close()
-		if response.StatusCode < 200 || response.StatusCode >= 300 {
-			return "", fmt.Errorf("HTTP endpoint returned %s", response.Status)
-		}
-		body, err := io.ReadAll(io.LimitReader(response.Body, 4<<20))
-		if err != nil {
-			return "", err
-		}
-		var object map[string]any
-		if err = decodeJSONBytes(body, &object); err != nil {
-			return "", fmt.Errorf("response is not a JSON object: %w", err)
-		}
-		pretty, _ := json.Marshal(object)
-		return string(pretty), nil
-	})
-	u.jobAccepted(w, job)
-}
-func (u *ui) renderHTTPSourceMetrics(w http.ResponseWriter, job backgroundJob) {
-	var params struct {
-		Host int    `json:"host"`
-		Path string `json:"path"`
-	}
-	var values map[string]any
-	if decodeJSONBytes([]byte(job.Param), &params) != nil || decodeJSONBytes([]byte(job.Result), &values) != nil {
-		fmt.Fprintf(w, `<pre class="job-result">%s</pre>`, template.HTMLEscapeString(job.Result))
-		return
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-	defer cancel()
-	doc, err := u.service.couch.get(ctx, "config", job.Token)
-	if err != nil {
-		fmt.Fprintf(w, `<span class="job failed">%s</span>`, template.HTMLEscapeString(err.Error()))
-		return
-	}
-	host, err := httpHostAt(doc, params.Host)
-	if err != nil {
-		fmt.Fprintf(w, `<span class="job failed">%s</span>`, template.HTMLEscapeString(err.Error()))
-		return
-	}
-	configured, _ := host["metrics"].(map[string]any)
-	active := map[string]bool{}
-	for name, raw := range configured {
-		if metric, ok := raw.(map[string]any); ok && fmt.Sprint(metric["path"]) == params.Path {
-			if plugin, ok := metric["plugin_params"].(map[string]any); ok {
-				key := strings.TrimPrefix(fmt.Sprint(plugin["json_path"]), "$.")
-				active[key] = true
-			}
-			_ = name
-		}
-	}
-	keys := make([]string, 0, len(values))
-	for key := range values {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-	metrics := make([]httpMetricChoice, 0, len(keys))
-	prefix := fmt.Sprint(host["names"])
-	for _, key := range keys {
-		preview, _ := json.Marshal(values[key])
-		metrics = append(metrics, httpMetricChoice{key, prefix + "." + key, string(preview), active[key]})
-	}
-	_ = u.templates.ExecuteTemplate(w, "http_source_metrics", httpMetricsPage{job.Token, params.Path, fmt.Sprint(host["hosts"]), params.Host, metrics})
-}
-func (u *ui) saveHTTPSourceMetrics(w http.ResponseWriter, r *http.Request, token string) {
-	_ = r.ParseForm()
-	index, err := strconv.Atoi(r.FormValue("host"))
-	if err != nil {
-		u.preview(w, r, nil, fmt.Errorf("invalid host index"))
-		return
-	}
-	plan, err := u.service.planHTTPMetrics(r.Context(), token, index, r.FormValue("path"), r.Form["metric"])
-	u.preview(w, r, sourceReturn(plan, token), err)
-}
-
-func sourceReturn(plan *changePlan, token string) *changePlan {
-	if plan != nil {
-		plan.Return = "/sources/" + url.PathEscape(token)
-	}
-	return plan
-}
-func (u *ui) renderBACnetDevices(w http.ResponseWriter, job backgroundJob) {
-	raw, err := decodeBACnetMap(job.Result)
-	if err != nil {
-		fmt.Fprintf(w, `<pre class="job-result">%s</pre>`, template.HTMLEscapeString(job.Result))
-		return
-	}
-	devices := make([]bacnetDevice, 0, len(raw))
-	for ip, info := range raw {
-		if ip == "from_token" {
-			continue
-		}
-		id := info["device_id"]
-		devices = append(devices, bacnetDevice{ip, fmt.Sprint(info["device_name"]), id, map[string]any{"metricId": "$objectName", "deviceIdentifier": id, "objectGroups": []any{}}})
-	}
-	sort.Slice(devices, func(i, j int) bool { return devices[i].IP < devices[j].IP })
-	_ = u.templates.ExecuteTemplate(w, "bacnet_devices", bacnetDevicesPage{job.Token, devices})
-}
-func (u *ui) renderBACnetObjects(w http.ResponseWriter, job backgroundJob) {
-	raw, err := decodeBACnetMap(job.Result)
-	if err != nil {
-		fmt.Fprintf(w, `<pre class="job-result">%s</pre>`, template.HTMLEscapeString(job.Result))
-		return
-	}
-	objects := make([]bacnetObject, 0, len(raw))
-	configured := map[string]int64{}
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-	defer cancel()
-	if doc, err := u.service.couch.get(ctx, "config", job.Token); err == nil {
-		if devices, ok := doc["devices"].(map[string]any); ok {
-			if device, ok := devices[job.Param].(map[string]any); ok {
-				if groups, ok := device["objectGroups"].([]any); ok {
-					for _, rawGroup := range groups {
-						group, _ := rawGroup.(map[string]any)
-						objectType, interval := fmt.Sprint(group["objectType"]), numberInt64(group["interval"])
-						for _, part := range strings.Split(fmt.Sprint(group["objectInstance"]), ",") {
-							bounds := strings.SplitN(strings.TrimSpace(part), "-", 2)
-							start, err := strconv.Atoi(bounds[0])
-							if err != nil {
-								continue
-							}
-							stop := start
-							if len(bounds) == 2 {
-								if value, e := strconv.Atoi(bounds[1]); e == nil {
-									stop = value
-								}
-							}
-							for instance := start; instance <= stop; instance++ {
-								configured[objectType+"-"+strconv.Itoa(instance)] = interval
-							}
-						}
-					}
-				}
-			}
-		}
-	}
-	for id, info := range raw {
-		if id == "from_token" {
-			continue
-		}
-		interval, active := configured[id]
-		if interval <= 0 {
-			interval = 60
-		}
-		objects = append(objects, bacnetObject{id, fmt.Sprint(info["objectName"]), fmt.Sprint(info["description"]), active, interval})
-	}
-	sort.Slice(objects, func(i, j int) bool { return objects[i].ID < objects[j].ID })
-	_ = u.templates.ExecuteTemplate(w, "bacnet_objects", bacnetObjectsPage{job.Token, job.Param, objects})
-}
-func decodeBACnetMap(data string) (map[string]map[string]any, error) {
-	var envelope map[string]json.RawMessage
-	if err := decodeJSONBytes([]byte(data), &envelope); err != nil {
-		return nil, err
-	}
-	out := map[string]map[string]any{}
-	for key, raw := range envelope {
-		if key == "from_token" {
-			continue
-		}
-		var value map[string]any
-		if err := decodeJSONBytes(raw, &value); err == nil {
-			out[key] = value
-		}
-	}
-	return out, nil
-}
-func (u *ui) saveBACnetObjects(w http.ResponseWriter, r *http.Request, token string) {
-	_ = r.ParseForm()
-	intervals := map[string]int64{}
-	for _, id := range r.Form["object"] {
-		interval, err := strconv.ParseInt(r.FormValue("interval."+id), 10, 64)
-		if err != nil {
-			interval = 0
-		}
-		intervals[id] = interval
-	}
-	plan, err := u.service.planBACnetObjects(r.Context(), token, strings.TrimSpace(r.FormValue("ip")), intervals)
-	u.preview(w, r, sourceReturn(plan, token), err)
-}
-
-var lmgdMetricNames = map[string]string{"voltage_min": "voltage.min", "voltage_max": "voltage.max", "voltage_crest": "voltage_crest", "current_min": "current.min", "current_max": "current.max", "current_crest": "current_crest", "apparent_power": "apparent_power", "reactive_power": "reactive_power"}
-
-func lmgdMetricChoices(doc map[string]any, index int) ([]sourceMetricChoice, error) {
-	channels, ok := doc["channels"].([]any)
-	if !ok || index < 0 || index >= len(channels) {
-		return nil, fmt.Errorf("channel not found")
-	}
-	channel, ok := channels[index].(map[string]any)
-	if !ok {
-		return nil, fmt.Errorf("invalid channel config")
-	}
-	measurement, _ := doc["measurement"].(map[string]any)
-	mode := fmt.Sprint(measurement["mode"])
-	ids := []string{"voltage", "current", "power"}
-	if mode == "cycle" {
-		ids = append(ids, "voltage_min", "voltage_max", "voltage_crest", "current_min", "current_max", "current_crest", "apparent_power", "reactive_power", "phi")
-	}
-	if mode == "gapless" {
-		ids = append(ids, "voltage@narrow", "current@narrow", "power@narrow")
-	}
-	active := map[string]bool{}
-	if configured, ok := channel["metrics"].([]any); ok {
-		for _, id := range configured {
-			active[fmt.Sprint(id)] = true
-		}
-	}
-	name := fmt.Sprint(channel["name"])
-	out := make([]sourceMetricChoice, 0, len(ids))
-	for _, id := range ids {
-		mapped := lmgdMetricNames[id]
-		if mapped == "" {
-			mapped = strings.ReplaceAll(id, "@", ".")
-		}
-		bandwidth := ""
-		if mode == "gapless" {
-			bandwidth = "wide"
-			if strings.Contains(id, "@") {
-				bandwidth = strings.SplitN(id, "@", 2)[1]
-			}
-		}
-		out = append(out, sourceMetricChoice{id, name + "." + mapped, bandwidth, active[id]})
-	}
-	return out, nil
-}
-func (u *ui) sourceItemMetrics(w http.ResponseWriter, r *http.Request, token, group string, index int) {
-	if group != "channels" {
-		apiError(w, 404, fmt.Errorf("metric workflow unsupported for %s", group))
-		return
-	}
-	doc, err := u.service.couch.get(r.Context(), "config", token)
-	if err != nil {
-		apiError(w, 404, err)
-		return
-	}
-	if fmt.Sprint(doc["type"]) != "source-lmgd" {
-		apiError(w, 400, fmt.Errorf("metric workflow is only available for source-lmgd"))
-		return
-	}
-	metrics, err := lmgdMetricChoices(doc, index)
-	if err != nil {
-		apiError(w, 404, err)
-		return
-	}
-	u.render(w, r, "source_item_metrics", token, sourceMetricsPage{token, group, index, metrics})
-}
-func (u *ui) saveSourceItemMetrics(w http.ResponseWriter, r *http.Request, token, group string, index int) {
-	_ = r.ParseForm()
-	if group != "channels" {
-		u.preview(w, r, nil, fmt.Errorf("metric workflow unsupported for %s", group))
-		return
-	}
-	plan, err := u.service.planLMGDMetrics(r.Context(), token, index, r.Form["metric"])
-	u.preview(w, r, sourceReturn(plan, token), err)
-}
-func (u *ui) sourceItem(w http.ResponseWriter, r *http.Request, token, group string, index int) {
-	doc, err := u.service.couch.get(r.Context(), "config", token)
-	if err != nil {
-		apiError(w, 404, err)
-		return
-	}
-	items, ok := doc[group].([]any)
-	if !ok || index < 0 || index >= len(items) {
-		apiError(w, 404, fmt.Errorf("config item not found"))
-		return
-	}
-	u.render(w, r, "source_item", token+" "+group, sourceItemPage{token, group, index, items[index]})
-}
-func (u *ui) saveSourceItem(w http.ResponseWriter, r *http.Request, token, group string, index int) {
-	_ = r.ParseForm()
-	var item any
-	if err := decodeJSONBytes([]byte(r.FormValue("item")), &item); err != nil {
-		u.preview(w, r, nil, fmt.Errorf("invalid item JSON: %w", err))
-		return
-	}
-	plan, err := u.service.planSetItem(r.Context(), token, group, index, item, false, r.FormValue("item_hash"))
-	u.preview(w, r, sourceReturn(plan, token), err)
-}
-func (u *ui) deleteSourceItem(w http.ResponseWriter, r *http.Request, token, group string, index int) {
-	plan, err := u.service.planSetItem(r.Context(), token, group, index, nil, true, r.FormValue("item_hash"))
-	u.preview(w, r, sourceReturn(plan, token), err)
-}
-func (u *ui) addSourceItem(w http.ResponseWriter, r *http.Request, token, group string, mapped bool) {
-	_ = r.ParseForm()
-	var item any
-	if err := decodeJSONBytes([]byte(r.FormValue("item")), &item); err != nil {
-		u.preview(w, r, nil, fmt.Errorf("invalid item JSON: %w", err))
-		return
-	}
-	plan, err := u.service.planAddItem(r.Context(), token, group, item, mapped, strings.TrimSpace(r.FormValue("key")))
-	u.preview(w, r, sourceReturn(plan, token), err)
-}
-func (u *ui) sourceMapItem(w http.ResponseWriter, r *http.Request, token, group, key string) {
-	doc, err := u.service.couch.get(r.Context(), "config", token)
-	if err != nil {
-		apiError(w, 404, err)
-		return
-	}
-	items, ok := doc[group].(map[string]any)
-	item, exists := items[key]
-	if !ok || !exists {
-		apiError(w, 404, fmt.Errorf("config item not found"))
-		return
-	}
-	u.render(w, r, "source_map_item", token+" "+group, sourceMapItemPage{token, group, key, item})
-}
-func (u *ui) saveSourceMapItem(w http.ResponseWriter, r *http.Request, token, group, key string) {
-	_ = r.ParseForm()
-	var item any
-	if err := decodeJSONBytes([]byte(r.FormValue("item")), &item); err != nil {
-		u.preview(w, r, nil, fmt.Errorf("invalid item JSON: %w", err))
-		return
-	}
-	plan, err := u.service.planSetMapItem(r.Context(), token, group, key, item, false, r.FormValue("item_hash"))
-	u.preview(w, r, sourceReturn(plan, token), err)
-}
-func (u *ui) deleteSourceMapItem(w http.ResponseWriter, r *http.Request, token, group, key string) {
-	plan, err := u.service.planSetMapItem(r.Context(), token, group, key, nil, true, r.FormValue("item_hash"))
-	u.preview(w, r, sourceReturn(plan, token), err)
 }
 func (u *ui) issues(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()

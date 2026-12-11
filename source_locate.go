@@ -127,18 +127,37 @@ func locateInConfig(token string, config map[string]any, metric string) []config
 // configItemURL links to the item editor for list and keyed groups, and to
 // the source page otherwise.
 func configItemURL(token string, config map[string]any, hit configHit) string {
-	base := "/sources/" + url.PathEscape(token)
-	switch group := config[hit.Group].(type) {
-	case []any:
-		if _, err := strconv.Atoi(hit.Key); err == nil {
-			return base + "/items/" + url.PathEscape(hit.Group) + "/" + hit.Key
+	switch pluginFor(token, config).(type) {
+	case bacnetPlugin:
+		if hit.Group == "devices" {
+			return sourceItemURL(token, hit.Key)
 		}
-	case map[string]any:
-		if hit.Group != "metrics" && structuredConfigMap(hit.Group, group) {
-			return base + "/map-items/" + url.PathEscape(hit.Group) + "/" + url.PathEscape(hit.Key)
+	case lmgdPlugin:
+		if hit.Group == "channels" {
+			return sourceItemURL(token, hit.Key)
+		}
+	case httpPlugin:
+		// path: hosts › <index> › metrics › <key> › …
+		if hit.Group == "hosts" && len(hit.Path) >= 4 && hit.Path[2] == "metrics" {
+			if i, err := strconv.Atoi(hit.Key); err == nil {
+				if host, err := httpHostAt(config, i); err == nil {
+					if m, ok := mapAt(host, "metrics")[hit.Path[3]].(map[string]any); ok {
+						return sourceItemURL(token, httpItemID(i, fmt.Sprint(m["path"])))
+					}
+				}
+			}
+		}
+	case genericPlugin:
+		switch group := config[hit.Group].(type) {
+		case []any:
+			return sourceItemURL(token, hit.Group+"/"+hit.Key)
+		case map[string]any:
+			if structuredConfigMap(hit.Group, group) {
+				return sourceItemURL(token, hit.Group+"/"+hit.Key)
+			}
 		}
 	}
-	return base
+	return sourceItemURL(token, "")
 }
 
 type sourceLocation struct {

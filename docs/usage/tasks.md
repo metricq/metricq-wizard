@@ -56,10 +56,14 @@ Tasks marked *not yet supported* are tracked in [Open work](../roadmap/open-work
 | See data flow between clients | Clients → *Topology* |
 | See what a client produces and consumes | Client page → *Produced Metrics* / *Consumed Metrics* |
 | Create a configuration for a new client | Client Overview → *Create client* |
-| Edit a configuration | Client or source page → *Configuration* → edit → *Review change* |
+| Edit a configuration | Client page → *Configuration*, or source page → *Raw JSON* → edit → *Review changes…* |
 | Apply a configuration to a running client | *Reconfigure* (or *Save & reconfigure* on sources) |
-| Edit one entry of a source configuration | **Clients → Sources** → source → *Configuration* → *Edit →* next to the item |
-| Add an entry to a source configuration | Sources → source → *Add … item* |
+| Edit a device, path or channel of a source | **Sources** → source → pick it in the list → settings → *Review changes…* |
+| Choose which metrics a device, path or channel delivers | **Sources** → source → item → *Metrics* table (asks the device or endpoint) → *Review selection…* |
+| Change a BACnet object's interval | **Sources** → BACnet source → device → interval column |
+| Add a device, path or channel | **Sources** → source → *+ Add* (BACnet lists advertised devices) |
+| Change global settings of a source | **Sources** → source → *Global settings* |
+| See what needs attention right now | **Overview** |
 | Undo a change | **Changes** (or the *Changes* panel of a client) → change → *Roll back* |
 | Return to an older configuration | Client or source page → *Backups* → *Inspect* → *Restore backup* |
 | Delete a client | Client page → *Delete client* (a backup is kept) |

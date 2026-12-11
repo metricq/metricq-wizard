@@ -33,9 +33,11 @@ Properties that shape its use:
   as a diff before it is applied, recorded with user, reason and the answers
   of the reconfigured clients, and can be rolled back
   ([Changes and rollback](usage/changes.md)).
-- **Generic instead of plugin-based.** Clients are configured through a
-  generic JSON editor that splits a configuration into its lists and maps. The
-  per-source Python plugins of the legacy wizard are deliberately not ported.
+- **One workbench per source.** Each source shows its devices, paths or
+  channels with their settings and the metrics they offer. Built-in plugins
+  (HTTP, BACnet, LMG; the successors of the legacy wizard's Python plugins)
+  know these formats; every other source is edited generically
+  ([Sources](usage/sources.md)).
 - **Guarded lifecycle operations.** Persisted (historic) metrics cannot be
   deleted or turned into live-only metrics
   ([Metric lifecycle](architecture/metric-lifecycle.md)).

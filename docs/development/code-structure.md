@@ -10,6 +10,12 @@ couch.go             minimal CouchDB client (list, get, put, delete)
 handlers.go          JSON API: metrics, clients, backups, live WebSocket
 admin_handlers.go    JSON API: sources, issues
 expression.go        combinator expression validation, evaluation and construction
+plugins.go           source plugin interface, form fields, generic plugin
+plugin_http.go       source-http plugin (hosts, paths, JSON discovery)
+plugin_bacnet.go     source-bacnet plugin (devices, object groups, RPC discovery)
+plugin_lmgd.go       source-lmgd plugin (channels, measurement modes)
+ui_sources.go        UI: source workbench (items, settings, metrics) driven by the plugins
+ui_overview.go       UI: overview start page, sidebar badges
 source_locate.go     ranks source configuration entries by name parts shared with a metric
 rate.go              declared and measured sampling rate, rate text
 issue_explain.go     plain-text explanation of every health issue type
@@ -18,7 +24,7 @@ combinator.go        gombinator worker state, combinator health checks, codex li
 workshop.go          JSON API: databases, combinators; interval validation
 lifecycle.go         metric-to-database lookup, lifecycle API handler
 changes.go           changes: plans, diff, pending plans, apply and record, rollback, wizard_changes
-operations.go        plans for every write operation (lifecycle, configurations, items, source helpers, databases, combinators)
+operations.go        plans for write operations (lifecycle, configurations, databases, combinators)
 api_changes.go       JSON API: applying plans, dry runs, /api/changes
 ui_changes.go        UI: review dialog, apply, change list and pages, rollback
 auth.go              basic auth, user of a request
@@ -33,10 +39,10 @@ source_definition.go HTTP metric-to-source mapping, config edit plan and declara
 jobs.go              in-memory background jobs
 websocket.go         minimal RFC 6455 server (text, ping/pong, close)
 http.go              JSON helpers, static file handler, headers
-ui.go                HTML UI: router, page handlers, source helpers, health scan, dependency wheel
+ui.go                HTML UI: router, page handlers, health scan, dependency wheel
 web/templates/*.html Go templates, one file per page plus fragments
-web/*.js             live chart (uPlot), expression editor, topology filter; ui.js: error toasts and the metric selection
-web/theme.css        MetricQ theme on top of Bootstrap (variables, navbar, dialog)
+web/*.js             live chart (uPlot), expression editor, topology filter; ui.js: error toasts and the metric selection; workbench.js: list and table filters
+web/theme.css        MetricQ theme on top of Bootstrap (variables, sidebar shell, dialog)
 web/vendor/          vendored Bootstrap, HTMX and idiomorph with licences and SHA256SUMS
 scripts/             update-vendor.sh: pinned versions, --verify, --record
 tests/               Node regression tests for the expression editor

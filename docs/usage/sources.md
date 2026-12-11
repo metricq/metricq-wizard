@@ -1,49 +1,67 @@
 # Sources
 
-The Sources entry (`/sources`) redirects to `/clients?kind=source`, showing
-clients whose token starts with `source-`. A source page offers everything the [client page](clients.md#client-page)
-offers, plus a structured editor for the parts of the configuration.
+**Sources** in the sidebar lists the clients whose token starts with `source-`
+(`/clients?kind=source`). Opening one shows its **workbench**
+(`/sources/<token>`).
 
-## Generic configuration editor
+## Workbench
 
-Source configurations usually consist of a few global settings and one list or
-map of entries (hosts, devices, channels, …). Outside the specific metric editor below, the wizard derives its generic
-editor from the document:
+The header shows whether the source answers discovery, its type, host and
+version, and which editor is used. *Its metrics* opens the catalog filtered by
+the source; *Reconfigure* sends the stored configuration to the running source.
 
-- every top-level **array** becomes a list of *configuration items*, edited by
-  index (`/sources/<token>/items/<group>/<index>`);
-- every top-level **object whose values are all objects** (and always the key
-  `devices`) becomes a list of *keyed configuration items*
-  (`/sources/<token>/map-items/<group>/<key>`). The `metrics` map is excluded.
-
-Each item is shown as a JSON preview with *Edit →*; each group has an *Add
-item* form. Global settings are edited in the raw configuration. Every item
-change backs up the whole document first.
-
-Every item change, the raw editor and the helpers below open the
-[review](changes.md) before anything is written. *Save & reconfigure*
-preselects reconfiguring the source. Item editors detect if the item was changed
-by someone else since it was loaded.
-
-!!! info "No source plugins"
-    The legacy wizard loaded one Python plugin per source type, which generated
-    forms and could talk to the source. These plugins are deliberately not
-    ported; generic configuration editing remains available alongside the limited
-    HTTP metric editor.
-
-## Source-specific helpers
-
-A few helpers for common source types exist in the current code. They work on
-the same configuration document and do not need anything installed.
-
-| Source type | Helper |
+| Tab | Content |
 | --- | --- |
-| `source-bacnet` | *Discover advertised devices* calls `source_bacnet.get_advertised_devices` on the running source and suggests a device entry. *Discover objects* for a device IP calls `source_bacnet.get_object_list_with_info`; the selected objects and their intervals are written as `objectGroups` of that device (which must already exist in `devices`). |
-| `source-http` | Per host and path, *Discover metrics* fetches the configured URL from the wizard (HTTPS unless the host is `insecure`, optional basic auth) and lists the top-level keys of the JSON response. Selected keys become metrics `<names>.<key>` with the `json` plugin and `json_path: $.<key>`. |
-| `source-lmgd` | Per channel, *Metrics →* offers the metrics available in the configured measurement mode (`cycle`, `gapless`, …) and writes the selection to `channels[i].metrics`. |
+| *Devices / Paths / Channels & metrics* | the source's items on the left (with a filter and the number of configured metrics), the selected item's settings and metrics on the right |
+| *Global settings* | the settings of the whole source as a form |
+| *Raw JSON* | the configuration as JSON, discovery data, deleting the source |
+| *History* | changes of this source, configuration backups with comparison and restore |
 
-Whether these helpers stay, become generic, or move elsewhere is an open
-question; see [Open work](../roadmap/open-work.md#undecided).
+The selected item is part of the URL (`/sources/<token>?item=<id>`), so a
+device or path can be linked directly. *+ Add* opens the form for a new item;
+*Remove …* removes one.
+
+Every save opens the [review](changes.md) first: the diff of the configuration,
+a reason, and whether to reconfigure the source afterwards. Settings forms
+detect if the configuration was changed by someone else since it was loaded.
+
+### Metrics of an item
+
+Below the settings, the wizard asks the item which metrics it offers and shows
+them with the configured ones checked. Each row shows the metric name the
+source will declare (linked to the metric), plugin-specific columns, and inputs
+for editable values such as the BACnet interval or the HTTP unit. Rows that are
+configured but no longer offered are marked *not offered*. The filter narrows
+the table; the header checkbox selects or deselects all visible rows.
+*Review selection…* writes exactly the checked metrics. *Rediscover* asks again.
+
+The wizard only asks a source that answered the last discovery; for a silent
+source it shows the configured metrics with a note instead of waiting for a
+timeout.
+
+## Plugins
+
+How a configuration maps to items, forms and metrics depends on the source
+type. This was the job of the legacy wizard's Python plugins
+(`metricq-wizard-plugin-source-*`); the new wizard implements them in Go
+(`plugins.go`, `plugin_*.go`), without per-user editing sessions: plugins only
+change a copy of the configuration, and every change goes through review,
+backup and the change record.
+
+The plugin is chosen by the configuration's `type` (or, without a type, by the
+token and the configuration's shape).
+
+| Plugin | Type | Item | Metrics |
+| --- | --- | --- | --- |
+| HTTP | `source-http` | host and path | The wizard fetches the path (HTTPS, or HTTP for `insecure` hosts; basic auth if configured) and offers every **numeric leaf** of the JSON answer, nested ones as dotted paths (`object_totals.queues`), with its current value. A selected value becomes the metric `<names>.<json path>` (key = JSON path, `plugin: json`, `json_path: $.<json path>`); unit and description are editable. Metrics that stay selected keep their other fields (interval, plugin parameters). Host, prefix and login are shared by all paths of a host. |
+| BACnet | `source-bacnet` | device (by IP) | The running source is asked with `source_bacnet.get_object_list_with_info`; names come from the device's metric name template (`$objectName`) and description template. Selected objects are written as `objectGroups`, one per object type and interval, with instance ranges packed (`1-3,7`). *+ Add* lists devices advertised on the network (`source_bacnet.get_advertised_devices`) that are not configured yet. Global settings: reader address and identifier, device name filter, discovered object types, name and description substitutions. |
+| LMG | `source-lmgd` | channel | The quantities the configured measurement mode offers (`cycle`: min/max/crest, apparent and reactive power, phi; `gapless`: wide and narrow band). Global settings include the measurement mode, sampling rate and connection; raising the number of channels adds empty channels. |
+| generic | anything else | every entry of a top-level list, and of a top-level object whose values are all objects (and always `devices`) | none; an entry is edited as JSON. Global settings are the configuration's top-level strings, numbers and booleans. |
+
+A source type without a dedicated plugin can always be edited generically or
+as raw JSON. A new plugin implements the `sourcePlugin` interface
+(`plugins.go`): items, item form, saving and removing an item, metric
+discovery and selection, global form and saving it.
 
 ## Editing a metric definition
 
@@ -66,6 +84,3 @@ by default. The result distinguishes saved configuration, failed or unrequested
 reconfiguration, and matching declared metadata. The check reads metadata once
 after a successful RPC; a pending result requires inspecting the metric again.
 It does not poll or treat RPC acceptance as proof of a matching declaration.
-
-Source pages use **Metrics**, **Configuration** and **History** tabs. Raw JSON
-and backups are collapsed under their respective tabs.

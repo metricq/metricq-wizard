@@ -1,3 +1,5 @@
+{{define "nav_link"}}<a class="side-link" href="{{.Href}}" hx-get="{{.Href}}" hx-target="#content" hx-push-url="true" data-nav-match="{{.Match}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{.Icon}}"/></svg><span>{{.Label}}</span>{{with .Count}}<span class="side-count" id="{{.}}"></span>{{end}}</a>{{end}}
+
 {{define "base"}}
 <!doctype html>
 <html lang="en">
@@ -18,38 +20,55 @@
   <script src="/topology.js" defer></script>
   <script src="/ui.js" defer></script>
   <script src="/workspace.js" defer></script>
+  <script src="/workbench.js" defer></script>
 </head>
 <body hx-ext="morph">
   <a class="skip-link" href="#content">Skip to content</a>
-  <header class="app-navbar navbar navbar-expand-md navbar-dark">
-    <div class="container-fluid px-3 px-md-4">
-      <a class="navbar-brand d-flex align-items-center gap-2" href="/metrics" hx-get="/metrics" hx-target="#content" hx-push-url="true">
-        <img src="/metricq-logo.png" alt="MetricQ" height="36">
-        <span><b>MetricQ Wizard</b><small>Configuration web app for MetricQ</small></span>
-      </a>
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#main-nav" aria-controls="main-nav" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
-      <nav id="main-nav" class="collapse navbar-collapse" aria-label="Main navigation">
-        <div class="navbar-nav ms-md-4">
-          <a class="nav-link" data-nav="metrics" {{if eq .Nav "metrics"}}aria-current="page"{{end}} href="/metrics" hx-get="/metrics" hx-target="#content" hx-push-url="true">Metrics</a>
-          <a class="nav-link" data-nav="clients" {{if eq .Nav "clients"}}aria-current="page"{{end}} href="/clients" hx-get="/clients" hx-target="#content" hx-push-url="true">Clients</a>
-          <a class="nav-link" data-nav="operations" {{if eq .Nav "operations"}}aria-current="page"{{end}} href="/cluster/health" hx-get="/cluster/health" hx-target="#content" hx-push-url="true">Operations</a>
-          <a class="nav-link" data-nav="changes" {{if eq .Nav "changes"}}aria-current="page"{{end}} href="/changes" hx-get="/changes" hx-target="#content" hx-push-url="true">Changes</a>
-        </div>
-        <form class="navbar-search ms-md-auto" role="search" action="/metrics" hx-get="/metrics" hx-target="#content" hx-push-url="true">
-          <label class="visually-hidden" for="global-search">Search metrics</label>
-          <input id="global-search" class="form-control form-control-sm" type="search" name="q" placeholder="Search metrics…  ( / )" autocomplete="off">
-        </form>
-      </nav>
+  <div class="shell">
+  <aside class="sidebar offcanvas-md offcanvas-start" id="sidebar" tabindex="-1" aria-label="Main navigation">
+    <div class="sidebar-head">
+      <a class="brand" href="/" hx-get="/" hx-target="#content" hx-push-url="true"><img src="/metricq-logo.png" alt="" height="30"><span>MetricQ <b>Wizard</b></span></a>
+      <button type="button" class="btn-close btn-close-white d-md-none" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Close navigation"></button>
     </div>
-  </header>
+    <form class="side-search" role="search" action="/metrics" hx-get="/metrics" hx-target="#content" hx-push-url="true">
+      <label class="visually-hidden" for="global-search">Search metrics</label>
+      <input id="global-search" class="form-control form-control-sm" type="search" name="q" placeholder="Search metrics…" autocomplete="off"><kbd>/</kbd>
+    </form>
+    <nav class="side-nav" hx-get="/nav/counts" hx-trigger="load, every 60s" hx-swap="none">
+      {{template "nav_link" (navItem "/" "^/$" "Overview" "M3 12l9-8 9 8v8a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" "")}}
+      <div class="side-group">Metrics</div>
+      {{template "nav_link" (navItem "/metrics" "^/metrics(?!/.*/trace)" "Catalog" "M4 5h16M4 10h16M4 15h10M4 20h7" "")}}
+      {{template "nav_link" (navItem "/metadata" "^/metadata" "Metadata quality" "M4 19V9m6 10V5m6 14v-7m4 7H2" "")}}
+      {{template "nav_link" (navItem "/workshop" "^/workshop" "Store & combine" "M4 7c0-2 16-2 16 0s-16 2-16 0zm0 0v10c0 2 16 2 16 0V7M4 12c0 2 16 2 16 0" "")}}
+      <div class="side-group">Clients</div>
+      {{template "nav_link" (navItem "/clients?kind=source" "^/(sources/|clients\\?kind=source)" "Sources" "M12 3v4m0 10v4M3 12h4m10 0h4M6 6l2.5 2.5m7 7L18 18M6 18l2.5-2.5m7-7L18 6" "")}}
+      {{template "nav_link" (navItem "/clients?kind=db" "^/clients\\?kind=db" "Databases" "M4 6c0-3 16-3 16 0v12c0 3-16 3-16 0zM4 6c0 3 16 3 16 0" "")}}
+      {{template "nav_link" (navItem "/clients" "^/clients(?!/dependencies)(?!\\?kind=(source|db))" "All clients" "M4 5h7v6H4zm9 0h7v6h-7zM4 13h7v6H4zm9 0h7v6h-7z" "nav-count-clients")}}
+      {{template "nav_link" (navItem "/clients/dependencies" "^/clients/dependencies" "Topology" "M6 6h.01M18 6h.01M12 18h.01M6 6l6 12M18 6l-6 12M6 6h12" "")}}
+      <div class="side-group">Operations</div>
+      {{template "nav_link" (navItem "/cluster/health" "^/cluster" "Health" "M3 12h4l3-7 4 14 3-7h4" "nav-count-health")}}
+      {{template "nav_link" (navItem "/inbox" "^/inbox" "Proposals" "M4 4h16v12H15l-3 3-3-3H4z" "")}}
+      {{template "nav_link" (navItem "/rules" "^/rules" "Rules" "M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" "")}}
+      {{template "nav_link" (navItem "/changes" "^/changes" "Changes" "M12 7v5l3 3M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18z" "")}}
+    </nav>
+  </aside>
+  <div class="main-col">
+    <header class="topbar d-md-none">
+      <button class="btn btn-sm btn-outline-light" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-controls="sidebar" aria-label="Open navigation">☰</button>
+      <span class="brand-small">MetricQ Wizard</span>
+    </header>
+    <div id="change-feedback" aria-live="polite"></div>
+    <main id="content" tabindex="-1">{{.Body}}</main>
+  </div>
+  </div>
   <div id="selection-bar" class="selection-bar" hidden data-webview="{{.WebviewURL}}" data-codex="{{.CodexURL}}">
     <b><span data-selection-count>0</span> selected</b>
     <span data-selection-outside class="selection-context"></span>
     <span class="selection-actions">
-      <a class="btn btn-sm btn-primary" href="/workshop?selection=1" hx-get="/workshop?selection=1" hx-target="#content" hx-push-url="true">Store in database…</a>
-      <button type="button" data-selection-dialog="/workshop/combine" class="btn btn-sm btn-outline-primary">Combine…</button>
-      <span class="dropdown">
-        <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">More actions</button>
+      <a class="btn btn-sm btn-light" href="/workshop?selection=1" hx-get="/workshop?selection=1" hx-target="#content" hx-push-url="true">Store in database…</a>
+      <button type="button" data-selection-dialog="/workshop/combine" class="btn btn-sm btn-outline-light">Combine…</button>
+      <span class="dropup">
+        <button type="button" class="btn btn-sm btn-outline-light dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">More</button>
         <ul class="dropdown-menu">
           <li><button type="button" data-selection-action="live-only" class="dropdown-item">Mark live-only</button></li>
           <li><button type="button" data-selection-action="archive" class="dropdown-item">Archive</button></li>
@@ -58,19 +77,14 @@
           <li><button type="button" data-selection-action="unhide" class="dropdown-item">Unhide</button></li>
           {{if .WebviewURL}}<li><a class="dropdown-item" data-selection-webview target="_blank" rel="noopener">Open in WebView</a></li>{{end}}
           {{if .CodexURL}}<li><a class="dropdown-item" data-selection-codex target="_blank" rel="noopener">Open in codex</a></li>{{end}}
+          <li><button type="button" data-selection-show class="dropdown-item">Review selection</button></li>
           <li><hr class="dropdown-divider"></li>
           <li><button type="button" data-selection-action="delete" class="dropdown-item text-danger">Delete metadata…</button></li>
         </ul>
       </span>
-      <button type="button" data-selection-show class="btn btn-sm btn-outline-secondary">Review selection</button>
-      <button type="button" data-selection-clear class="btn btn-sm btn-link">Clear</button>
+      <button type="button" data-selection-clear class="btn btn-sm btn-link link-light">Clear</button>
     </span>
   </div>
-  <div class="section-nav" data-section-nav="metrics" {{if ne .Nav "metrics"}}hidden{{end}}><a href="/metrics" hx-get="/metrics" hx-target="#content" hx-push-url="true">Catalog</a><a href="/metadata" hx-get="/metadata" hx-target="#content" hx-push-url="true">Metadata quality</a></div>
-  <div class="section-nav" data-section-nav="clients" {{if ne .Nav "clients"}}hidden{{end}}><a href="/clients" hx-get="/clients" hx-target="#content" hx-push-url="true">All clients</a><a href="/clients?kind=source" hx-get="/clients?kind=source" hx-target="#content" hx-push-url="true">Sources</a><a href="/clients?kind=db" hx-get="/clients?kind=db" hx-target="#content" hx-push-url="true">Databases</a><a href="/workshop" hx-get="/workshop" hx-target="#content" hx-push-url="true">Storage &amp; derived metrics</a><a href="/clients/dependencies" hx-get="/clients/dependencies" hx-target="#content" hx-push-url="true">Topology</a></div>
-  <div class="section-nav" data-section-nav="operations" {{if ne .Nav "operations"}}hidden{{end}}><a href="/cluster/health" hx-get="/cluster/health" hx-target="#content" hx-push-url="true">Health</a><a href="/inbox" hx-get="/inbox" hx-target="#content" hx-push-url="true">Proposals</a><a href="/rules" hx-get="/rules" hx-target="#content" hx-push-url="true">Rules</a></div>
-  <div id="change-feedback" aria-live="polite"></div>
-  <main id="content" tabindex="-1">{{.Body}}</main>
   <div id="modal"></div>
   <div class="toast-container position-fixed bottom-0 end-0 p-3"><div id="toast" class="toast align-items-center text-bg-dark border-0" role="status" aria-live="polite" aria-atomic="true"><div class="d-flex"><div class="toast-body"></div></div></div></div>
 </body>

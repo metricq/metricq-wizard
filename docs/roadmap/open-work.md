@@ -97,11 +97,11 @@ Depend on manager extensions; see the
 
 ## Undecided
 
-- **Source-specific helpers** (BACnet, HTTP, LMGD in `ui.go`). They contradict
-  the decision not to port plugins but are useful. Recommendation: add no new
-  ones; replace them case by case when a generic mechanism exists (declarative
-  per-type configuration schemas shipped as data, or an optional client RPC
-  that describes the configuration — decided per client).
+- **More source plugins** (SNMP, IPMI, Modbus, Prometheus, sysinfo, the new
+  BACnet source). Each is a Go type implementing `sourcePlugin`; which ones are
+  worth it depends on how often their configurations are edited. An optional
+  client RPC that describes the configuration would make plugins unnecessary —
+  decided per client.
 - **Configuration as code**: export and import of all configurations to a Git
   repository.
 - **Backup retention** and diff view of backups (may be superseded by change

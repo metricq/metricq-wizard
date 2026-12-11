@@ -5,7 +5,8 @@ Go/HTMX/Bootstrap reimplementation of the MetricQ wizard (legacy: ../metricq-wiz
 an operations interface for MetricQ, described in `docs/concept/vision.md`
 (admins only, basic auth, manager may be extended, client protocol changes
 only case by case, rules only propose changes). The legacy per-source Python
-plugins are deliberately not ported.
+plugins are ported as Go source plugins (`plugins.go`, `plugin_*.go`) behind
+the source workbench; focus is on UX.
 
 ## Documentation must stay current
 

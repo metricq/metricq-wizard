@@ -1,0 +1,338 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"net/url"
+	"sort"
+	"strconv"
+	"strings"
+)
+
+// httpPlugin edits metricq-source-http configurations: hosts with a name
+// prefix and credentials, and per metric (key = name suffix) the path and a
+// JSON path into the response. An item is one host and path.
+type httpPlugin struct{}
+
+func (httpPlugin) Name() string     { return "HTTP" }
+func (httpPlugin) ItemNoun() string { return "path" }
+
+func httpHosts(cfg map[string]any) []any {
+	hosts, _ := cfg["hosts"].([]any)
+	return hosts
+}
+
+func httpHostAt(doc map[string]any, index int) (map[string]any, error) {
+	hosts, ok := doc["hosts"].([]any)
+	if !ok || index < 0 || index >= len(hosts) {
+		return nil, fmt.Errorf("HTTP host not found")
+	}
+	host, ok := hosts[index].(map[string]any)
+	if !ok {
+		return nil, fmt.Errorf("invalid HTTP host config")
+	}
+	return host, nil
+}
+
+func httpItemID(host int, path string) string { return strconv.Itoa(host) + "|" + path }
+
+func parseHTTPItemID(cfg map[string]any, id string) (int, map[string]any, string, error) {
+	index, path, ok := strings.Cut(id, "|")
+	i, err := strconv.Atoi(index)
+	if !ok || err != nil {
+		return 0, nil, "", fmt.Errorf("invalid HTTP item %q", id)
+	}
+	host, err := httpHostAt(cfg, i)
+	if err != nil {
+		return 0, nil, "", err
+	}
+	return i, host, path, nil
+}
+
+func (httpPlugin) Items(_ context.Context, _ pluginEnv, cfg map[string]any) ([]pluginItem, error) {
+	items := []pluginItem{}
+	for i, raw := range httpHosts(cfg) {
+		host, _ := raw.(map[string]any)
+		counts := map[string]int{}
+		for _, m := range mapAt(host, "metrics") {
+			if metric, ok := m.(map[string]any); ok {
+				counts[fmt.Sprint(metric["path"])]++
+			}
+		}
+		paths := make([]string, 0, len(counts))
+		for p := range counts {
+			paths = append(paths, p)
+		}
+		sort.Strings(paths)
+		if len(paths) == 0 {
+			items = append(items, pluginItem{ID: httpItemID(i, ""), Name: fmt.Sprint(host["names"]), Description: fmt.Sprint(host["hosts"]) + " (no metrics yet)", Metrics: 0})
+		}
+		for _, p := range paths {
+			items = append(items, pluginItem{ID: httpItemID(i, p), Name: fmt.Sprint(host["names"]), Description: fmt.Sprint(host["hosts"]) + p, Metrics: counts[p]})
+		}
+	}
+	return items, nil
+}
+
+func httpHostFields(host map[string]any) []fieldSpec {
+	get := func(k string) string { return valueText(host[k]) }
+	login := get("login_type")
+	if login == "" {
+		login = "none"
+	}
+	insecure := "false"
+	if b, _ := host["insecure"].(bool); b {
+		insecure = "true"
+	}
+	return []fieldSpec{
+		{Key: "hosts", Label: "Host", Help: "host name, or a host range such as node[01-10]", Type: "text", Value: get("hosts"), Required: true},
+		{Key: "names", Label: "Metric name prefix", Help: "the source declares <prefix>.<metric key>; a range like hosts for several hosts", Type: "text", Value: get("names"), Required: true},
+		{Key: "login_type", Label: "Login", Type: "select", Options: []string{"none", "basic", "cookie"}, Value: login},
+		{Key: "user", Label: "User", Type: "text", Value: get("user")},
+		{Key: "password", Label: "Password", Help: "leave empty to keep the current password", Type: "password"},
+		{Key: "insecure", Label: "Use plain HTTP instead of HTTPS", Type: "bool", Value: insecure},
+	}
+}
+
+func (httpPlugin) ItemFields(cfg map[string]any, id string) ([]fieldSpec, error) {
+	if id == "" {
+		options := []string{"new"}
+		for i, raw := range httpHosts(cfg) {
+			host, _ := raw.(map[string]any)
+			options = append(options, fmt.Sprintf("%d: %v (%v)", i, host["hosts"], host["names"]))
+		}
+		fields := []fieldSpec{
+			{Key: "host_choice", Label: "Host", Type: "select", Options: options, Value: "new"},
+			{Key: "path", Label: "Path", Help: "URL path that answers with a JSON object, e.g. /api/sensors", Type: "text", Required: true, Placeholder: "/api/…"},
+		}
+		newHost := httpHostFields(map[string]any{})
+		for i := range newHost {
+			newHost[i].Required = false
+			newHost[i].Help = "for a new host: " + newHost[i].Help
+		}
+		return append(fields, newHost...), nil
+	}
+	_, host, path, err := parseHTTPItemID(cfg, id)
+	if err != nil {
+		return nil, err
+	}
+	paths := map[string]bool{}
+	for _, raw := range mapAt(host, "metrics") {
+		if m, ok := raw.(map[string]any); ok {
+			paths[fmt.Sprint(m["path"])] = true
+		}
+	}
+	fields := []fieldSpec{{Key: "path", Label: "Path", Type: "label", Value: path}}
+	if len(paths) > 1 {
+		fields = append(fields, fieldSpec{Type: "note", Value: fmt.Sprintf("Host, prefix and login are shared by all %d paths of %v.", len(paths), host["hosts"])})
+	}
+	return append(fields, httpHostFields(host)...), nil
+}
+
+func (p httpPlugin) SaveItem(cfg map[string]any, id string, values url.Values) (string, bool, error) {
+	if id == "" {
+		path := strings.TrimSpace(values.Get("path"))
+		if path == "" || !strings.HasPrefix(path, "/") {
+			return "", false, fmt.Errorf("the path must start with /")
+		}
+		choice := values.Get("host_choice")
+		if choice != "new" && choice != "" {
+			index, _, _ := strings.Cut(choice, ":")
+			i, err := strconv.Atoi(index)
+			if _, err2 := httpHostAt(cfg, i); err != nil || err2 != nil {
+				return "", false, fmt.Errorf("unknown host")
+			}
+			// a path exists once metrics of it are selected
+			return httpItemID(i, path), false, nil
+		}
+		host := map[string]any{"metrics": map[string]any{}}
+		fields := httpHostFields(map[string]any{})
+		for i := range fields {
+			if fields[i].Key == "hosts" || fields[i].Key == "names" {
+				fields[i].Required = true
+			}
+		}
+		if err := applyFields(host, fields, values); err != nil {
+			return "", false, err
+		}
+		if host["insecure"] == false {
+			delete(host, "insecure")
+		}
+		cfg["hosts"] = append(httpHosts(cfg), host)
+		return httpItemID(len(httpHosts(cfg))-1, path), true, nil
+	}
+	_, host, _, err := parseHTTPItemID(cfg, id)
+	if err != nil {
+		return "", false, err
+	}
+	if err := applyFields(host, httpHostFields(host), values); err != nil {
+		return "", false, err
+	}
+	if host["insecure"] == false {
+		delete(host, "insecure")
+	}
+	return id, true, nil
+}
+
+// DeleteItem removes the metrics of a path; a host without metrics is removed.
+func (httpPlugin) DeleteItem(cfg map[string]any, id string) error {
+	index, host, path, err := parseHTTPItemID(cfg, id)
+	if err != nil {
+		return err
+	}
+	metrics := mapAt(host, "metrics")
+	for key, raw := range metrics {
+		if m, ok := raw.(map[string]any); ok && fmt.Sprint(m["path"]) == path {
+			delete(metrics, key)
+		}
+	}
+	if len(metrics) == 0 {
+		hosts := httpHosts(cfg)
+		cfg["hosts"] = append(hosts[:index:index], hosts[index+1:]...)
+	}
+	return nil
+}
+
+// flattenJSON lists the numeric leaves of a JSON object as dotted keys.
+func flattenJSON(prefix string, v any, out map[string]any) {
+	switch x := v.(type) {
+	case map[string]any:
+		for k, child := range x {
+			key := k
+			if prefix != "" {
+				key = prefix + "." + k
+			}
+			flattenJSON(key, child, out)
+		}
+	default:
+		if _, ok := numberValue(x); ok && prefix != "" {
+			out[prefix] = x
+		}
+	}
+}
+
+func (httpPlugin) Metrics(ctx context.Context, env pluginEnv, cfg map[string]any, id string) (pluginMetricList, error) {
+	_, host, path, err := parseHTTPItemID(cfg, id)
+	if err != nil {
+		return pluginMetricList{}, err
+	}
+	list := pluginMetricList{Columns: []pluginColumn{{Key: "value", Label: "Current value"}, {Key: "unit", Label: "Unit", Editable: true, Type: "text"}, {Key: "description", Label: "Description", Editable: true, Type: "text"}}}
+	prefix := fmt.Sprint(host["names"])
+	configured := map[string]map[string]any{} // key -> metric config of this path
+	for key, raw := range mapAt(host, "metrics") {
+		if m, ok := raw.(map[string]any); ok && fmt.Sprint(m["path"]) == path {
+			configured[key] = m
+		}
+	}
+	offered := map[string]any{}
+	if path != "" {
+		scheme := "https"
+		if insecure, _ := host["insecure"].(bool); insecure {
+			scheme = "http"
+		}
+		user, password := "", ""
+		if fmt.Sprint(host["login_type"]) == "basic" {
+			user, password = valueText(host["user"]), valueText(host["password"])
+		}
+		object, err := env.fetchJSON(ctx, scheme+"://"+fmt.Sprint(host["hosts"])+path, user, password)
+		if err != nil {
+			list.Note = "The endpoint could not be read (" + err.Error() + "); only configured metrics are shown."
+		} else {
+			flattenJSON("", object, offered)
+		}
+	}
+	// configured metrics are matched by their JSON path
+	byJSONPath := map[string]string{}
+	for key, m := range configured {
+		jp := valueText(mapAt(m, "plugin_params")["json_path"])
+		byJSONPath[strings.TrimPrefix(jp, "$.")] = key
+	}
+	seen := map[string]bool{}
+	for jp, value := range offered {
+		key, active := byJSONPath[jp]
+		if !active {
+			key = jp
+		}
+		seen[key] = true
+		m := configured[key]
+		list.Metrics = append(list.Metrics, pluginMetric{ID: jp, Name: prefix + "." + key, Active: active,
+			Values: map[string]string{"value": valueText(value), "unit": valueText(m["unit"]), "description": valueText(m["description"])}})
+	}
+	for key, m := range configured {
+		if seen[key] {
+			continue
+		}
+		jp := strings.TrimPrefix(valueText(mapAt(m, "plugin_params")["json_path"]), "$.")
+		list.Metrics = append(list.Metrics, pluginMetric{ID: jp, Name: prefix + "." + key, Active: true, Missing: len(offered) > 0,
+			Values: map[string]string{"unit": valueText(m["unit"]), "description": valueText(m["description"])}})
+	}
+	sort.Slice(list.Metrics, func(i, j int) bool { return list.Metrics[i].ID < list.Metrics[j].ID })
+	return list, nil
+}
+
+// SaveMetrics keeps the configuration of metrics that stay selected (unit,
+// description, interval, plugin parameters) and adds new ones with the json
+// plugin; the metric key is the JSON path, so the source declares
+// <prefix>.<json path>.
+func (httpPlugin) SaveMetrics(cfg map[string]any, id string, active []string, values url.Values) error {
+	_, host, path, err := parseHTTPItemID(cfg, id)
+	if err != nil {
+		return err
+	}
+	if path == "" {
+		return fmt.Errorf("choose a path first")
+	}
+	metrics := mapAt(host, "metrics")
+	if metrics == nil {
+		metrics = map[string]any{}
+		host["metrics"] = metrics
+	}
+	existing := map[string]string{} // json path -> key
+	for key, raw := range metrics {
+		if m, ok := raw.(map[string]any); ok && fmt.Sprint(m["path"]) == path {
+			existing[strings.TrimPrefix(valueText(mapAt(m, "plugin_params")["json_path"]), "$.")] = key
+		}
+	}
+	keep := map[string]bool{}
+	for _, jp := range active {
+		if jp == "" || strings.ContainsAny(jp, "\r\n") {
+			return fmt.Errorf("invalid JSON path %q", jp)
+		}
+		key, ok := existing[jp]
+		if !ok {
+			key = jp
+			if other, taken := metrics[key].(map[string]any); taken && fmt.Sprint(other["path"]) != path {
+				return fmt.Errorf("metric %s.%s is already read from %v", host["names"], key, other["path"])
+			}
+			metrics[key] = map[string]any{"path": path, "plugin": "json", "plugin_params": map[string]any{"json_path": "$." + jp}}
+		}
+		keep[key] = true
+		m := metrics[key].(map[string]any)
+		for _, column := range []string{"unit", "description"} {
+			if v, ok := values[column+"."+jp]; ok {
+				if text := strings.TrimSpace(v[0]); text != "" {
+					m[column] = text
+				} else {
+					delete(m, column)
+				}
+			}
+		}
+	}
+	for _, key := range existing {
+		if !keep[key] {
+			delete(metrics, key)
+		}
+	}
+	return nil
+}
+
+func (httpPlugin) GlobalFields(cfg map[string]any) []fieldSpec {
+	return []fieldSpec{
+		{Key: "interval", Label: "Default interval [s]", Help: "request interval of metrics without their own", Type: "number", Value: valueText(cfg["interval"])},
+		{Key: "http_timeout", Label: "HTTP timeout [s]", Help: "should be shorter than the interval", Type: "number", Value: valueText(cfg["http_timeout"])},
+	}
+}
+
+func (p httpPlugin) SaveGlobal(cfg map[string]any, values url.Values) error {
+	return applyFields(cfg, p.GlobalFields(cfg), values)
+}

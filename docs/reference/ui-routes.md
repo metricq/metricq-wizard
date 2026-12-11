@@ -10,11 +10,18 @@ form-encoded bodies and do not write: they answer with the
 which is applied with `POST /changes/pending/<id>`. Discovery and the health
 scan answer with `202 Accepted` and a job placeholder.
 
+## Overview and navigation
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/`, `/overview` | [overview](../usage/overview.md): counts, what needs attention, latest changes |
+| GET | `/nav/counts` | out-of-band badges for the sidebar (open errors, silent clients); polled every minute |
+
 ## Metric Library
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/`, `/metrics?q=&mode=&state=&archived=&hidden=&database=&issue=&f.<field>=&offset=` | Library page; `mode` is `name` (default) or `text`; `state` is `all` (default), `historic`, `other` (not historic), `live` or `undecided`; `archived`, `hidden` are `yes` or `no`; `issue` is an issue type or `any`; `f.<field>=__missing__` selects metrics without the field |
+| GET | `/metrics?q=&mode=&state=&archived=&hidden=&database=&issue=&f.<field>=&offset=` | Library page; `mode` is `name` (default) or `text`; `state` is `all` (default), `historic`, `other` (not historic), `live` or `undecided`; `archived`, `hidden` are `yes` or `no`; `issue` is an issue type or `any`; `f.<field>=__missing__` selects metrics without the field |
 | GET | `/metrics/names?…` | JSON `{"names": […], "limit": 20000}`: all results of a catalog query, for *Select all* |
 | GET | `/metrics/results?…` | results fragment for the same parameters (including offset), sets `HX-Push-Url` |
 | POST | `/metrics/lifecycle` | bulk action; form `metric` (repeated), `action`, optional `return` (catalog query string; default: the current page) |
@@ -68,20 +75,17 @@ scan answer with `202 Accepted` and a job placeholder.
 | Method | Path | Purpose |
 | --- | --- | --- |
 | GET | `/sources` | redirect to `/clients?kind=source` |
-| GET | `/sources/<token>` | source page |
-| GET | `/sources/<token>/metrics` | produced metrics |
+| GET | `/sources/<token>?item=<id>` | [workbench](../usage/sources.md#workbench); `item` selects an item |
+| GET | `/sources/<token>/item?id=<id>` | fragment: settings of an item |
+| POST | `/sources/<token>/item?id=<id>` | review of saving an item's settings; without `id` adds one (plugin form fields) |
+| GET | `/sources/<token>/item/new` | fragment: form for a new item; query values prefill fields |
+| POST | `/sources/<token>/item/delete?id=<id>` | review of removing an item |
+| GET | `/sources/<token>/item/metrics?id=<id>` | fragment: metrics the item offers (asks the source or endpoint) |
+| POST | `/sources/<token>/item/metrics?id=<id>` | review of the selection; form `metric` (repeated), editable columns as `<column>.<metric id>` |
+| POST | `/sources/<token>/global` | review of the global settings; form fields, `config_hash` |
 | PUT | `/sources/<token>/config` | save raw configuration; form `config`, `config_hash`, `reconfigure` |
 | POST | `/sources/<token>/reconfigure` | reconfigure now, answer with the result (recorded) |
 | GET, POST | `/sources/<token>/backups/<id>` | inspect, restore |
-| POST | `/sources/<token>/items/<group>` | append item; form `item` (JSON) |
-| GET, PUT, DELETE | `/sources/<token>/items/<group>/<index>` | edit item; form `item`, `item_hash` |
-| POST | `/sources/<token>/map-items/<group>` | add keyed item; form `key`, `item` |
-| GET, PUT, DELETE | `/sources/<token>/map-items/<group>/<key>` | edit keyed item; form `item`, `item_hash` |
-| GET, POST | `/sources/<token>/items/channels/<index>/metrics` | LMGD channel metrics |
-| GET | `/sources/<token>/http-metrics?host=&path=` | HTTP key discovery job |
-| POST | `/sources/<token>/http-metrics` | save HTTP metrics; form `host`, `path`, `metric` (repeated) |
-| POST | `/sources/<token>/discovery` | BACnet discovery job; form `action` (`devices`, `objects`), `ip` |
-| POST | `/sources/<token>/bacnet-objects` | save BACnet objects; form `ip`, `object` (repeated), `interval.<object>` |
 
 ## Inbox and rules
 
