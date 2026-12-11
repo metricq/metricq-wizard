@@ -7,10 +7,8 @@ import (
 	"time"
 )
 
-// databaseView prepares a db-* configuration for reading: its settings and
+// databaseView prepares a db-* configuration: its settings as a form and
 // the stored metrics with readable intervals.
-
-type dbSetting struct{ Key, Value string }
 
 type dbMetricRow struct {
 	Name string
@@ -24,9 +22,35 @@ type dbMetricRow struct {
 	Invalid            string
 }
 
+// dbSettingsFields offers every value of a database configuration except
+// its metrics: scalars as inputs, objects and lists as JSON.
+func dbSettingsFields(cfg map[string]any) []fieldSpec {
+	fields := scalarFields(cfg, "metrics")
+	// for databases "type" is a setting (the storage backend), not the client type
+	if t, ok := cfg["type"].(string); ok {
+		fields = append(fields, fieldSpec{Key: "type", Label: "type", Type: "text", Value: t})
+	}
+	for key, value := range cfg {
+		if key == "metrics" || strings.HasPrefix(key, "_") {
+			continue
+		}
+		switch value.(type) {
+		case map[string]any, []any:
+			fields = append(fields, fieldSpec{Key: key, Label: key, Type: "json", Value: valueText(value)})
+		}
+	}
+	sort.SliceStable(fields, func(i, j int) bool {
+		if (fields[i].Type == "json") != (fields[j].Type == "json") {
+			return fields[j].Type == "json"
+		}
+		return fields[i].Key < fields[j].Key
+	})
+	return fields
+}
+
 type databaseView struct {
-	Settings []dbSetting
-	Metrics  []dbMetricRow
+	Fields  []fieldSpec
+	Metrics []dbMetricRow
 	// ListOnly: metrics is a list of names without intervals.
 	ListOnly bool
 	Problems int
@@ -40,21 +64,7 @@ func readableNS(ns int64) string {
 }
 
 func newDatabaseView(cfg map[string]any) *databaseView {
-	v := &databaseView{}
-	for key, value := range cfg {
-		if key == "metrics" || strings.HasPrefix(key, "_") {
-			continue
-		}
-		text := valueText(value)
-		if strings.Contains(strings.ToLower(key), "password") || strings.Contains(strings.ToLower(key), "secret") {
-			text = "••••••"
-		}
-		if m, ok := value.(map[string]any); ok {
-			text = jsonText(m)
-		}
-		v.Settings = append(v.Settings, dbSetting{key, text})
-	}
-	sort.Slice(v.Settings, func(i, j int) bool { return v.Settings[i].Key < v.Settings[j].Key })
+	v := &databaseView{Fields: dbSettingsFields(cfg)}
 	switch metrics := cfg["metrics"].(type) {
 	case []any:
 		v.ListOnly = true

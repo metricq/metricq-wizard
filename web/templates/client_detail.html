@@ -25,8 +25,12 @@
 {{with .DB}}
 <div class="db-grid">
   <section class="panel">
-    <div class="panel-title"><b>Settings</b><span class="small text-secondary">edit in Configuration</span></div>
-    {{if .Settings}}<dl class="settings-list">{{range .Settings}}<dt>{{.Key}}</dt><dd>{{.Value}}</dd>{{end}}</dl>
+    <div class="panel-title"><b>Settings</b><span class="small text-secondary">everything except the metrics; new keys via Configuration</span></div>
+    {{if .Fields}}<form class="p-3" hx-post="/clients/{{path $.Token}}/settings" hx-target="#modal" data-dirty-form>
+      <input type="hidden" name="config_hash" value="{{$.ConfigHash}}">
+      {{template "plugin_fields" .Fields}}
+      <div class="mt-3"><button class="btn btn-primary">Review changes…</button></div>
+    </form>
     {{else}}<div class="empty-state small">No settings in the configuration document; this database reads them from elsewhere (e.g. a file).</div>{{end}}
   </section>
   <section class="panel">

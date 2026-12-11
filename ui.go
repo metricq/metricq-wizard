@@ -946,6 +946,17 @@ func (u *ui) client(w http.ResponseWriter, r *http.Request, rest string) {
 		u.deleteClient(w, r, token)
 		return
 	}
+	if len(parts) == 2 && parts[1] == "settings" && r.Method == http.MethodPost {
+		_ = r.ParseForm()
+		plan, err := u.service.planConfigEdit(r.Context(), token, "edit-config", "Change settings of "+token, func(cfg map[string]any) error {
+			if err := checkHash(r.FormValue("config_hash"), cfg, "configuration"); err != nil {
+				return err
+			}
+			return applyFields(cfg, dbSettingsFields(cfg), r.Form)
+		})
+		u.preview(w, r, withReturn(plan, clientURL(token)), err)
+		return
+	}
 	if len(parts) > 1 && parts[1] == "metrics" && r.Method == http.MethodGet {
 		var produced map[string]map[string]any
 		var consumed []string

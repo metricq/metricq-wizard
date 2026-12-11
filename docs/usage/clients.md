@@ -52,8 +52,13 @@ transformers *Combined metrics*.
 
 For `db-*` clients the *Overview* tab starts with the prepared configuration:
 
-- **Settings**: the configuration's values except `metrics` (passwords hidden).
-  `db-hta-s3` keeps its settings in a file, so the list can be empty.
+- **Settings**: every value of the configuration except `metrics` as a form —
+  strings, numbers and booleans as inputs (including the storage `type`),
+  objects and lists as JSON, passwords empty (an empty password keeps the
+  stored one). *Review changes…* opens the [review](changes.md); it is
+  rejected if the configuration changed since the page was loaded. New keys
+  are added in *Configuration* (raw JSON). `db-hta-s3` keeps its settings in a
+  file, so the form can be empty.
 - **Stored metrics**: one row per entry of `metrics` with the finest and
   coarsest interval in readable form (exact Go duration as tooltip), the
   factor, the number of aggregation levels (`log(max/min) / log(factor) + 1`)

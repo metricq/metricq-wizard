@@ -8,8 +8,12 @@ func TestDatabaseView(t *testing.T) {
 		"a.stored":{"input":"a.real","interval_min":1000000000,"interval_max":100000000000,"interval_factor":10},
 		"c.bad":{"interval_min":5,"interval_max":1000,"interval_factor":10}}}`)
 	v := newDatabaseView(cfg)
-	if len(v.Settings) != 3 || v.Settings[0].Key != "password" || v.Settings[0].Value != "••••••" {
-		t.Fatalf("settings = %+v", v.Settings)
+	types := map[string]string{}
+	for _, f := range v.Fields {
+		types[f.Key] = f.Type + "=" + f.Value
+	}
+	if len(v.Fields) != 3 || types["password"] != "password=" || types["threads"] != "number=4" || types["type"] != "text=file" {
+		t.Fatalf("fields = %v", types)
 	}
 	if v.Metrics[0].Name != "a.stored" || v.Metrics[0].Input != "a.real" || v.Metrics[0].Levels != 3 {
 		t.Fatalf("hta-s3 entry = %+v", v.Metrics[0])

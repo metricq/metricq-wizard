@@ -66,6 +66,7 @@ scan answer with `202 Accepted` and a job placeholder.
 | DELETE | `/clients/<token>` | delete configuration and discovery document; form `config_hash` |
 | GET | `/clients/<token>/metrics` | produced and consumed metrics |
 | PUT | `/clients/<token>/config` | save raw configuration; form `config`, `config_hash`, `reconfigure` (preselects reconfiguring) |
+| POST | `/clients/<token>/settings` | review of the settings form of a database (all keys except `metrics`); form fields, `config_hash` |
 | POST | `/clients/<token>/reconfigure` | reconfigure now, answer with the result (recorded) |
 | GET | `/clients/<token>/backups/<id>` | backup comparison |
 | POST | `/clients/<token>/backups/<id>` | restore backup |
