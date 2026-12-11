@@ -26,8 +26,7 @@
   <section class="panel">
     <div class="panel-title"><b>Stored metrics <span class="text-secondary fw-normal">{{len .Metrics}}</span>{{if .Problems}} <span class="badge text-bg-danger">{{.Problems}} invalid</span>{{end}}{{if .Unbound}} <span class="badge text-bg-danger" title="configured, but the database's queue is not bound to them">{{.Unbound}} not subscribed</span>{{end}}</b>
       <span class="d-flex gap-2 align-items-center">{{if .Unbound}}<label class="form-check small mb-0"><input class="form-check-input" type="checkbox" data-only-unbound> <span class="form-check-label">only not subscribed</span></label>{{end}}
-      <input class="form-control form-control-sm" type="search" placeholder="Filter…" data-filter-rows="#db-metrics tbody" style="width:14rem" aria-label="Filter stored metrics">
-      <a class="btn btn-sm btn-outline-secondary" href="/workshop?load=database&amp;load_id={{urlquery $.Token}}" hx-get="/workshop?load=database&amp;load_id={{urlquery $.Token}}" hx-target="#content" hx-push-url="true">Change intervals…</a></span></div>
+      <input class="form-control form-control-sm" type="search" placeholder="Filter…" data-filter-rows="#db-metrics tbody" style="width:14rem" aria-label="Filter stored metrics"></span></div>
     {{if .ListOnly}}<div class="alert alert-info m-3 small">The metrics are a list of names without intervals; the database uses its defaults.</div>{{end}}
     {{if .Metrics}}<div class="table-scroll db-table-wrap"><table class="table table-hover align-middle mb-0" id="db-metrics">
       <thead><tr><th>Metric</th>{{if not .ListOnly}}<th>Finest interval</th><th>Coarsest interval</th><th>Factor</th><th>Levels</th><th>Mode</th>{{end}}</tr></thead>

@@ -60,8 +60,9 @@ produced and consumed metric lists of other clients are not shown.
   no data (the database was not reconfigured, does not run, or failed to
   subscribe); *only not subscribed* shows just these. Invalid entries (missing
   values, max < min, min not divisible by the factor) are marked as well. A
-  filter narrows the table; *Change intervals…* opens Store & combine with the
-  database loaded. A `metrics` list without intervals is shown as names only.
+  filter narrows the table. The table is read-only: intervals of stored
+  metrics cannot be changed. A `metrics` list without intervals is shown as
+  names only.
 - **Settings** (collapsed): every value of the configuration except `metrics`
   as a form — strings, numbers and booleans as inputs (including the storage
   `type`), objects and lists as JSON, passwords empty (an empty password keeps
