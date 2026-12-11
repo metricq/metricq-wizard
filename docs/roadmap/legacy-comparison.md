@@ -60,7 +60,7 @@ ported
 | Legacy feature | State | Notes |
 | --- | --- | --- |
 | Health scan | ✅ | Same issue ids, all legacy checks including `timeout`, `errored`, `serious_clock_error` and confirmed `stale`; runs in the background. New: client checks, `first_seen`/`last_seen`, ignore rules instead of `metric_scanner_ignore_patterns`, `invalid_name` active, no false `infinite` for empty aggregates. |
-| Paginated, sortable issue list | 🟡 | Filters with counts and a summary by client; the first 500 matching issues, errors first. |
+| Paginated, sortable issue list | 🟡 | Grouped by type with one explanation per group, severity tabs, filters and a summary by client; the first 500 matching issues, errors first. |
 | Dismiss issue | ✅ | |
 
 ## Operation

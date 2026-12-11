@@ -278,3 +278,40 @@ main:focus, main:focus-visible { outline: none; }
 .change-summary { font-weight: 600; }
 .change-meta { font-size: 13px; color: var(--bs-secondary-color); }
 .empty-state b { color: var(--bs-body-color); }
+
+/* Health: severity tabs, issues grouped by type, clients on the side */
+.severity-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 14px; }
+.sev-tab { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: #fff; border: 1px solid var(--bs-border-color); color: var(--bs-body-color); font-weight: 600; text-decoration: none; }
+.sev-tab:hover { text-decoration: none; border-color: #8aa6b8; }
+.sev-tab[aria-selected=true] { background: #14354b; border-color: #14354b; color: #fff; }
+.sev-count { font-size: 12px; padding: 0 7px; border-radius: 999px; background: #e3eef5; color: #14354b; }
+.sev-error .sev-count { background: #f8d7d3; color: #7a1a12; }
+.sev-warning .sev-count { background: #ffecb3; color: #5c4400; }
+.sev-tab[aria-selected=true] .sev-count { background: #fff; color: #14354b; }
+.health-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-left: auto; }
+.health-filters .form-select { width: auto; max-width: 16rem; background-color: #fff; }
+.health-grid { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 16px; align-items: start; }
+@media (max-width: 1100px) { .health-grid { grid-template-columns: 1fr; } }
+.issue-group { border-left: 5px solid #b4c3cf; }
+.issue-group + .issue-group { margin-top: 12px; }
+.sev-border-error { border-left-color: var(--bs-danger); }
+.sev-border-warning { border-left-color: #e0a800; }
+.issue-group-head { display: flex; align-items: center; gap: 10px; padding: 12px 16px; cursor: pointer; list-style: none; }
+.issue-group-head::-webkit-details-marker { display: none; }
+.issue-group-head::before { content: "▸"; color: var(--bs-secondary-color); }
+details[open] > .issue-group-head::before { content: "▾"; }
+.issue-group-count { font-weight: 700; color: #14354b; background: #e3eef5; border-radius: 999px; padding: 0 9px; }
+.issue-group-type { margin-left: auto; font-family: ui-monospace, monospace; font-size: 12px; color: var(--bs-secondary-color); }
+.issue-group-explain { padding: 0 16px 12px 40px; color: var(--bs-secondary-color); display: grid; gap: 4px; }
+.issue-group-explain b { color: var(--bs-body-color); }
+.issue-rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid #e6ecf1; }
+.issue-rows li { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 9px 16px 9px 40px; border-bottom: 1px solid #eef2f5; }
+.issue-rows li:hover { background: #f7fafc; }
+.issue-row-main { min-width: 0; }
+.issue-row-actions { display: flex; gap: 6px; flex: none; }
+.issue-more { display: block; padding: 10px 40px; font-weight: 600; }
+.by-client { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; }
+.by-client-row { display: flex; align-items: center; gap: 6px; padding: 8px 14px; border-bottom: 1px solid #eef2f5; color: inherit; text-decoration: none; }
+.by-client-row:hover { background: #f1f6f9; text-decoration: none; }
+.by-client-row.active { background: #e7f1f7; box-shadow: inset 3px 0 0 #1b587e; }
+.by-client-name { margin-right: auto; overflow-wrap: anywhere; }

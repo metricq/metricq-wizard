@@ -206,13 +206,63 @@ func structuredConfigMap(name string, items map[string]any) bool {
 
 type issuesPage struct {
 	Issues                       []map[string]any
+	Groups                       []issueGroup
 	Shown, Total                 int
 	Scan                         healthScanState
 	Severity, Type, Scope, Owner string
 	Types, Severities            []facetValue
+	SeverityCount                map[string]int
 	Owners                       []issueOwner
 	Error                        string
 }
+
+// issueGroup collects the issues of one type and severity, so that the
+// explanation is shown once for all affected metrics or clients.
+type issueGroup struct {
+	Type, Severity         string
+	Title, Meaning, Action string
+	Count                  int
+	Items                  []issueRow
+	More                   int
+}
+
+type issueRow struct {
+	Doc              map[string]any
+	ID, Scope, Owner string
+	Client           bool
+	Finding, Since   string
+}
+
+const issueGroupShown = 15
+
+// groupIssues groups sorted issues by type and severity; all lists every
+// issue of a group (when the page is filtered to one type).
+func groupIssues(docs []map[string]any, all bool) []issueGroup {
+	groups := []issueGroup{}
+	for _, d := range docs {
+		kind, severity := fmt.Sprint(d["type"]), fmt.Sprint(d["severity"])
+		if len(groups) == 0 || groups[len(groups)-1].Type != kind || groups[len(groups)-1].Severity != severity {
+			e := explainIssue(d)
+			groups = append(groups, issueGroup{Type: kind, Severity: severity, Title: e.Title, Meaning: e.Meaning, Action: e.Action})
+		}
+		g := &groups[len(groups)-1]
+		g.Count++
+		if !all && len(g.Items) >= issueGroupShown {
+			g.More++
+			continue
+		}
+		since := ""
+		if v, ok := d["first_seen"]; ok && v != nil {
+			if t, err := time.Parse(time.RFC3339Nano, fmt.Sprint(v)); err == nil {
+				since = strings.TrimSuffix(agoText(time.Since(t)), " ago")
+			}
+		}
+		g.Items = append(g.Items, issueRow{Doc: d, ID: fmt.Sprint(d["id"]), Scope: fmt.Sprint(d["scope"]), Owner: issueOwnerName(d),
+			Client: d["scope_type"] == "client", Finding: explainIssue(d).Finding, Since: since})
+	}
+	return groups
+}
+
 type workshopPage struct {
 	FromSelection                   bool
 	Query, Source, Load, LoadID     string
@@ -278,6 +328,19 @@ func newUI(service *service, files fs.FS) (*ui, error) {
 		"rateText":     metadataRateText,
 		"sourceItem":   sourceItemURL,
 		"navItem":      navItem,
+		"severityList": func() []string { return []string{"", "error", "warning", "info"} },
+		"healthURL": func(severity, issueType, scope, owner string) string {
+			q := url.Values{}
+			for k, v := range map[string]string{"severity": severity, "type": issueType, "scope": scope, "owner": owner} {
+				if v != "" {
+					q.Set(k, v)
+				}
+			}
+			if len(q) == 0 {
+				return "/cluster/health"
+			}
+			return "/cluster/health?" + q.Encode()
+		},
 		"plural": func(noun string) string {
 			if strings.HasSuffix(noun, "y") {
 				return strings.TrimSuffix(noun, "y") + "ies"
@@ -981,7 +1044,7 @@ func (u *ui) source(w http.ResponseWriter, r *http.Request, rest string) {
 }
 func (u *ui) issues(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
-	page := issuesPage{Scan: u.service.scanStatus(), Severity: q.Get("severity"), Type: q.Get("type"), Scope: q.Get("scope"), Owner: q.Get("owner")}
+	page := issuesPage{Scan: u.service.scanStatus(), Severity: q.Get("severity"), Type: q.Get("type"), Scope: q.Get("scope"), Owner: q.Get("owner"), SeverityCount: map[string]int{}}
 	docs, err := u.service.couch.list(r.Context(), "issues")
 	if err != nil {
 		page.Error = err.Error()
@@ -991,6 +1054,11 @@ func (u *ui) issues(w http.ResponseWriter, r *http.Request) {
 	page.Shown = len(page.Issues)
 	if len(page.Issues) > issuesShown {
 		page.Issues = page.Issues[:issuesShown]
+	}
+	page.Groups = groupIssues(page.Issues, page.Type != "")
+	for _, s := range page.Severities {
+		page.SeverityCount[s.Value] = s.Count
+		page.SeverityCount[""] += s.Count
 	}
 	u.render(w, r, "issues", "Cluster Health", page)
 }

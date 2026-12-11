@@ -99,17 +99,26 @@ removed by the next scan.
 
 ## Issues
 
-The page filters issues by severity, type, scope (metrics or clients) and
-client; each filter shows its counts. *By client* summarizes errors, warnings
-and info per client — the source of a metric, or the client itself — sorted by
-errors. The list shows up to 500 issues, errors first. Every issue is explained in plain text: a
-title, what the check found (with the concrete values, e.g. the age of the
-newest value or the missing fields), what it means, and what to do — under
-*What does this mean?* in the list and on the metric page. The raw issue
-document stays available under *raw issue*. The text lives in
-`issue_explain.go`; an issue type without an entry shows its type name and
-raw details. The list shows since when an issue exists. *Dismiss* deletes an issue; the next scan recreates it if
-the problem persists.
+**Health** (`/cluster/health`) shows the open issues **grouped by type and
+severity**: one box per group with its title and count, what it means and what
+to do — stated once for all affected metrics or clients — and below it the
+affected ones, each with what the check found (with the concrete values, e.g.
+the age of the newest value or the missing fields) and since when. Error groups
+are expanded. A group shows its first 15 entries; *Show all* filters the page to
+that type. Every entry links to the metric or client and offers *Trace*
+(metrics), *Re-check* (see below) and *Dismiss*, which deletes the issue; the
+next scan recreates it if the problem persists.
+
+The tabs *All / Error / Warning / Info* filter by severity and show the counts;
+the selects narrow the page to one issue type, to metrics or clients, or to
+one client. *By client* on the right lists the clients by their errors,
+warnings and info issues — the source of a metric, or the client itself — and
+filters the page when clicked. The page considers at most 500 issues, errors
+first.
+
+The explanations live in `issue_explain.go`; an issue type without an entry
+shows its type name and raw details. The metric page shows the same
+explanations and keeps the raw issue document under *raw issue*.
 
 ### Checking one metric
 
