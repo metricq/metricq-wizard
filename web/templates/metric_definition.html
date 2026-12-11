@@ -1,5 +1,5 @@
 {{define "metric_definition"}}
-<section class="page-title"><a href="{{.Back}}" hx-get="{{.Back}}" hx-target="#content" hx-push-url="true" data-catalog-back>← Back to results</a><h1>Edit at source</h1><p>{{.Name}}</p></section>
+<div class="page-head"><div><a class="crumb" href="{{.Back}}" hx-get="{{.Back}}" hx-target="#content" hx-push-url="true" data-catalog-back>{{.Name}}</a><h1>Edit at source</h1><div class="page-meta">The definition of the metric in its source's configuration.</div></div></div>
 <section class="panel definition-editor">
 <div class="panel-title"><b>Source definition</b>{{if .Source}}<a href="{{clientURL .Source}}" hx-get="{{clientURL .Source}}" hx-target="#content" hx-push-url="true">{{.Source}}</a>{{end}}</div>
 {{if .Error}}<div class="empty-state text-center text-secondary py-4"><p>{{.Error}}</p>{{if .Source}}<a class="btn btn-primary" href="{{clientURL .Source}}#configuration">Open source configuration</a>{{end}}</div>{{else}}

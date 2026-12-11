@@ -97,10 +97,11 @@ same way for that metric.
 ## Metric page
 
 `/metrics/<name>` is organised for checking a metric. The header has the
-name, lifecycle chips and the actions: *Trace dependencies* (primary), *Edit at
-source*, *In selection*, and — if configured — *Open in WebView* and *Open in
-codex*; the lifecycle buttons are under *Lifecycle actions*. Open health issues
-of the metric show as a banner. Below, four tiles answer the first questions:
+name, lifecycle chips and *in selection* on the left, and the actions on the
+right: *Edit at source*, — if configured — *WebView* and *codex*, the
+*Lifecycle* menu (archive, hide, mark live-only, delete metadata) and
+*Trace dependencies* (primary). Open health issues of the metric show as a
+banner. Below, tiles answer the first questions:
 
 - **Last stored value** (stored metrics): the newest value from the history
   with its age, red if older than the metric's allowed age.

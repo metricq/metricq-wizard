@@ -1,5 +1,6 @@
 {{define "inbox"}}
-<section class="page-title"><h1>Inbox 📥 <span class="subtitle">Proposals from rules and clean-up checks</span></h1><a class="btn btn-outline-secondary" href="/rules" hx-get="/rules" hx-target="#content" hx-push-url="true">Rules</a></section>
+<div class="page-head"><div><h1>Proposals</h1><div class="page-meta">Changes proposed by rules and clean-up checks; nothing is applied without review.</div></div>
+  <div class="page-actions"><a class="btn btn-outline-secondary" href="/rules" hx-get="/rules" hx-target="#content" hx-push-url="true">Rules</a></div></div>
 {{if .Error}}<section class="panel"><div class="list-item error">{{.Error}}</div></section>{{end}}
 {{with .Inbox}}
 {{range .Proposals}}<section class="panel proposal"><form hx-post="/inbox/apply">
@@ -20,7 +21,8 @@
 {{end}}
 
 {{define "rules"}}
-<section class="page-title"><a href="/inbox" hx-get="/inbox" hx-target="#content" hx-push-url="true">← Inbox</a><h1>Rules <span class="subtitle">They only propose; every proposal is reviewed</span></h1><a class="btn btn-primary" href="/rules/new" hx-get="/rules/new" hx-target="#content" hx-push-url="true">New rule</a></section>
+<div class="page-head"><div><h1>Rules</h1><div class="page-meta">Rules only propose; every proposal is reviewed in <a href="/inbox" hx-get="/inbox" hx-target="#content" hx-push-url="true">Proposals</a>.</div></div>
+  <div class="page-actions"><a class="btn btn-primary" href="/rules/new" hx-get="/rules/new" hx-target="#content" hx-push-url="true">+ New rule</a></div></div>
 {{if .Error}}<section class="panel"><div class="list-item error">{{.Error}}</div></section>{{end}}
 <section class="panel"><div style="overflow:auto"><table class="meta"><thead><tr><th>Order</th><th>Rule</th><th>Matches</th><th>Proposes</th><th></th></tr></thead><tbody>
 {{range .Rules}}<tr><td>{{.Order}}</td><td><a href="/rules/{{path .ID}}" hx-get="/rules/{{path .ID}}" hx-target="#content" hx-push-url="true"><b>{{.Name}}</b></a>{{if not .Enabled}} <span class="badge text-bg-light border">disabled</span>{{end}}</td><td><code>{{if .Pattern}}{{.Pattern}}{{else}}*{{end}}</code>{{if .Source}} · source {{.Source}}{{end}}{{if .Unit}} · unit {{.Unit}}{{end}}</td><td>{{.Describe}}</td><td></td></tr>{{else}}<tr><td colspan="5">No rules yet.</td></tr>{{end}}
@@ -29,7 +31,8 @@
 {{end}}
 
 {{define "rule_form"}}
-<section class="page-title"><a href="/rules" hx-get="/rules" hx-target="#content" hx-push-url="true">← Rules</a><h1>{{if .New}}New rule{{else}}{{.Rule.Name}}{{end}}</h1>{{if not .New}}<button class="btn btn-danger" hx-delete="/rules/{{path .Rule.ID}}">Delete rule</button>{{end}}</section>
+<div class="page-head"><div><a class="crumb" href="/rules" hx-get="/rules" hx-target="#content" hx-push-url="true">Rules</a><h1>{{if .New}}New rule{{else}}{{.Rule.Name}}{{end}}</h1></div>
+  <div class="page-actions">{{if not .New}}<button class="btn btn-outline-danger" hx-delete="/rules/{{path .Rule.ID}}">Delete rule…</button>{{end}}</div></div>
 <section class="panel"><form class="form rule-form" data-action="{{.Rule.Action}}" {{if .New}}hx-post="/rules"{{else}}hx-put="/rules/{{path .Rule.ID}}"{{end}}>
   <div class="fields"><label class="grow">Name<input class="form-control" name="name" value="{{.Rule.Name}}" required></label><label>Order<input class="form-control" name="order" type="number" value="{{.Rule.Order}}"></label><label class="check"><input class="form-check-input" type="checkbox" name="enabled" value="true" {{if .Rule.Enabled}}checked{{end}}> enabled</label></div>
   <div class="fields"><label class="grow">Metric name pattern <small><code>*</code> anything, <code>?</code> one character, <code>{name}</code> captures a part without dots</small><input class="form-control" name="pattern" value="{{.Rule.Pattern}}" placeholder="elab.{room}.rack{rack}.*.power"></label></div>

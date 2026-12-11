@@ -17,9 +17,12 @@
 {{end}}
 
 {{define "metric_trace"}}
-<section class="page-title"><a href="/metrics/{{path .Name}}{{if .Back}}?back={{urlquery .Back}}{{end}}" hx-get="/metrics/{{path .Name}}{{if .Back}}?back={{urlquery .Back}}{{end}}" hx-target="#content" hx-push-url="true">← Metric</a><h1>Trace <span class="subtitle">{{.Name}}</span></h1>
-<p>What the metric is computed from, and what is built on it. A red marker means a node that may explain missing data.</p>
-<button type="button" class="btn btn-sm btn-outline-secondary" onclick="document.querySelectorAll('.lv').forEach(e=>htmx.trigger(e,'check'))">Check all values</button></section>
+<div class="page-head">
+  <div><a class="crumb" href="/metrics/{{path .Name}}{{if .Back}}?back={{urlquery .Back}}{{end}}" hx-get="/metrics/{{path .Name}}{{if .Back}}?back={{urlquery .Back}}{{end}}" hx-target="#content" hx-push-url="true">{{.Name}}</a>
+    <h1>Trace</h1>
+    <div class="page-meta">What the metric is computed from, and what is built on it. A red marker means a node that may explain missing data.</div></div>
+  <div class="page-actions"><button type="button" class="btn btn-outline-secondary" onclick="document.querySelectorAll('.lv').forEach(e=>htmx.trigger(e,'check'))">Check all values</button></div>
+</div>
 {{if .Limited}}<div class="alert alert-warning">The trace is large and was cut off; trace from a node further down to see more.</div>{{end}}
 <section class="panel"><div class="panel-title"><b>Depends on</b><span>{{if .UpErrors}}<span class="badge text-bg-danger">{{.UpErrors}} with problems</span>{{else}}no problems found{{end}}</span></div>
 <div class="trace"><ul class="trace-tree trace-root">{{template "trace_node" .Up}}</ul></div></section>

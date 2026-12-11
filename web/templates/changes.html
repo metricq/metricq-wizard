@@ -45,7 +45,11 @@
 {{define "reconfigure_results"}}{{range .}}<div class="list-item {{if not .OK}}error{{end}}">Reconfigure <b>{{.Token}}</b>: {{if .OK}}accepted by the client{{else}}failed — {{.Error}}{{end}}</div>{{end}}{{end}}
 
 {{define "changes"}}
-<section class="page-title"><h1>Changes <span class="subtitle">{{if .Token}}of {{.Token}}{{else}}Everything changed through the wizard{{end}}</span></h1>{{if .Token}}<a href="/changes" hx-get="/changes" hx-target="#content" hx-push-url="true">All changes</a>{{end}}</section>
+<div class="page-head">
+  <div><h1>Changes{{if .Token}} of {{.Token}}{{end}}</h1>
+    <div class="page-meta">Everything changed through the wizard, with user, reason and reconfigure results; each can be rolled back.</div></div>
+  <div class="page-actions">{{if .Token}}<a class="btn btn-outline-secondary" href="/changes" hx-get="/changes" hx-target="#content" hx-push-url="true">All changes</a>{{end}}</div>
+</div>
 <section class="panel">{{template "change_table" .}}</section>
 {{end}}
 
@@ -59,8 +63,12 @@
 {{end}}
 
 {{define "change_detail"}}
-<section class="page-title"><a href="/changes" hx-get="/changes" hx-target="#content" hx-push-url="true">← Changes</a><h1>{{.Change.Summary}}</h1>
-{{if eq .Change.Status "applied"}}<button class="btn btn-danger" hx-post="/changes/{{path .Change.ID}}/rollback">Roll back</button>{{end}}</section>
+<div class="page-head">
+  <div><a class="crumb" href="/changes" hx-get="/changes" hx-target="#content" hx-push-url="true">Changes</a>
+    <h1>{{.Change.Summary}}</h1>
+    <div class="page-meta"><span class="badge {{if eq .Change.Status "applied"}}text-bg-success{{else}}text-bg-danger{{end}}">{{.Change.Status}}</span> {{.Change.User}} · {{when .Change.Time}}</div></div>
+  <div class="page-actions">{{if eq .Change.Status "applied"}}<button class="btn btn-outline-danger" hx-post="/changes/{{path .Change.ID}}/rollback">Roll back…</button>{{end}}</div>
+</div>
 <section class="panel"><table class="meta">
 <tr><td>Change</td><td><code>{{.Change.ID}}</code></td></tr>
 <tr><td>Time</td><td title="{{.Change.Time}}">{{when .Change.Time}}</td></tr>

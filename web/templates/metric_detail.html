@@ -1,23 +1,26 @@
 {{define "metric_detail"}}
-<section class="page-title">
-  <a href="{{if .Back}}{{.Back}}{{else}}/metrics{{end}}" hx-get="{{if .Back}}{{.Back}}{{else}}/metrics{{end}}" hx-target="#content" hx-push-url="true" data-catalog-back>← Back to results</a>
-  <h1 class="metric-title">{{breakable .Name}}</h1><div class="chips mb-2">{{template "lifecycle_chips" .Metadata}}</div>
-  <div class="actions"><a class="btn btn-primary" href="/metrics/{{path .Name}}/trace?back={{urlquery .Back}}" hx-get="/metrics/{{path .Name}}/trace?back={{urlquery .Back}}" hx-target="#content" hx-push-url="true">Trace dependencies</a>{{if .Source}}<a class="btn btn-outline-secondary" href="/metrics/{{path .Name}}/definition?back={{urlquery .Back}}" hx-get="/metrics/{{path .Name}}/definition?back={{urlquery .Back}}" hx-target="#content" hx-push-url="true">Edit at source</a>{{end}}<label class="check"><input class="form-check-input" type="checkbox" data-select-metric="{{.Name}}"> In selection</label>{{if .WebviewURL}}<a class="btn btn-outline-secondary" href="{{.WebviewURL}}#.now-1h*now*{{.Name}}" target="_blank" rel="noopener">Open in WebView</a>{{end}}{{if .CodexLink}}<a class="btn btn-outline-secondary" href="{{.CodexLink}}" target="_blank" rel="noopener">Open in codex</a>{{end}}</div>
-  <details class="action-menu"><summary>Lifecycle actions</summary><form class="actions" hx-post="/metrics/{{path .Name}}/lifecycle" hx-target="#content">
-    {{if index .Metadata "archived"}}
-      <button class="btn btn-primary" name="action" value="unarchive">Unarchive</button>
-    {{else}}
-      <button class="btn btn-primary" name="action" value="archive">Archive</button>
-    {{end}}
-    {{if index .Metadata "hidden"}}
-      <button class="btn btn-outline-secondary" name="action" value="unhide">Unhide</button>
-    {{else}}
-      <button class="btn btn-outline-secondary" name="action" value="hide">Hide</button>
-    {{end}}
-    {{if not (hasKey .Metadata "historic")}}<button class="btn btn-outline-secondary" name="action" value="live-only">Mark live-only</button>{{end}}
-    {{if not (index .Metadata "historic")}}<button class="btn btn-danger" name="action" value="delete">Delete metadata</button>{{end}}
-  </form></details>
-</section>
+<div class="page-head">
+  <div>
+    <a class="crumb" href="{{if .Back}}{{.Back}}{{else}}/metrics{{end}}" hx-get="{{if .Back}}{{.Back}}{{else}}/metrics{{end}}" hx-target="#content" hx-push-url="true" data-catalog-back>Catalog</a>
+    <h1 class="metric-title">{{breakable .Name}}</h1>
+    <div class="page-meta">{{template "lifecycle_chips" .Metadata}}<label class="form-check mb-0"><input class="form-check-input" type="checkbox" data-select-metric="{{.Name}}"> <span class="form-check-label">in selection</span></label></div>
+  </div>
+  <div class="page-actions">
+    {{if .Source}}<a class="btn btn-outline-secondary" href="/metrics/{{path .Name}}/definition?back={{urlquery .Back}}" hx-get="/metrics/{{path .Name}}/definition?back={{urlquery .Back}}" hx-target="#content" hx-push-url="true">Edit at source</a>{{end}}
+    {{if .WebviewURL}}<a class="btn btn-outline-secondary" href="{{.WebviewURL}}#.now-1h*now*{{.Name}}" target="_blank" rel="noopener">WebView ↗</a>{{end}}
+    {{if .CodexLink}}<a class="btn btn-outline-secondary" href="{{.CodexLink}}" target="_blank" rel="noopener">codex ↗</a>{{end}}
+    <div class="dropdown">
+      <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Lifecycle</button>
+      <form class="dropdown-menu dropdown-menu-end" hx-post="/metrics/{{path .Name}}/lifecycle" hx-target="#content">
+        {{if index .Metadata "archived"}}<button class="dropdown-item" name="action" value="unarchive">Unarchive</button>{{else}}<button class="dropdown-item" name="action" value="archive">Archive</button>{{end}}
+        {{if index .Metadata "hidden"}}<button class="dropdown-item" name="action" value="unhide">Unhide</button>{{else}}<button class="dropdown-item" name="action" value="hide">Hide</button>{{end}}
+        {{if not (hasKey .Metadata "historic")}}<button class="dropdown-item" name="action" value="live-only">Mark live-only</button>{{end}}
+        {{if not (index .Metadata "historic")}}<hr class="dropdown-divider"><button class="dropdown-item text-danger" name="action" value="delete">Delete metadata…</button>{{end}}
+      </form>
+    </div>
+    <a class="btn btn-primary" href="/metrics/{{path .Name}}/trace?back={{urlquery .Back}}" hx-get="/metrics/{{path .Name}}/trace?back={{urlquery .Back}}" hx-target="#content" hx-push-url="true">Trace dependencies</a>
+  </div>
+</div>
 {{if .Issues}}<div class="alert alert-warning issue-strip" role="alert"><b>{{len .Issues}} open health {{if eq (len .Issues) 1}}issue{{else}}issues{{end}}:</b>
   {{range .Issues}}<span class="badge {{if eq (index . "severity") "error"}}text-bg-danger{{else}}text-bg-warning{{end}}">{{index . "type"}}</span> {{end}}
   <a class="alert-link" href="#metric-issues">details</a></div>{{end}}

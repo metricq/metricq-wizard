@@ -1,5 +1,10 @@
 {{define "combinator_editor"}}
-<section class="page-title"><a href="/workshop" hx-get="/workshop" hx-target="#content" hx-push-url="true">← Metric Workshop</a><h1>{{if .Existing}}{{.Name}}{{else}}New combined metric{{end}} <span class="subtitle">{{.Token}}</span></h1></section>
+<div class="page-head">
+  <div><a class="crumb" href="/workshop#combined" hx-get="/workshop#combined" hx-target="#content" hx-push-url="true">Combined metrics</a>
+    <h1 class="{{if .Existing}}metric-title{{end}}">{{if .Existing}}{{breakable .Name}}{{else}}New combined metric{{end}}</h1>
+    <div class="page-meta">computed by <a href="{{clientURL .Token}}" hx-get="{{clientURL .Token}}" hx-target="#content" hx-push-url="true">{{.Token}}</a></div></div>
+  <div class="page-actions">{{if .Existing}}<a class="btn btn-outline-secondary" href="/metrics/{{path .Name}}/trace" hx-get="/metrics/{{path .Name}}/trace" hx-target="#content" hx-push-url="true">Trace</a>{{end}}</div>
+</div>
 {{with .Status}}<section class="panel"><div class="panel-title"><b>Worker</b>{{template "combinator_chip" .}}</div><table class="meta kv">
 <tr><td>Last output</td><td>{{if .LastOutput.IsZero}}—{{else}}{{.LastOutput.Format "2006-01-02 15:04:05"}}{{end}}</td></tr>
 <tr><td>Last input</td><td>{{if .LastInput.IsZero}}—{{else}}{{.LastInput.Format "2006-01-02 15:04:05"}}{{end}}</td></tr>

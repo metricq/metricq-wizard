@@ -187,7 +187,6 @@ type backupPage struct {
 	Token, ID, Kind, ReturnURL, RestoreURL string
 	Current, Backup                        map[string]any
 }
-type sourcesPage struct{ Sources []map[string]any }
 
 func structuredConfigMap(name string, items map[string]any) bool {
 	if name == "devices" {
@@ -1046,14 +1045,6 @@ func (u *ui) sourceList(ctx context.Context) ([]map[string]any, error) {
 	}
 	sort.Slice(out, func(i, j int) bool { return fmt.Sprint(out[i]["id"]) < fmt.Sprint(out[j]["id"]) })
 	return out, nil
-}
-func (u *ui) sources(w http.ResponseWriter, r *http.Request) {
-	list, err := u.sourceList(r.Context())
-	if err != nil {
-		apiError(w, 502, err)
-		return
-	}
-	u.render(w, r, "sources", "Sources", sourcesPage{list})
 }
 func (u *ui) source(w http.ResponseWriter, r *http.Request, rest string) {
 	parts := strings.Split(rest, "/")

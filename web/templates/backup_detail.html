@@ -1,9 +1,9 @@
 {{define "backup_detail"}}
-<section class="page-title">
-  <a href="{{.ReturnURL}}" hx-get="{{.ReturnURL}}" hx-target="#content" hx-push-url="true">← {{.Token}}</a>
-  <h1>Configuration backup</h1>
-  <p>{{.ID}}</p>
-</section>
+<div class="page-head">
+  <div><a class="crumb" href="{{.ReturnURL}}" hx-get="{{.ReturnURL}}" hx-target="#content" hx-push-url="true">{{.Token}}</a>
+    <h1>Configuration backup</h1>
+    <div class="page-meta"><code>{{.ID}}</code></div></div>
+</div>
 <div class="backup-compare">
   <section class="panel"><div class="panel-title"><b>Current configuration</b></div><pre>{{jsonPretty .Current}}</pre></section>
   <section class="panel"><div class="panel-title"><b>Selected backup</b></div><pre>{{jsonPretty .Backup}}</pre></section>

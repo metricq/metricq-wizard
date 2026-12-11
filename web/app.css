@@ -184,7 +184,7 @@ main { padding-bottom: 96px; }
 .lv { cursor: pointer; }
 
 /* Metric page */
-.page-title h1.metric-title { overflow-wrap: normal; font-size: 20px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 600; letter-spacing: -.01em; }
+.page-head h1.metric-title, .page-title h1.metric-title { overflow-wrap: normal; font-size: 20px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 600; letter-spacing: -.01em; }
 .metric-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 18px; }
 .metric-tiles > .panel, .metric-tiles > .panel + .panel { margin-top: 0; }
 .panel.stat { padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
