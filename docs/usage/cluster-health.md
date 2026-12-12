@@ -102,6 +102,11 @@ that type. Every entry links to the metric or client and offers *Trace*
 (metrics), *Re-check* (see below) and *Dismiss*, which deletes the issue; the
 next scan recreates it if the problem persists.
 
+Pages read the open issues from memory, refreshed after every scan, re-check
+and dismiss of this wizard and at least every 30 seconds (for issues written
+by another wizard instance); the issues database is not read on every
+keystroke of a search.
+
 The tabs *All / Error / Warning / Info* filter by severity and show the counts.
 *By client* on the right lists the clients by their errors, warnings and info
 issues — the source of a metric, or the client itself — and filters the page

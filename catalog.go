@@ -195,7 +195,7 @@ func flagArg(v string) any {
 // issues: "error" if any is an error, "warning" if any is a warning; info
 // issues are left out so that the badge stays meaningful.
 func (s *service) issueLevels(ctx context.Context) map[string]string {
-	docs, err := s.couch.list(ctx, "issues")
+	docs, err := s.openIssues(ctx)
 	if err != nil {
 		return nil
 	}
@@ -218,7 +218,7 @@ func (s *service) issueLevels(ctx context.Context) map[string]string {
 }
 
 func (s *service) issueNames(ctx context.Context) (map[string][]string, error) {
-	docs, err := s.couch.list(ctx, "issues")
+	docs, err := s.openIssues(ctx)
 	if err != nil {
 		return nil, err
 	}

@@ -688,7 +688,7 @@ func (u *ui) metric(w http.ResponseWriter, r *http.Request, name string) {
 		return
 	}
 	issues := []map[string]any{}
-	if docs, e := u.service.couch.list(r.Context(), "issues"); e == nil {
+	if docs, e := u.service.openIssues(r.Context()); e == nil {
 		for _, x := range docs {
 			if x["scope_type"] == "metric" && fmt.Sprint(x["scope"]) == name {
 				issues = append(issues, stripCouch(x))
@@ -1094,7 +1094,7 @@ func (u *ui) source(w http.ResponseWriter, r *http.Request, rest string) {
 func (u *ui) issues(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	page := issuesPage{Scan: u.service.scanStatus(), Severity: q.Get("severity"), Type: q.Get("type"), Scope: q.Get("scope"), Owner: q.Get("owner"), SeverityCount: map[string]int{}}
-	docs, err := u.service.couch.list(r.Context(), "issues")
+	docs, err := u.service.openIssues(r.Context())
 	if err != nil {
 		page.Error = err.Error()
 	}
@@ -1112,13 +1112,8 @@ func (u *ui) issues(w http.ResponseWriter, r *http.Request) {
 	u.render(w, r, "issues", "Problems", page)
 }
 func (u *ui) deleteIssue(w http.ResponseWriter, r *http.Request, id string) {
-	doc, err := u.service.couch.get(r.Context(), "issues", id)
-	if err != nil {
-		apiError(w, 404, err)
-		return
-	}
-	if err = u.service.couch.del(r.Context(), "issues", id, fmt.Sprint(doc["_rev"])); err != nil {
-		apiError(w, 409, err)
+	if found, err := u.service.dismissIssue(r.Context(), id); err != nil {
+		apiError(w, map[bool]int{false: 404, true: 409}[found], err)
 	}
 }
 

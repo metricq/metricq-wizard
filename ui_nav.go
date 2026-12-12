@@ -38,7 +38,7 @@ type overviewPage struct {
 }
 
 func (u *ui) issueCounts(ctx context.Context) (errors, warnings, infos int, docs []map[string]any) {
-	docs, _ = u.service.couch.list(ctx, "issues")
+	docs, _ = u.service.openIssues(ctx)
 	for _, d := range docs {
 		switch fmt.Sprint(d["severity"]) {
 		case "error":

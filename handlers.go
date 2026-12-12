@@ -51,7 +51,7 @@ func (s *service) handleMetric(w http.ResponseWriter, r *http.Request) {
 	}
 	consumers, _ := s.consumers(r.Context(), name)
 	issues := []map[string]any{}
-	if docs, issueErr := s.couch.list(r.Context(), "issues"); issueErr == nil {
+	if docs, issueErr := s.openIssues(r.Context()); issueErr == nil {
 		for _, issue := range docs {
 			if issue["scope_type"] == "metric" && fmt.Sprint(issue["scope"]) == name {
 				issues = append(issues, stripCouch(issue))

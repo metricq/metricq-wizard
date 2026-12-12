@@ -129,7 +129,7 @@ func (u *ui) loadTraceGraph(ctx context.Context) (*traceGraph, error) {
 			g.clients[c.ID] = c
 		}
 	}
-	if docs, err := u.service.couch.list(ctx, "issues"); err == nil {
+	if docs, err := u.service.openIssues(ctx); err == nil {
 		for _, doc := range docs {
 			if doc["scope_type"] == "metric" {
 				name := fmt.Sprint(doc["scope"])

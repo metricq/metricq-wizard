@@ -30,6 +30,7 @@ type service struct {
 	// and scans of single metrics.
 	issueWriteMu sync.Mutex
 	scan         healthScanState
+	issueCache   issueCache
 	jobs         jobStore
 	pending      pendingStore
 	facets       facetCache

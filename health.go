@@ -57,6 +57,53 @@ func issueID(issueType, scopeType, scope string) string {
 	return issueType + "-" + scopeType + "-" + scope
 }
 
+// issueCacheTTL bounds how old the issues shown on pages may be when another
+// wizard instance writes them; writes of this instance invalidate at once.
+const issueCacheTTL = 30 * time.Second
+
+// issueCache keeps the open issues in memory for readers: the catalog asks
+// for them on every keystroke, the sidebar every minute, and the database
+// holds one document per open issue (tens of thousands with many metrics).
+// Callers must not modify the returned documents.
+type issueCache struct {
+	mu     sync.Mutex
+	docs   []map[string]any
+	loaded time.Time
+}
+
+// openIssues returns all open issues, from the cache when it is fresh.
+func (s *service) openIssues(ctx context.Context) ([]map[string]any, error) {
+	s.issueCache.mu.Lock()
+	defer s.issueCache.mu.Unlock()
+	if s.issueCache.docs != nil && time.Since(s.issueCache.loaded) < issueCacheTTL {
+		return s.issueCache.docs, nil
+	}
+	docs, err := s.couch.list(ctx, "issues")
+	if err != nil {
+		return nil, err
+	}
+	s.issueCache.docs, s.issueCache.loaded = docs, time.Now()
+	return docs, nil
+}
+
+// issuesChanged drops the cached issues after a write.
+func (s *service) issuesChanged() {
+	s.issueCache.mu.Lock()
+	s.issueCache.docs = nil
+	s.issueCache.mu.Unlock()
+}
+
+// dismissIssue deletes an open issue (the next scan recreates it if it
+// persists).
+func (s *service) dismissIssue(ctx context.Context, id string) (found bool, err error) {
+	doc, err := s.couch.get(ctx, "issues", id)
+	if err != nil {
+		return false, err
+	}
+	defer s.issuesChanged()
+	return true, s.couch.del(ctx, "issues", id, fmt.Sprint(doc["_rev"]))
+}
+
 func (s *service) loadIssues(ctx context.Context) (*issueStore, error) {
 	docs, err := s.couch.list(ctx, "issues")
 	if err != nil {
@@ -225,6 +272,7 @@ func (s *service) runHealthScan(ctx context.Context, trigger string) error {
 	s.issueWriteMu.Lock()
 	err := s.healthScan(ctx)
 	s.issueWriteMu.Unlock()
+	s.issuesChanged()
 	s.setScan(func(st *healthScanState) {
 		st.Running, st.Phase, st.Finished = false, "", time.Now()
 		if err != nil {
@@ -269,6 +317,7 @@ func (s *service) scanMetric(ctx context.Context, name string) error {
 		return errMetricScanBusy
 	}
 	defer s.issueWriteMu.Unlock()
+	defer s.issuesChanged()
 	var err error
 	checker := &issueChecker{}
 	if checker.store, err = s.loadIssues(ctx); err != nil {
@@ -728,7 +777,7 @@ func (s *service) handlePrometheus(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprintf(&b, "# HELP %s %s\n# TYPE %s %s\n", name, help, name, kind)
 	}
 	label := func(v any) string { return strconv.Quote(fmt.Sprint(v)) }
-	docs, err := s.couch.list(r.Context(), "issues")
+	docs, err := s.openIssues(r.Context())
 	metric("metricq_wizard_couchdb_up", "Whether the issues could be read from CouchDB.", "gauge")
 	if err != nil {
 		b.WriteString("metricq_wizard_couchdb_up 0\n")

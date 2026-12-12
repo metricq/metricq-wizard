@@ -53,7 +53,7 @@ func (s *service) handleSource(w http.ResponseWriter, r *http.Request) {
 
 func (s *service) handleIssues(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodGet {
-		docs, err := s.couch.list(r.Context(), "issues")
+		docs, err := s.openIssues(r.Context())
 		if err != nil {
 			apiError(w, 502, err)
 			return
@@ -67,13 +67,8 @@ func (s *service) handleIssues(w http.ResponseWriter, r *http.Request) {
 			apiError(w, 400, fmt.Errorf("issue missing"))
 			return
 		}
-		doc, err := s.couch.get(r.Context(), "issues", id)
-		if err != nil {
-			apiError(w, 404, err)
-			return
-		}
-		if err := s.couch.del(r.Context(), "issues", id, fmt.Sprint(doc["_rev"])); err != nil {
-			apiError(w, 409, err)
+		if found, err := s.dismissIssue(r.Context(), id); err != nil {
+			apiError(w, map[bool]int{false: 404, true: 409}[found], err)
 			return
 		}
 		writeJSON(w, 200, map[string]bool{"ok": true})

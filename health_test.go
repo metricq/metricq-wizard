@@ -211,3 +211,27 @@ func TestClockSkewToleranceKeepsSmallDifferences(t *testing.T) {
 		t.Fatal("a tolerance below 30 s flags normal clock differences between hosts as errors")
 	}
 }
+
+func TestIssueCacheServesReadersAndDropsOnDismiss(t *testing.T) {
+	s, fake := testService(t)
+	fake.dbs["issues"]["stale-metric-a"] = map[string]any{"_id": "stale-metric-a", "_rev": "1-a", "type": "stale", "severity": "error", "scope_type": "metric", "scope": "a"}
+	ctx := context.Background()
+	if docs, err := s.openIssues(ctx); err != nil || len(docs) != 1 {
+		t.Fatalf("docs=%v err=%v", docs, err)
+	}
+	// another writer: served from the cache until it expires or is dropped
+	fake.dbs["issues"]["stale-metric-b"] = map[string]any{"_id": "stale-metric-b", "_rev": "1-b", "type": "stale", "severity": "error", "scope_type": "metric", "scope": "b"}
+	if docs, _ := s.openIssues(ctx); len(docs) != 1 {
+		t.Fatal("readers should be served from the cache")
+	}
+	if _, err := s.dismissIssue(ctx, "stale-metric-a"); err != nil {
+		t.Fatal(err)
+	}
+	docs, _ := s.openIssues(ctx)
+	if len(docs) != 1 || docs[0]["scope"] != "b" {
+		t.Fatalf("after dismiss: %v", docs)
+	}
+	if found, err := s.dismissIssue(ctx, "nope"); found || err == nil {
+		t.Fatal("dismissing an unknown issue is not found")
+	}
+}
