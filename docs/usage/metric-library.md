@@ -6,8 +6,8 @@ actions for one or many metrics at once.
 
 ## Finding metrics
 
-The search field at the top of the sidebar is available on every page; `/` focuses it
-and *Enter* opens the catalog with that text.
+The [search dialog](overview.md#search) (sidebar, `/` or `Ctrl K`) finds
+metrics from every page; its last entry opens the catalog with that text.
 
 The Library is a catalog of all metrics. Every combination of search and
 filters has its own URL (`/metrics?q=…&mode=…&state=…&archived=…&hidden=…&database=…&issue=…&f.<field>=…&offset=…`),

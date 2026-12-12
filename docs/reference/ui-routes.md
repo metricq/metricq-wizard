@@ -16,6 +16,7 @@ scan answer with `202 Accepted` and a job placeholder.
 | --- | --- | --- |
 | GET | `/` | start page: [overview](../usage/overview.md) with counts, what needs attention, latest changes |
 | GET | `/nav/counts` | out-of-band badge for the sidebar (open errors); polled every minute |
+| GET | `/search/quick?q=…&scope=…` | findings of the [search dialog](../usage/overview.md#search), grouped by kind; `scope` is `metric`, `source`, `db`, `combined` or `client` |
 | GET | `/combined` | [combined metrics](../usage/metric-workshop.md#combined-metrics) of every transformer with worker state |
 
 ## Metric Library

@@ -461,6 +461,8 @@ func (u *ui) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		u.combined(w, r)
 	case p == "/nav/counts" && r.Method == http.MethodGet:
 		u.navCounts(w, r)
+	case p == "/search/quick" && r.Method == http.MethodGet:
+		u.quickSearch(w, r)
 	case p == "/metrics" && r.Method == http.MethodGet:
 		u.metrics(w, r)
 	case p == "/metrics/filters" && r.Method == http.MethodGet:

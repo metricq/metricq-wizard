@@ -16,6 +16,7 @@ plugin_bacnet.go     source-bacnet plugin (devices, object groups, RPC discovery
 plugin_lmgd.go       source-lmgd plugin (channels, measurement modes)
 ui_sources.go        UI: source workbench (items, settings, metrics) driven by the plugins
 ui_nav.go            UI: sidebar links and badges
+ui_search.go         UI: search dialog findings (clients and metrics, grouped by kind)
 database_view.go     readable view of a db-* configuration (settings, stored metrics, intervals)
 source_locate.go     ranks source configuration entries by name parts shared with a metric
 rate.go              declared and measured sampling rate, rate text
@@ -39,7 +40,7 @@ websocket.go         minimal RFC 6455 server (text, ping/pong, close)
 http.go              JSON helpers, static file handler, headers
 ui.go                HTML UI: router, page handlers, health scan, dependency wheel
 web/templates/*.html Go templates, one file per page plus fragments
-web/*.js             live chart (uPlot), expression editor, topology filter; ui.js: error toasts and the metric selection; workbench.js: list and table filters
+web/*.js             live chart (uPlot), expression editor, topology filter; ui.js: error toasts, the metric selection and the search dialog; workbench.js: list and table filters
 web/theme.css        MetricQ theme on top of Bootstrap (variables, sidebar shell, dialog)
 web/app.css          page structure and components
 web/design.css       visual rules, loaded last (type, colour, surfaces, status dots)

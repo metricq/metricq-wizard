@@ -290,3 +290,44 @@ dialog.dlg { border: 0; border-radius: 8px; box-shadow: 0 16px 48px rgba(15, 30,
 
 /* Selection bar */
 .selection-bar { background: #16232e; border-radius: 8px; }
+
+/* Search: a field-like button in the sidebar opens the search dialog */
+.side-search-button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 10px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, .12); background: rgba(255, 255, 255, .07); color: #a9c3d2; font-size: 13px; text-align: left; }
+.side-search-button:hover, .side-search-button:focus-visible { background: rgba(255, 255, 255, .12); color: #fff; }
+.side-search-button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.side-search-button span { flex: 1; }
+.side-search .side-search-button kbd { position: static; background: none; color: #8fb0c2; padding: 0; font: 11px var(--bs-body-font-family); }
+
+.search-dialog { width: min(680px, calc(100vw - 32px)); max-height: min(78vh, 720px); margin: 12vh auto auto; padding: 0; border: 0; border-radius: 12px; background: #fff; color: var(--ink); box-shadow: 0 24px 64px rgba(16, 24, 32, .28); }
+.search-dialog[open] { display: flex; flex-direction: column; }
+.search-dialog::backdrop { background: rgba(16, 24, 32, .38); }
+.search-head { display: flex; align-items: center; gap: 10px; padding: 14px 20px; border-bottom: 1px solid var(--line); }
+.search-head svg { flex: none; width: 18px; height: 18px; fill: none; stroke: var(--ink-3); stroke-width: 2; stroke-linecap: round; }
+.search-head input[type="search"] { flex: 1; min-width: 0; border: 0; outline: 0; font-size: 17px; color: var(--ink); background: none; }
+.search-head input[type="search"]::-webkit-search-cancel-button { display: none; }
+.search-head kbd { background: none; color: var(--ink-3); border: 1px solid var(--line); font: 11px var(--bs-body-font-family); padding: 1px 6px; }
+.search-scope { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 10px; border-radius: 999px; background: #e6eef3; color: var(--accent); font-weight: 500; white-space: nowrap; }
+.search-scope button { border: 0; background: none; color: var(--ink-3); padding: 0 4px; line-height: 1; font-size: 16px; }
+.search-body { overflow-y: auto; padding: 4px 0 12px; }
+.search-section { padding-top: 10px; }
+.search-section-head { display: flex; justify-content: space-between; align-items: baseline; padding: 4px 20px 6px; font-size: 12px; font-weight: 600; color: var(--ink-3); }
+.search-more { border: 0; background: none; padding: 0; color: var(--ink-3); font-size: 12px; text-decoration: underline; text-underline-offset: 2px; }
+.search-more:hover { color: var(--accent); }
+.search-hit { display: flex; align-items: center; gap: 12px; width: 100%; padding: 6px 20px; border: 0; background: none; color: var(--ink); text-align: left; text-decoration: none; }
+.search-hit:hover, .search-hit.active { background: #eef3f6; color: var(--ink); }
+.search-tile { position: relative; flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #e6eef3; color: var(--accent); font-size: 12px; font-weight: 600; }
+.search-tile i { position: absolute; right: -1px; bottom: -1px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid #fff; background: var(--idle); }
+.search-tile i.ok { background: var(--ok); }
+.search-tile i.bad { background: var(--bad); }
+.search-hit-text { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 10px; }
+.search-hit-text b { font-weight: 500; overflow-wrap: anywhere; }
+.search-hit-text small { color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.search-hit-state { flex: none; color: var(--ink-3); font-size: 12px; }
+.search-all b { color: var(--accent); }
+.search-note, .search-empty { margin: 0; padding: 6px 20px; color: var(--ink-3); }
+.search-empty { padding: 16px 20px; }
+.recent-tiles { display: flex; gap: 4px; padding: 0 14px 4px; overflow-x: auto; scrollbar-width: none; }
+.recent-tile { flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 84px; padding: 8px 4px; border-radius: 8px; color: var(--ink); text-decoration: none; }
+.recent-tile .search-tile { width: 40px; height: 40px; font-size: 15px; }
+.recent-tile:hover, .recent-tile.active { background: #eef3f6; color: var(--ink); }
+.recent-tile-name { max-width: 100%; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

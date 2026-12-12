@@ -18,9 +18,29 @@ Everything else is under **More** (collapsed; it opens by itself when one of
 its pages is shown): **Changes** ([Changes and rollback](changes.md)), **All
 clients**, **Topology** and **Metadata quality** ([Metadata](metadata.md)).
 
-The search field at the top of the sidebar searches metrics from every page;
-`/` focuses it. A red badge at *Problems* counts the open errors; it
-refreshes every minute. On narrow screens the sidebar opens with the ☰ button.
+A red badge at *Problems* counts the open errors; it refreshes every minute.
+On narrow screens the sidebar opens with the ☰ button.
+
+## Search
+
+*Search* at the top of the sidebar, `/` or `Ctrl K` open the search dialog
+from every page. Empty, it shows:
+
+- **Recently visited**: the last metric and client pages opened in this browser
+- **Recent searches**: searches that led to a page, with their kind; *Clear* forgets them
+- **Search for**: Metrics, Sources, Databases, Combined, Other clients
+
+Typing finds clients whose token contains the text and metrics with a name
+component starting with it, grouped by kind (sources, databases, combined
+metrics, other clients, metrics). A dot on a client shows whether it answers.
+Choosing a kind ("Search for", or *n more* next to a group) narrows the
+search to it and lists more; for client kinds an empty text lists all of
+them. `Backspace` in the empty field searches everything again.
+
+The arrow keys move, `Enter` opens the highlighted finding (the first one by
+default), `Esc` closes. The last entry leads to the full list: the
+[metric catalog](metric-library.md) with that text, or the client list of the
+chosen kind. History stays in the browser (`localStorage`), not on the server.
 
 While metrics are selected, a dark bar floats at the bottom of the window with
 the actions for the selection ([Selection](metric-library.md#selection)):

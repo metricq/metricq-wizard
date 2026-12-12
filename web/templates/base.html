@@ -31,10 +31,9 @@
       <a class="brand" href="/" hx-get="/" hx-target="#content" hx-push-url="true"><img src="/metricq-logo.png" alt="" height="30"><span>MetricQ <b>Wizard</b></span></a>
       <button type="button" class="btn-close btn-close-white d-md-none" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Close navigation"></button>
     </div>
-    <form class="side-search" role="search" action="/metrics" hx-get="/metrics" hx-target="#content" hx-push-url="true">
-      <label class="visually-hidden" for="global-search">Search metrics</label>
-      <input id="global-search" class="form-control form-control-sm" type="search" name="q" placeholder="Search metrics…" autocomplete="off"><kbd>/</kbd>
-    </form>
+    <div class="side-search">
+      <button type="button" id="global-search" class="side-search-button" data-open-search aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14zm5-2 4 4"/></svg><span>Search</span><kbd>Ctrl K</kbd></button>
+    </div>
     <span hidden hx-get="/nav/counts" hx-trigger="load, every 60s" hx-swap="none"></span>
     <nav class="side-nav">
       {{template "nav_link" (navItem "/" "^/$" "Overview" "M3 12l9-8 9 8v8a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" "")}}
@@ -61,6 +60,21 @@
     <main id="content" tabindex="-1">{{.Body}}</main>
   </div>
   </div>
+  <dialog id="search-dialog" class="search-dialog" aria-label="Search">
+    <form class="search-head" role="search" action="/metrics" method="get">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14zm5-2 4 4"/></svg>
+      <span class="search-scope" data-search-scope-chip hidden><span></span><button type="button" data-clear-search-scope aria-label="Search everything">×</button></span>
+      <input type="hidden" name="scope" id="search-scope">
+      <input id="search-input" type="search" name="q" placeholder="Search metrics, sources, databases, clients" autocomplete="off" spellcheck="false"
+        role="combobox" aria-expanded="true" aria-controls="search-results" aria-autocomplete="list"
+        hx-get="/search/quick" hx-include="#search-scope" hx-trigger="input changed delay:150ms, search-refresh" hx-target="#search-results" hx-swap="innerHTML" hx-sync="this:replace">
+      <kbd>Esc</kbd>
+    </form>
+    <div class="search-body">
+      <div id="search-recent" hidden></div>
+      <div id="search-results" role="listbox" aria-label="Search results"></div>
+    </div>
+  </dialog>
   <div id="selection-bar" class="selection-bar" hidden data-webview="{{.WebviewURL}}" data-codex="{{.CodexURL}}">
     <b><span data-selection-count>0</span> selected</b>
     <span data-selection-outside class="selection-context"></span>
@@ -89,4 +103,19 @@
   <div class="toast-container position-fixed bottom-0 end-0 p-3"><div id="toast" class="toast align-items-center text-bg-dark border-0" role="status" aria-live="polite" aria-atomic="true"><div class="d-flex"><div class="toast-body"></div></div></div></div>
 </body>
 </html>
+{{end}}
+
+{{define "quick_search"}}
+{{range .Groups}}<section class="search-section">{{$letter := .Scope.Letter}}
+<div class="search-section-head"><span>{{.Scope.Label}}</span>{{if and .More (not $.Scoped)}}<button type="button" class="search-more" data-search-scope="{{.Scope.Key}}">{{if gt .More 0}}{{.More}} more{{else}}Show more{{end}}</button>{{end}}</div>
+{{range .Hits}}<a class="search-hit" role="option" href="{{.Href}}" hx-get="{{.Href}}" hx-target="#content" hx-push-url="true"><span class="search-tile" aria-hidden="true">{{$letter}}{{with .State}}<i class="{{.}}"></i>{{end}}</span><span class="search-hit-text"><b>{{.Name}}</b>{{with .Detail}}<small>{{.}}</small>{{end}}</span>{{with .StateText}}<span class="search-hit-state">{{.}}</span>{{end}}</a>
+{{end}}{{if and $.Scoped .More}}<p class="search-note">{{if gt .More 0}}{{.More}} more — type to narrow down.{{else}}More match — type to narrow down.{{end}}</p>{{end}}
+</section>{{end}}
+{{if .Error}}<p class="search-note">Not everything could be searched: {{.Error}}</p>{{end}}
+{{if and (not .Groups) (or .Query .Scoped)}}<p class="search-empty">{{if .Query}}Nothing found for “{{.Query}}”{{if .Scoped}} in {{.Scope.Noun}}{{end}}.{{else if eq .Scope.Key "metric"}}Type a part of a metric name.{{else}}There are no {{.Scope.Noun}}.{{end}}</p>{{end}}
+{{with .AllHref}}<a class="search-hit search-all" role="option" href="{{.}}" hx-get="{{.}}" hx-target="#content" hx-push-url="true"><span class="search-tile" aria-hidden="true">→</span><span class="search-hit-text"><b>{{$.AllLabel}}</b></span></a>{{end}}
+{{if not .Scoped}}<section class="search-section">
+<div class="search-section-head"><span>Search for</span></div>
+{{range .Scopes}}<button type="button" class="search-hit search-for" role="option" data-search-scope="{{.Key}}"><span class="search-tile" aria-hidden="true">{{.Letter}}</span><span class="search-hit-text"><b>{{.Label}}</b></span></button>
+{{end}}</section>{{end}}
 {{end}}

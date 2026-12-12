@@ -19,7 +19,7 @@ grouped by the five sidebar entries ([Navigation](overview.md)). Tasks marked
 
 | Task | How |
 | --- | --- |
-| Find a metric | Search field in the sidebar (`/`), or **Metrics** |
+| Find a metric, source, database or client | *Search* in the sidebar (`/`, `Ctrl K`), or **Metrics** |
 | Find out why a metric has no data | Metric page → *Trace dependencies* (sources, combinator inputs, workers, bindings) |
 | See which metrics and clients build on a metric | *Trace dependencies* → *Used by* |
 | Check its last value, rate, source, consumers, storage | Metric page tiles |
