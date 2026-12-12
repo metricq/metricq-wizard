@@ -554,6 +554,41 @@ func TestBrowserCatalogSelection(t *testing.T) {
 	e.noErrors(page)
 }
 
+// TestBrowserInspectorInView clicks the last metric of a long catalog page:
+// its details must appear in the viewport, wide (beside the list) and
+// narrow (above it).
+func TestBrowserInspectorInView(t *testing.T) {
+	e := newBrowserEnv(t)
+	for _, width := range []int{1400, 700} {
+		page := e.open("/metrics")
+		if err := page.SetViewport(&proto.EmulationSetDeviceMetricsOverride{Width: width, Height: 700, DeviceScaleFactor: 1}); err != nil {
+			t.Fatal(err)
+		}
+		links := page.MustElements("#catalog-results a.metric-name")
+		if len(links) < 10 {
+			skipUnlessRequired(t, "the development environment has %d metrics; 10 are needed for a long list", len(links))
+		}
+		last := links[len(links)-1]
+		last.MustScrollIntoView().MustClick()
+		if _, err := page.Timeout(10 * time.Second).Element("#metric-inspector:not([hidden]) h2"); err != nil {
+			t.Fatalf("width %d: no details after clicking the last metric: %v", width, err)
+		}
+		e.settle(page)
+		time.Sleep(600 * time.Millisecond) // smooth scrolling
+		box := page.MustEval(`() => { const r = document.querySelector('#metric-inspector h2').getBoundingClientRect(); return [r.top, r.bottom, innerHeight]; }`).Arr()
+		if top, bottom, height := box[0].Num(), box[1].Num(), box[2].Num(); top < 0 || bottom > height {
+			t.Errorf("width %d: the details heading is out of view (top %.0f, bottom %.0f, viewport %.0f)", width, top, bottom, height)
+		}
+		if width > 720 {
+			// beside the list: the list stays where it was
+			if top := last.MustEval(`() => this.getBoundingClientRect().top`).Num(); top < 0 || top > box[2].Num() {
+				t.Errorf("width %d: the clicked metric scrolled out of view (top %.0f)", width, top)
+			}
+		}
+		e.noErrors(page)
+	}
+}
+
 // TestBrowserCatalogFacetsFollowSearch opens "More filters" and searches for
 // one metric: the suggested counts must then count only that metric.
 func TestBrowserCatalogFacetsFollowSearch(t *testing.T) {

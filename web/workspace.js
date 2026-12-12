@@ -133,7 +133,21 @@
       const panel = document.getElementById('metric-inspector');
       if (panel) { panel.hidden = true; panel.replaceChildren(); }
     }
-    if (event.detail.target.id === 'metric-inspector') event.detail.target.hidden = false;
+    if (event.detail.target.id === 'metric-inspector') {
+      const panel = event.detail.target;
+      panel.hidden = false;
+      panel.scrollTop = 0;
+      if (getComputedStyle(panel).position === 'sticky') {
+        // beside the list: the list gets narrower and its rows taller, so
+        // keep the clicked row where the user is looking
+        const row = event.detail.requestConfig?.elt?.closest?.('tr');
+        if (row) { const r = row.getBoundingClientRect(); if (r.top < 0 || r.bottom > window.innerHeight) row.scrollIntoView({ block: 'center' }); }
+      } else {
+        // above the list (narrow windows): out of view after a click far down
+        const top = panel.getBoundingClientRect().top;
+        if (top < 0 || top > window.innerHeight - 80) panel.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      }
+    }
     navigation();
     document.dispatchEvent(new Event('wizard:selection-refresh'));
   });

@@ -45,7 +45,8 @@ sorted by name, 100 per page, with a total count.
 
 Clicking a metric opens details beside the results: description, history, unit,
 source and rate, with *Open metric* (the [metric page](#metric-page)) and
-*Trace*.
+*Trace*. The details stay in view while scrolling the list; in a narrow
+window they appear above the list, which scrolls to them.
 The editor's return link preserves the catalog query and restores the recorded
 scroll position within the browser tab.
 
