@@ -52,8 +52,10 @@ Each group lists its metrics with checkboxes (all checked); uncheck metrics to
 leave them out, then *Review…* opens the usual [review](changes.md). Applied
 proposals disappear because the state they were computed from has changed.
 
-Below the proposals the Inbox lists **undecided metrics without rule** (up to
-200), with links to decide in the Metric Library or to add a rule, and
+Below the proposals the Inbox counts the **undecided metrics without rule per
+source**, most first, each with *Show in catalog* (undecided metrics of that
+source) and *Store…* (Store & combine with the source's metrics loaded), and
+lists
 **hints** that need manual work, for example combined metrics whose inputs have
 no metadata.
 

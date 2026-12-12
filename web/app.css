@@ -58,6 +58,8 @@ details.form summary { cursor: pointer; font-weight: 600; }
 .workshop-load label { flex: 0 1 260px; }
 .inline-load { display: contents; }
 .rule-form:not([data-action="ignore-issues"]) .for-ignore-issues { display: none; }
+.rule-form:not([data-action="persist"]) .for-persist { display: none; }
+.rule-form:not([data-intervals="fixed"]) .for-fixed { display: none; }
 .client-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
 .client-toolbar details form { margin-top: 12px; }
 .client-results { margin-top: 18px; }

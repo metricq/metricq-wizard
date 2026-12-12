@@ -37,7 +37,7 @@ func (u *ui) inboxPage(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		page.Error = err.Error()
 	}
-	u.render(w, r, "inbox", "Inbox", page)
+	u.render(w, r, "inbox", "Proposals", page)
 }
 
 func (u *ui) applyProposal(w http.ResponseWriter, r *http.Request) {

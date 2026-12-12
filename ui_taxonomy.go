@@ -36,7 +36,7 @@ func (u *ui) metadataOverview(w http.ResponseWriter, r *http.Request) {
 	if page.Coverage, err = u.service.coverage(r.Context(), q); err != nil {
 		page.Error = err.Error()
 	}
-	u.render(w, r, "metadata", "Metadata", page)
+	u.render(w, r, "metadata", "Metadata quality", page)
 }
 
 func (u *ui) metadataField(w http.ResponseWriter, r *http.Request, field string) {

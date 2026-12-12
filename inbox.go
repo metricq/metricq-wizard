@@ -38,8 +38,15 @@ type inbox struct {
 	// Unmatched are undecided metrics no rule decides about.
 	Unmatched      []string
 	UnmatchedTotal int
-	Ignored        int
-	Warnings       []string
+	// UnmatchedBySource counts the undecided metrics per source, most first.
+	UnmatchedBySource []sourceCount
+	Ignored           int
+	Warnings          []string
+}
+
+type sourceCount struct {
+	Source string
+	Count  int
 }
 
 func (s *service) resolveAll(ctx context.Context, args map[string]any) (managerMetricList, error) {
@@ -97,6 +104,7 @@ func (s *service) inbox(ctx context.Context) (*inbox, error) {
 	}
 	inDatabase := databaseMetrics(dbs)
 	box := &inbox{}
+	bySource := map[string]int{}
 	groups := map[string]*proposal{}
 	add := func(key, kind, title, why string, metric proposalMetric) {
 		p := groups[key]
@@ -147,8 +155,20 @@ func (s *service) inbox(ctx context.Context) (*inbox, error) {
 			if len(box.Unmatched) < inboxUnmatchedMax {
 				box.Unmatched = append(box.Unmatched, m.Name)
 			}
+			source, _ := metricSource(m.Metadata)
+			bySource[source]++
 		}
 	}
+	for source, n := range bySource {
+		box.UnmatchedBySource = append(box.UnmatchedBySource, sourceCount{source, n})
+	}
+	sort.Slice(box.UnmatchedBySource, func(i, j int) bool {
+		a, b := box.UnmatchedBySource[i], box.UnmatchedBySource[j]
+		if a.Count != b.Count {
+			return a.Count > b.Count
+		}
+		return a.Source < b.Source
+	})
 
 	// rules of the removed action "set metadata fields"
 	for _, r := range rules {

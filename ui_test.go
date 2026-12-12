@@ -54,7 +54,7 @@ func TestUITemplatesRender(t *testing.T) {
 		{"metadata", metadataPage{State: "all", Coverage: coverage{Total: 10, Fields: []fieldCoverage{{"site", 4, 2}, {"room", 10, 3}}}, Required: map[string]bool{"site": true}}},
 		{"metadata_field", metadataFieldPage{Field: "room", State: "all", Values: []facetValue{{"r1", 2}}, Similar: [][]facetValue{{{"Lab", 2}, {"lab", 1}}}}},
 		{"metric_detail", metricPage{Name: "m", Metadata: map[string]any{"site": "b"}}},
-		{"inbox", inboxPage{Inbox: &inbox{Proposals: []proposal{{Key: "persist:r", Kind: proposalPersist, Title: "Store in db-a", Why: "rule r", Metrics: []proposalMetric{{"m.a", "1s … 1d"}}}}, Unmatched: []string{"u.a"}, UnmatchedTotal: 3, Warnings: []string{"w"}}}},
+		{"inbox", inboxPage{Inbox: &inbox{Proposals: []proposal{{Key: "persist:r", Kind: proposalPersist, Title: "Store in db-a", Why: "rule r", Metrics: []proposalMetric{{"m.a", "1s … 1d"}}}}, Unmatched: []string{"u.a"}, UnmatchedTotal: 3, UnmatchedBySource: []sourceCount{{"source-a", 2}, {"", 1}}, Warnings: []string{"w"}}}},
 		{"inbox", inboxPage{Inbox: &inbox{}}},
 		{"rules", rulesPage{Rules: []rule{{ID: "rule-a", Name: "a", Action: ruleActionRemovedFields}}}},
 		{"rule_form", ruleFormPage{New: true, Rule: rule{Action: ruleActionPersist}, Databases: []string{"db-a"}}},
