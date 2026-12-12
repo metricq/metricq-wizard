@@ -35,9 +35,9 @@ At scale:
   per visible row, so a combined metric with hundreds of inputs costs as many
   requests as rows are opened.
 
-Open: the trace does not know that a client's own *not answering discovery*
-can be stale while its data is fresh; the verdict may name it although data
-flows.
+- For a stored metric the trace asks for its last value first; if it is
+  recent, the verdict says the metric delivers data and upstream errors (such
+  as a client silent in discovery) become remarks instead of causes.
 
 ## W2 Triage the problem list
 

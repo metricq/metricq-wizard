@@ -70,6 +70,22 @@ func TestTraceUpstreamFindsMissingInput(t *testing.T) {
 	}
 }
 
+func TestTraceRunningWorkerOutweighsDiscovery(t *testing.T) {
+	g := testTraceGraph()
+	g.clients["transformer-a"] = uiClient{ID: "transformer-a", Active: false}
+	ctx := context.Background()
+	// dash.total has a worker without error: discovery silence is a warning
+	total := g.newNode(ctx, "dash.total", map[string]any{"source": "transformer-a"})
+	if got := problemTexts(total); !strings.Contains(got, "warning: transformer-a does not answer discovery, but its worker") {
+		t.Fatalf("dash.total problems = %q", got)
+	}
+	// dash.loop has no worker: the combinator may well be down
+	loop := g.newNode(ctx, "dash.loop", map[string]any{"source": "transformer-a"})
+	if got := problemTexts(loop); !strings.Contains(got, "error: transformer-a does not answer discovery.") {
+		t.Fatalf("dash.loop problems = %q", got)
+	}
+}
+
 func TestTraceDownstreamRecursesAndHidesCombinatorConsumers(t *testing.T) {
 	g := testTraceGraph()
 	root := g.downstream(context.Background(), "a.x", g.fetch(context.Background(), []string{"a.x"})["a.x"], 0, map[string]bool{})

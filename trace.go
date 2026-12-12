@@ -23,6 +23,8 @@ const (
 	traceFoldAbove = 6
 	// traceCauseLimit caps the likely causes listed above the trees.
 	traceCauseLimit = 5
+	// traceValueTimeout bounds the one last-value request of the trace.
+	traceValueTimeout = 5 * time.Second
 )
 
 // traceRelevantIssue lists the health issues that can explain missing or
@@ -199,12 +201,18 @@ func (g *traceGraph) diagnose(ctx context.Context, n *traceNode) {
 		if !n.Declared {
 			add("error", "Configured in %s, but no client declares it: the combinator was not reconfigured or is not running.", n.Via)
 		}
+		state, hasState := g.worker(ctx, n.Via, n.Name)
+		// a worker reporting its state proves the combinator runs, whatever
+		// discovery says (not every combinator answers discovery)
+		working := hasState && state != nil && state.LastError == ""
 		if c, ok := client(n.Via); !ok {
 			add("warning", "%s is not a known client.", n.Via)
+		} else if !c.Active && working {
+			add("warning", "%s does not answer discovery, but its worker for this metric runs.", n.Via)
 		} else if !c.Active {
 			add("error", "%s does not answer discovery.", n.Via)
 		}
-		if state, hasState := g.worker(ctx, n.Via, n.Name); hasState {
+		if hasState {
 			switch {
 			case state == nil:
 				add("error", "%s runs no worker for this metric (not reconfigured yet?).", n.Via)
@@ -403,6 +411,10 @@ type tracePage struct {
 	// Causes are the errors upstream, MoreCauses how many are not listed.
 	Causes     []traceCause
 	MoreCauses int
+	// FreshAt is the time of the metric's last value when it is recent
+	// enough for its rate: the metric delivers data, the causes are only
+	// remarks then.
+	FreshAt time.Time
 }
 
 func (u *ui) metricTrace(w http.ResponseWriter, r *http.Request, name string) {
@@ -417,6 +429,16 @@ func (u *ui) metricTrace(w http.ResponseWriter, r *http.Request, name string) {
 	down := graph.downstream(ctx, name, metadata, 0, map[string]bool{})
 	page := tracePage{Name: name, Back: metricBack(r.URL.Query().Get("back")), Up: up, Down: down, UpErrors: up.errors(), DownErrors: down.errors(), Limited: graph.nodes >= traceMaxNodes}
 	page.Causes = up.causes()
+	// Whether the metric delivers data now outweighs every upstream signal:
+	// a client may not answer discovery and still send data.
+	if historic, _ := metadata["historic"].(bool); historic {
+		vctx, cancel := context.WithTimeout(ctx, traceValueTimeout)
+		last := u.service.lastValue(vctx, name)
+		cancel()
+		if !last.Timestamp.IsZero() && last.Answered.Sub(last.Timestamp) <= allowedAge(metadata)+last.Answered.Sub(last.Started) {
+			page.FreshAt = last.Timestamp
+		}
+	}
 	if len(page.Causes) > traceCauseLimit {
 		page.Causes, page.MoreCauses = page.Causes[:traceCauseLimit], len(page.Causes)-traceCauseLimit
 	}

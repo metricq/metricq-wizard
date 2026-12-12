@@ -163,7 +163,7 @@ means at least one is an error, an amber dot a warning:
 | --- | --- |
 | No metadata | Nobody declares the metric and no combinator produces it — typically the missing dependency |
 | Configured in a transformer, but not declared | The combinator was not reconfigured or is not running |
-| Source or transformer does not answer discovery | The producing client is down or silent |
+| Source or transformer does not answer discovery | The producing client is down or silent; only a warning for a combined metric whose worker reports no error (not every combinator answers discovery) |
 | Worker error, worker missing, worker waits for data of … | State of the gombinator worker (needs `WIZARD_COMBINATOR_STATE`) |
 | Health issue | Issues of the last [health scan](cluster-health.md) about data: timeouts, no or stale values, clock errors, rate mismatch, workers, clients. Metadata issues (description, taxonomy, name) do not explain missing data and only show on the metric page |
 
@@ -172,6 +172,12 @@ first (where the data stops is usually furthest from the metric); the same
 error for many inputs, such as one source being down, is listed once. Without
 errors upstream the page says so: old values then point to a database or the
 dashboard.
+
+For a stored metric the trace first asks the history for its last value
+(5 s at most). If that value is recent for the metric's rate (the same
+allowed age as the *stale* check), the verdict is *This metric delivers
+data*, and errors upstream are listed as remarks without effect on it now —
+a client that does not answer discovery may still send data.
 
 Each node shows its newest stored value with its age as soon as the row
 comes into view (the history is asked per visible row, not for the whole

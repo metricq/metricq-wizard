@@ -25,7 +25,10 @@
     <div class="page-meta">Where the data of this metric comes from, and what builds on it. Values load as rows come into view.</div></div>
 </div>
 <section class="trace-verdict">
-{{if .Causes}}<h2>{{if eq (len .Causes) 1}}Likely cause{{else}}Possible causes{{end}}</h2>
+{{if not .FreshAt.IsZero}}<p class="trace-ok"><span class="trace-status" aria-hidden="true"></span>This metric delivers data: its last value is {{since .FreshAt}} old.{{if .Causes}} Noticed upstream, without effect on it now:{{else}} If a dashboard shows nothing, check its query and time range.{{end}}</p>
+{{if .Causes}}<ul class="trace-causes trace-remarks">{{range .Causes}}<li><span class="trace-status trace-warning" aria-hidden="true"></span><span><a href="/metrics/{{path .Name}}/trace" hx-get="/metrics/{{path .Name}}/trace" hx-target="#content" hx-push-url="true">{{.Name}}</a>: {{.Text}}</span></li>{{end}}
+{{with .MoreCauses}}<li class="text-secondary">{{.}} more below</li>{{end}}</ul>{{end}}
+{{else if .Causes}}<h2>{{if eq (len .Causes) 1}}Likely cause{{else}}Possible causes{{end}}</h2>
 <ul class="trace-causes">{{range .Causes}}<li><span class="trace-status trace-error" aria-hidden="true"></span><span><a href="/metrics/{{path .Name}}/trace" hx-get="/metrics/{{path .Name}}/trace" hx-target="#content" hx-push-url="true">{{.Name}}</a>: {{.Text}}</span></li>{{end}}
 {{with .MoreCauses}}<li class="text-secondary">{{.}} more below</li>{{end}}</ul>
 {{else}}<p class="trace-ok"><span class="trace-status" aria-hidden="true"></span>Nothing upstream explains missing data. If values below are old, the problem is in a database or a dashboard.</p>{{end}}
