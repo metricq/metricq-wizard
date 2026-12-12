@@ -1,6 +1,6 @@
 {{define "metadata"}}
 <div class="page-head"><div><h1>Metadata quality</h1><div class="page-meta">How completely the metadata fields are filled, and which values they have. Metadata is maintained at the sources.</div></div></div>
-<section class="panel"><form class="form catalog-form" hx-get="/metadata" hx-target="#content" hx-push-url="true" hx-trigger="change"><div class="facets"><label>state<select class="form-select" name="state">{{$state := .State}}{{range stateOptions}}<option value="{{.Value}}" {{if eq .Value $state}}selected{{end}}>{{.Label}}</option>{{end}}</select></label></div></form></section>
+<section class="panel"><form class="form catalog-form" hx-get="/metadata" hx-target="#content" hx-push-url="true" hx-trigger="change"><div class="facets"><label>State<select class="form-select" name="state">{{$state := .State}}{{range stateOptions}}<option value="{{.Value}}" {{if eq .Value $state}}selected{{end}}>{{.Label}}</option>{{end}}</select></label></div></form></section>
 {{if .Error}}<section class="panel"><div class="list-item error">{{.Error}}</div></section>{{end}}
 <section class="panel"><div class="panel-title"><b>Coverage</b><span>{{.Coverage.Total}} metrics</span></div>
 <div class="table-scroll"><table class="meta"><thead><tr><th>Field</th><th>Metrics with value</th><th></th><th>Distinct values</th><th></th></tr></thead><tbody>

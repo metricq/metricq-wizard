@@ -22,7 +22,7 @@ not marked.
 | --- | --- |
 | **Search** (default: metric name) | The term must match the beginning of a dot-separated name component: `cpu` and `cpu.us` find `localhost.cpu.usage`, `pu` does not (it finds `….publish_in.rate`). Case-sensitive. |
 | **in descriptions** (`mode=text`) | All words must occur, in any order and ignoring case, in `description`, `display_name`, `location_code` or `asset_id` (manager RPC `metrics.search`). |
-| **state** | *all* (default), *historic*, *not historic*, *live-only* or *undecided* ([Metric lifecycle](../architecture/metric-lifecycle.md)) |
+| **state** (tabs) | *All* (default); *Undecided*: neither stored nor live-only, no `historic` field yet; *Stored*: `historic: true`, a database stores it; *Live only*: `historic: false`, deliberately not stored ([Metric lifecycle](../architecture/metric-lifecycle.md)) |
 | **archived**, **hidden** | metrics with or without the flag |
 | **taxonomy facets** | one value per [taxonomy field](../concept/vision.md#metadata-taxonomy) (site, room, rack, …, source); `__missing__` selects metrics without the field |
 | **database** | metrics listed in a `db-*` configuration |

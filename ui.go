@@ -366,12 +366,9 @@ func newUI(service *service, files fs.FS) (*ui, error) {
 			}
 			return v
 		},
-		"stateOptions": func() []selectOption { return stateOptions },
-		// the states offered as tabs above the catalog; "undecided" is where
-		// new metrics wait to be stored or marked live-only
-		"stateTabs": func() []selectOption {
-			return []selectOption{{catalogStateAll, "All"}, {catalogStateUndecided, "Undecided"}, {catalogStateHistory, "Stored"}, {catalogStateLive, "Live only"}}
-		},
+		// "undecided" is where new metrics wait to be stored or marked live-only
+		"stateOptions":      func() []selectOption { return stateOptions },
+		"stateTabs":         func() []selectOption { return stateOptions },
 		"join":              strings.Join,
 		"combineOperations": func() []selectOption { return combineOperations },
 		"worker": func(states map[string]combinatorStatus, name string) *combinatorStatus {

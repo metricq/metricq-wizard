@@ -49,12 +49,14 @@ var catalogStates = map[string][]string{
 
 type selectOption struct{ Value, Label string }
 
+// stateOptions are the states offered in the UI (tabs above the catalog,
+// filter on the metadata page), named as on the metric badges. "other"
+// (live-only and undecided together) is still accepted in URLs.
 var stateOptions = []selectOption{
-	{catalogStateAll, "all"},
-	{catalogStateHistory, "historic"},
-	{catalogStateOther, "not historic"},
-	{catalogStateLive, "live-only"},
-	{catalogStateUndecided, "undecided"},
+	{catalogStateAll, "All"},
+	{catalogStateUndecided, "Undecided"},
+	{catalogStateHistory, "Stored"},
+	{catalogStateLive, "Live only"},
 }
 
 type catalogQuery struct {
