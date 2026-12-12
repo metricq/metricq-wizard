@@ -57,6 +57,7 @@
 <section class="flow-step">
   <h2 class="section-title"><span class="step-no">2</span>Check the intervals
     <span class="section-note">{{len .Metrics}} loaded · {{.Storable}} can be stored{{if .Stored}} · {{.Stored}} already stored{{end}}</span></h2>
+  {{if .LoadedOf}}<p class="text-secondary">Loaded the first {{len .Metrics}} of {{.LoadedOf}} metrics (by name). To work on others, search for them in Metrics, select them and choose <b>Store in database…</b>; <i>Undecided</i> narrows to those without a decision.</p>{{end}}
   {{if .Metrics}}<div class="table-tools">
     <input class="form-control form-control-sm" type="search" placeholder="Filter…" data-filter-rows="#workshop-table tbody" aria-label="Filter metrics">
     {{if .Stored}}<label class="form-check small mb-0"><input class="form-check-input" type="checkbox" data-hide-stored> <span class="form-check-label">hide stored</span></label>{{end}}

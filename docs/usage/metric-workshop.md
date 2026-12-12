@@ -17,6 +17,11 @@ is one line:
 The loaded view is part of the URL (`/workshop?load=source|transformer&load_id=…`)
 and can be bookmarked.
 
+A source or configuration loads at most 2,000 metrics (the first by name),
+since every metric is a form row; the page says so and how to narrow down:
+select the others in [Metrics](metric-library.md) (for example under
+*Undecided*) and choose *Store in database…*.
+
 ## Persisting metrics in a database
 
 Step 2, *Check the intervals*, shows the loaded metrics with how many can
@@ -81,7 +86,10 @@ transformer's configuration ([Metadata ownership](../architecture/metadata-owner
 metrics in its `metrics` map: name, how it is computed in short (*sum of 2
 metrics*, *a − b*), unit, worker state and a link to its
 [trace](metric-library.md#trace). *+ New combined metric* or a click on a
-metric opens the editor (`/workshop/combinators/<token>/<metric>`).
+metric opens the editor (`/workshop/combinators/<token>/<metric>`). The
+worker states of all combinators are requested at the same time, so an
+unreachable combinator delays the page by its timeout (3 s) once, not per
+combinator.
 
 ### Creating from a selection
 

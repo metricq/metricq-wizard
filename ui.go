@@ -299,9 +299,16 @@ func groupIssues(docs []map[string]any, all bool) []issueGroup {
 	return groups
 }
 
+// workshopLoadLimit is how many metrics Store metrics loads from a source or
+// database at once.
+const workshopLoadLimit = 2000
+
 type workshopPage struct {
-	FromSelection                   bool
-	Query, Source, Load, LoadID     string
+	FromSelection               bool
+	Query, Source, Load, LoadID string
+	// LoadedOf is the number of metrics the loaded source or database has
+	// when only the first workshopLoadLimit were loaded; 0 if all were.
+	LoadedOf                        int
 	Metrics                         []uiMetric
 	Sources, Databases, Combinators []map[string]any
 	// States holds the worker states per transformer (only those with a
@@ -1276,15 +1283,25 @@ func (u *ui) workshop(w http.ResponseWriter, r *http.Request) {
 func (u *ui) combined(w http.ResponseWriter, r *http.Request) {
 	combs, _ := configsByPrefix(r.Context(), u.service.couch, "transformer-")
 	page := workshopPage{Combinators: combs, States: map[string]map[string]combinatorStatus{}, StateErrors: map[string]string{}}
+	// ask the combinators at the same time: each may take up to its timeout
+	var mu sync.Mutex
+	var wg sync.WaitGroup
 	for _, comb := range combs {
 		token := fmt.Sprint(comb["id"])
-		states, err := u.service.combinatorState(r.Context(), token)
-		if err != nil {
-			page.StateErrors[token] = err.Error()
-		} else if states != nil {
-			page.States[token] = states
-		}
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			states, err := u.service.combinatorState(r.Context(), token)
+			mu.Lock()
+			defer mu.Unlock()
+			if err != nil {
+				page.StateErrors[token] = err.Error()
+			} else if states != nil {
+				page.States[token] = states
+			}
+		}()
 	}
+	wg.Wait()
 	u.render(w, r, "combined", "Combined metrics", page)
 }
 func (u *ui) workshopMetricTable(w http.ResponseWriter, r *http.Request) {
@@ -1307,18 +1324,30 @@ func (u *ui) workshopMetricTable(w http.ResponseWriter, r *http.Request) {
 	}
 	var m map[string]map[string]any
 	var err error
+	page := workshopPage{Query: q, Source: source, Load: load, LoadID: loadID}
+	// loadNames fetches the metadata of at most workshopLoadLimit names:
+	// every row is a form row, a database or source may have tens of
+	// thousands of metrics.
+	loadNames := func(names []string) {
+		sort.Strings(names)
+		if len(names) > workshopLoadLimit {
+			page.LoadedOf = len(names)
+			names = names[:workshopLoadLimit]
+		}
+		m, err = u.service.metricsByNames(r.Context(), names)
+	}
 	if (load == "database" || load == "transformer") && loadID != "" {
 		config, getErr := u.service.couch.get(r.Context(), "config", loadID)
 		if getErr != nil {
 			apiError(w, 404, getErr)
 			return
 		}
-		m, err = u.service.metricsByNames(r.Context(), metricNamesFromConfig(config))
+		loadNames(metricNamesFromConfig(config))
 	} else if load == "source" && loadID != "" {
 		var names []string
 		names, err = u.service.catalogNames(r.Context(), parseCatalogQuery(url.Values{"f.source": {loadID}}))
 		if err == nil {
-			m, err = u.service.metricsByNames(r.Context(), names)
+			loadNames(names)
 		}
 	} else {
 		m, err = u.service.metrics(r.Context(), q, source, 500)
@@ -1327,8 +1356,9 @@ func (u *ui) workshopMetricTable(w http.ResponseWriter, r *http.Request) {
 		apiError(w, 502, err)
 		return
 	}
-	dbs, _, _ := u.service.databaseConfigs(r.Context())
-	u.render(w, r, "workshop_metrics", "Metric Workshop", workshopPage{Query: q, Source: source, Load: load, LoadID: loadID, Metrics: workshopMetrics(m, dbs), Databases: dbs})
+	page.Databases, _, _ = u.service.databaseConfigs(r.Context())
+	page.Metrics = workshopMetrics(m, page.Databases)
+	u.render(w, r, "workshop_metrics", "Metric Workshop", page)
 }
 
 // workshopSelection shows the metric table for the selected metrics.

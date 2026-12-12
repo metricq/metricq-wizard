@@ -74,9 +74,11 @@ At scale:
 - Store metrics finds which database already stores each metric from the
   in-memory `db-*` index instead of reading all database documents.
 
-Open: loading *all metrics of a source* into Store metrics renders one row per
-metric; for sources with tens of thousands of metrics the table needs paging
-or a bulk path (same intervals for all).
+- Loading a whole source or database into Store metrics stops at 2,000 rows
+  and says how to narrow down.
+
+Open: a bulk path for very large sets (same intervals for all, without one
+form row per metric).
 
 ## W4 Change a source item and reconfigure
 
@@ -120,9 +122,10 @@ browser receives one page. Bindings come from the 30 s cache.
    *New combined metric* or select inputs in Metrics → *Combine…*.
 2. The editor checks inputs and the expression, review, apply.
 
-Open: the list asks every combinator for its worker state one after another
-and shows all expressions at once; with many combinators it needs parallel
-requests and folding per combinator.
+At scale: the worker states of all combinators are requested in parallel.
+
+Open: the page shows every combined metric of every combinator at once; with
+thousands it needs folding or paging per combinator.
 
 ## W8 Undo a change
 
