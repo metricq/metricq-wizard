@@ -35,7 +35,7 @@
   <aside class="panel item-list" aria-label="{{title (plural .ItemNoun)}}">
     <div class="item-list-head">
       <input class="form-control form-control-sm" type="search" placeholder="Filter {{plural .ItemNoun}}…" data-filter-list="#source-items" aria-label="Filter {{plural .ItemNoun}}">
-      <button class="btn btn-sm btn-outline-secondary text-nowrap" hx-get="/sources/{{path .Token}}/item/new" hx-target="#item-pane" title="Add a {{.ItemNoun}}">+ Add</button>
+      <button class="btn btn-sm btn-outline-secondary text-nowrap" hx-get="/sources/{{path .Token}}/item/new" hx-target="#item-pane" title="New {{.ItemNoun}}">+ Add</button>
     </div>
     {{with .ItemsError}}<div class="alert alert-danger m-2 small">{{.}}</div>{{end}}
     <nav id="source-items" class="item-links">{{$sel := .Selected}}{{$t := .Token}}
@@ -47,7 +47,7 @@
     </nav>
   </aside>
   <section id="item-pane" class="item-pane" {{if .Selected}}hx-get="/sources/{{path .Token}}/item?id={{urlquery .Selected}}" hx-trigger="load"{{end}}>
-    {{if not .Selected}}<div class="panel empty-pane">Add a {{.ItemNoun}} to start.</div>{{else}}<div class="panel empty-pane loading">Loading…</div>{{end}}
+    {{if not .Selected}}<div class="panel empty-pane">Add the first {{.ItemNoun}} to start.</div>{{else}}<div class="panel empty-pane loading">Loading…</div>{{end}}
   </section>
 </div>
 

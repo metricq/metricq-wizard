@@ -96,9 +96,12 @@ Depend on manager extensions; see the
 
 ## Undecided
 
-- **More source plugins** (SNMP, IPMI, Modbus, Prometheus, sysinfo, the new
-  BACnet source). Each is a Go type implementing `sourcePlugin`; which ones are
-  worth it depends on how often their configurations are edited. An optional
+- **More source plugins.** SNMP, Modbus and Prometheus exist; the new BACnet
+  source keeps the configuration format of the BACnet plugin, and sysinfo,
+  watchport and rabbitmq have only a few settings the generic editor covers.
+  Open: IPMI (its configuration format still has to be looked at), and
+  editing SNMP object collections in a form instead of the raw configuration.
+  Each plugin is a Go type implementing `sourcePlugin`. An optional
   client RPC that describes the configuration would make plugins unnecessary —
   decided per client.
 - **Configuration as code**: export and import of all configurations to a Git

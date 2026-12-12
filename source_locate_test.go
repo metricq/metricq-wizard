@@ -4,7 +4,7 @@ import "testing"
 
 func TestLocateInConfigRanksSharedNameParts(t *testing.T) {
 	config := map[string]any{
-		"type":   "source-snmp",
+		"type":   "source-example",
 		"prefix": "site",
 		"hosts": []any{
 			map[string]any{"name": "rack1", "objects": map[string]any{"in": map[string]any{"suffix": "octets"}}},

@@ -98,8 +98,9 @@ change.
 
 ## W5 Add a device or measurement
 
-Rare. **Sources → source → + Add**, plugin form, review. For unported plugin
-types the raw configuration remains.
+Rare. **Sources → source → + Add**, plugin form, review. Plugins exist for
+HTTP, BACnet, LMG, SNMP, Modbus and Prometheus; other source types are edited
+generically or as raw configuration.
 
 ## W6 Check a database
 

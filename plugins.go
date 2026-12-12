@@ -69,6 +69,9 @@ type pluginEnv struct {
 	rpc func(ctx context.Context, function string, payload map[string]any) (map[string]any, error)
 	// fetchJSON reads a JSON object from a URL (HTTP discovery).
 	fetchJSON func(ctx context.Context, rawURL, user, password string) (map[string]any, error)
+	// fetchText reads a text document from a URL that may carry basic-auth
+	// credentials (Prometheus exporters).
+	fetchText func(ctx context.Context, rawURL string) (string, error)
 }
 
 var errPluginUnsupported = errors.New("not supported for this source type")
@@ -98,7 +101,15 @@ type sourcePlugin interface {
 // for configurations without one, by its token and shape.
 func pluginFor(token string, cfg map[string]any) sourcePlugin {
 	kind := strings.ToLower(fmt.Sprint(cfg["type"]))
+	_, hostList := cfg["hosts"].([]any)
+	_, hostMap := cfg["hosts"].(map[string]any)
 	switch {
+	case strings.Contains(kind, "snmp") || cfg["snmp_object_collections"] != nil:
+		return snmpPlugin{}
+	case strings.Contains(kind, "modbus") || strings.Contains(token, "modbus") && hostList:
+		return modbusPlugin{}
+	case strings.Contains(kind, "prometheus") || strings.Contains(token, "prometheus") && hostMap:
+		return prometheusPlugin{}
 	case kind == "source-http" || strings.Contains(token, "http") && cfg["hosts"] != nil:
 		return httpPlugin{}
 	case strings.Contains(kind, "bacnet") || strings.Contains(token, "bacnet") && cfg["devices"] != nil:

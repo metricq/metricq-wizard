@@ -39,6 +39,13 @@ type configHit struct {
 // locateInConfig finds the entries of a source configuration whose keys and
 // string values share tokens with the metric name.
 func locateInConfig(token string, config map[string]any, metric string) []configHit {
+	if _, ok := pluginFor(token, config).(snmpPlugin); ok {
+		// SNMP hosts share their object suffixes through collections, so a
+		// host entry alone has too few name tokens; the name is exact instead.
+		if hits := locateSNMPHost(token, config, metric); len(hits) > 0 {
+			return hits
+		}
+	}
 	want := map[string]bool{}
 	for _, t := range nameTokens(metric) {
 		want[t] = true
@@ -124,6 +131,30 @@ func locateInConfig(token string, config map[string]any, metric string) []config
 	return hits
 }
 
+// locateSNMPHost finds the hosts that declare metric:
+// <default_prefix>.<infix>.<suffix of an object in the host's collections>.
+func locateSNMPHost(token string, config map[string]any, metric string) []configHit {
+	hits := []configHit{}
+	hosts := mapAt(config, "hosts")
+	for _, address := range sortedKeys(hosts) {
+		host, _ := hosts[address].(map[string]any)
+		suffix, ok := strings.CutPrefix(metric, valueText(config["default_prefix"])+"."+valueText(host["infix"])+".")
+		if !ok {
+			continue
+		}
+		for _, c := range snmpCollections(config, host) {
+			for oid, raw := range mapAt(mapAt(config, "snmp_object_collections"), c) {
+				if object, _ := raw.(map[string]any); valueText(object["suffix"]) == suffix {
+					hit := configHit{Group: "hosts", Key: address, Path: []string{"hosts", address, c, oid}, Matched: nameTokens(metric), Score: len(nameTokens(metric))}
+					hit.URL = sourceItemURL(token, address)
+					hits = append(hits, hit)
+				}
+			}
+		}
+	}
+	return hits
+}
+
 // configItemURL links to the item editor for list and keyed groups, and to
 // the source page otherwise.
 func configItemURL(token string, config map[string]any, hit configHit) string {
@@ -135,6 +166,15 @@ func configItemURL(token string, config map[string]any, hit configHit) string {
 	case lmgdPlugin:
 		if hit.Group == "channels" {
 			return sourceItemURL(token, hit.Key)
+		}
+	case snmpPlugin, modbusPlugin:
+		// SNMP hosts are keyed by address, Modbus hosts by list index
+		if hit.Group == "hosts" {
+			return sourceItemURL(token, hit.Key)
+		}
+	case prometheusPlugin:
+		if hit.Group == "hosts" {
+			return sourceItemURL(token, prometheusItemID(hit.Key))
 		}
 	case httpPlugin:
 		// path: hosts › <index> › metrics › <key> › …

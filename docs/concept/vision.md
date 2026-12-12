@@ -14,7 +14,7 @@ not a 1:1 port of the legacy wizard; the legacy feature set is kept only as a
 | Manager | May be extended where the wizard needs it. |
 | Clients | No protocol changes that every client must implement. Client-specific extensions are decided case by case, weighing the feature against the migration effort. |
 | Metadata ownership | Source/transformer owns metric definitions; changes go through the producer. Only the documented administrative fields are managed separately. |
-| Source plugins | Ported to Go as built-in plugins (HTTP, BACnet, LMG) behind one workbench; every other source is edited generically. Plugins never write directly: their changes are reviewed and recorded like all others. (Revised 2026-12; previously "not ported".) |
+| Source plugins | Ported to Go as built-in plugins (HTTP, BACnet, LMG, SNMP, Modbus, Prometheus) behind one workbench; every other source is edited generically. Plugins never write directly: their changes are reviewed and recorded like all others. (Revised 2026-12; previously "not ported".) |
 | Automation | None. Rules and proposals were tried and removed (2026-12) because they made the wizard confusing; every decision is made by an administrator. |
 | Scope | Five tasks: problems, metrics, sources, databases, combined metrics. Everything else is secondary (*More*). |
 
