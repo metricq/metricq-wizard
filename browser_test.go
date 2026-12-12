@@ -99,8 +99,16 @@ func (e *browserEnv) open(path string) *rod.Page {
 	if err := page.Timeout(30 * time.Second).Navigate(e.url + path); err != nil {
 		e.t.Fatalf("opening %s: %v", path, err)
 	}
-	if err := page.Timeout(30 * time.Second).WaitLoad(); err != nil {
-		e.t.Fatalf("loading %s: %v", path, err)
+	// rod's WaitLoad sometimes fails with "Object reference chain is too
+	// long"; ask for the ready state instead
+	for deadline := time.Now().Add(30 * time.Second); ; time.Sleep(50 * time.Millisecond) {
+		state, err := page.Eval(`() => document.readyState`)
+		if err == nil && state.Value.String() == "complete" {
+			break
+		}
+		if time.Now().After(deadline) {
+			e.t.Fatalf("loading %s: %v", path, err)
+		}
 	}
 	e.settle(page)
 	return page
@@ -318,6 +326,204 @@ func TestBrowserCombinedMetric(t *testing.T) {
 	config = e.couchDoc("config", token)
 	if metrics, _ := config["metrics"].(map[string]any); metrics[metric] != nil {
 		t.Errorf("rollback left %s in the configuration", metric)
+	}
+	e.noErrors(page)
+}
+
+// TestBrowserSourceWorkbench edits an LMGD source like a user: activates a
+// metric of a channel and changes a channel setting, each through review and
+// apply.
+func TestBrowserSourceWorkbench(t *testing.T) {
+	e := newBrowserEnv(t)
+	token := "source-" + e.prefix
+	channel := e.prefix + ".ch1"
+	e.configFixture(token, map[string]any{
+		"type": "source-lmgd",
+		"channels": []any{
+			map[string]any{"name": channel, "coupling": "AC", "voltage_range": 250, "current_range": 16, "metrics": []any{"voltage", "power"}},
+		},
+		"measurement": map[string]any{"mode": "cycle", "sampling_rate": 20, "filter": "none",
+			"device": map[string]any{"connection": "socket", "ip": "192.0.2.5", "port": "5025", "num_channels": 1}},
+	})
+	page := e.open("/clients/" + token)
+	e.layoutIntact(page)
+	if title := page.MustElement("#content h1").MustText(); title != token {
+		t.Fatalf("workbench heading %q", title)
+	}
+	e.click(page, `#source-items a.item-link`)
+	if _, err := page.Timeout(15 * time.Second).Element(`#plugin-metrics input[name="metric"][value="current"]`); err != nil {
+		t.Fatalf("metrics of the channel not shown: %v", err)
+	}
+	countText := func() string { return page.MustElement("[data-active-count]").MustText() }
+	before := countText()
+	e.click(page, `#plugin-metrics input[name="metric"][value="current"]`)
+	if after := countText(); after == before {
+		t.Errorf("active count did not change after selecting a metric (%q)", after)
+	}
+	e.clickText(page, ".metrics-pane button", "^Review selection…$")
+	review := page.MustElement("dialog[open]").MustText()
+	if !strings.Contains(review, "channels[0].metrics") || !strings.Contains(review, "current") {
+		t.Fatalf("review does not show the new metric:\n%s", review)
+	}
+	if result := e.apply(page); !strings.Contains(result, "Saved.") {
+		t.Errorf("unexpected result: %s", result)
+	}
+	ch := e.couchDoc("config", token)["channels"].([]any)[0].(map[string]any)
+	if fmt.Sprint(ch["metrics"]) != "[voltage current power]" {
+		t.Errorf("metrics after apply: %v", ch["metrics"])
+	}
+
+	// channel settings, after the page refreshed with the new state
+	e.click(page, `#source-items a.item-link`)
+	e.click(page, `details.item-settings > summary`)
+	page.MustElement(`details.item-settings input[name="voltage_range"]`).MustSelectAllText().MustInput("400")
+	e.clickText(page, "details.item-settings button", "^Review changes…$")
+	if review := page.MustElement("dialog[open]").MustText(); !strings.Contains(review, "voltage_range") {
+		t.Fatalf("review does not show the voltage range:\n%s", review)
+	}
+	e.apply(page)
+	ch = e.couchDoc("config", token)["channels"].([]any)[0].(map[string]any)
+	if fmt.Sprint(ch["voltage_range"]) != "400" || fmt.Sprint(ch["metrics"]) != "[voltage current power]" {
+		t.Errorf("channel after the settings change: %v", ch)
+	}
+	e.noErrors(page)
+}
+
+// TestBrowserTopology filters the topology graph by a client, switches the
+// measure and the data flow, opens a client from the graph and comes back
+// with "Show in topology".
+func TestBrowserTopology(t *testing.T) {
+	e := newBrowserEnv(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	if err := e.svc.runHealthScan(ctx, "browser test"); err != nil {
+		t.Fatalf("health scan: %v", err)
+	}
+	page := e.open("/clients/dependencies")
+	e.layoutIntact(page)
+	if _, err := page.Timeout(10 * time.Second).Element(".topology-svg a.topology-node"); err != nil {
+		t.Skipf("the development environment has no topology to test: %v", err)
+	}
+	all := len(page.MustElements(".topology-svg .topology-node"))
+	// a source that sends to someone, taken from the graph data
+	source := page.MustEval(`() => { const g = JSON.parse(document.querySelector('.topology').dataset.topology); const known = new Set(g.nodes.filter(n => n.known).map(n => n.token)); return (g.edges.find(e => known.has(e.source)) || {}).source || ''; }`).String()
+	if source == "" {
+		t.Skip("no edge from a known client")
+	}
+
+	page.MustElement(".topology-search").MustInput(source)
+	page.KeyActions().Press('\r').MustDo()
+	e.settle(page)
+	shown := len(page.MustElements(".topology-svg .topology-node"))
+	if shown >= all && all > 2 {
+		t.Errorf("filter by %s still shows %d of %d clients", source, shown, all)
+	}
+	// SVG elements have no innerText
+	svgText := func(el *rod.Element) string { return el.MustEval(`() => this.textContent`).String() }
+	if match := page.MustElements(".topology-node.match"); len(match) != 1 || !strings.Contains(svgText(match[0]), source) {
+		t.Errorf("%s is not the one marked match (%d marked)", source, len(match))
+	}
+	if !strings.Contains(page.MustInfo().URL, "client="+source) {
+		t.Errorf("filter not in the URL: %s", page.MustInfo().URL)
+	}
+	page.MustElement(".topology-flow").MustSelect("with the whole data flow")
+	e.settle(page)
+	if !strings.Contains(page.MustInfo().URL, "flow=chain") {
+		t.Errorf("flow not in the URL: %s", page.MustInfo().URL)
+	}
+	e.click(page, `label[for="topology-rate"]`)
+	for _, v := range page.MustElements(".topology-node .node-value") {
+		if text := svgText(v); !strings.HasSuffix(text, "/s") {
+			t.Errorf("value %q in values-per-second mode", text)
+		}
+	}
+
+	// a click on the client opens its page
+	wait := page.MustWaitNavigation()
+	page.MustElement(`a.topology-node.match`).MustClick()
+	wait()
+	e.settle(page)
+	if !strings.HasSuffix(page.MustInfo().URL, "/clients/"+source) {
+		t.Fatalf("click on %s opened %s", source, page.MustInfo().URL)
+	}
+	e.layoutIntact(page)
+
+	// and "Show in topology" leads back to its data flow
+	e.clickText(page, "#content a", "^Show in topology$")
+	if _, err := page.Timeout(10 * time.Second).Element(".topology-node.match"); err != nil {
+		t.Fatalf("Show in topology does not mark %s: %v", source, err)
+	}
+	if got := page.MustElement(".topology-flow").MustProperty("value").String(); got != "chain" {
+		t.Errorf("Show in topology flow = %q, want chain", got)
+	}
+	e.noErrors(page)
+}
+
+// TestBrowserCatalogSelection selects metrics in the catalog, keeps the
+// selection across pages, combines them through the selection bar and
+// clears it.
+func TestBrowserCatalogSelection(t *testing.T) {
+	e := newBrowserEnv(t)
+	token := "transformer-" + e.prefix
+	e.configFixture(token, map[string]any{"metrics": map[string]any{}})
+	metric := strings.ReplaceAll(e.prefix, "-", "_") + ".total"
+
+	page := e.open("/metrics")
+	e.layoutIntact(page)
+	boxes := page.MustElements("[data-select-metric]")
+	if len(boxes) < 2 {
+		t.Skipf("the development environment has %d metrics; 2 are needed", len(boxes))
+	}
+	names := []string{}
+	for _, box := range boxes[:2] {
+		name := *box.MustAttribute("data-select-metric")
+		names = append(names, name)
+		e.click(page, `[data-select-metric="`+name+`"]`)
+	}
+	count := func() string { return page.MustElement("#selection-bar [data-selection-count]").MustText() }
+	if bar := page.MustElement("#selection-bar"); !bar.MustVisible() || count() != "2 metrics" {
+		t.Fatalf("selection bar after selecting two metrics: visible %v, %q", bar.MustVisible(), count())
+	}
+
+	// the selection survives navigating elsewhere
+	e.clickText(page, "[data-nav-match]", "^Sources$")
+	if !strings.Contains(page.MustElement("#content h1").MustText(), "Sources") {
+		t.Errorf("navigation to Sources did not happen")
+	}
+	if count() != "2 metrics" {
+		t.Errorf("selection after navigating: %q", count())
+	}
+
+	e.clickText(page, "#selection-bar button", "^Combine…$")
+	dialog, err := page.Timeout(10 * time.Second).Element("dialog[open]")
+	if err != nil {
+		t.Fatalf("Combine dialog did not open: %v", err)
+	}
+	if size := dialog.MustElement("[data-selection-size]").MustText(); size != "2" {
+		t.Errorf("Combine dialog counts %q inputs", size)
+	}
+	dialog.MustElement(`select[name="transformer"]`).MustSelect(token)
+	dialog.MustElement(`input[name="name"]`).MustInput(metric)
+	dialog.MustElement(`input[name="reconfigure"]`).MustClick() // the test combinator does not run
+	e.clickText(page, "dialog[open] button", "^Review…$")
+	review := page.MustElement("dialog[open]").MustText()
+	for _, want := range append([]string{metric}, names...) {
+		if !strings.Contains(review, want) {
+			t.Errorf("review does not mention %s:\n%s", want, review)
+		}
+	}
+	e.apply(page)
+	entry, _ := e.couchDoc("config", token)["metrics"].(map[string]any)[metric].(map[string]any)
+	stored := fmt.Sprint(entry["expression"])
+	for _, name := range names {
+		if !strings.Contains(stored, name) {
+			t.Errorf("stored expression %s lacks input %s", stored, name)
+		}
+	}
+
+	e.clickText(page, "#selection-bar button", "^Clear$")
+	if page.MustElement("#selection-bar").MustVisible() {
+		t.Error("selection bar still visible after Clear")
 	}
 	e.noErrors(page)
 }

@@ -60,6 +60,9 @@ change records, so the development environment stays as it was.
 | --- | --- |
 | `TestBrowserNavigation` | every sidebar entry: URL, `<main id="content">` kept and filled, heading, current entry marked; no link on the page would swap `outerHTML` into `#content` (also inherited from an ancestor's `hx-swap`); no JavaScript errors or failed HTMX requests |
 | `TestBrowserCombinedMetric` | *+ New combined metric* on Combined keeps the layout and starts the expression editor; name, unit and two inputs entered; review shows the metric and does not preselect the silent combinator; Apply stores it; the result closes on its change record, which names the client not reconfigured; *Roll back…* removes the metric |
+| `TestBrowserSourceWorkbench` | an LMGD source: open a channel, activate a metric (active count updates), review shows `channels[0].metrics`, apply; then change the voltage range in the channel settings, review, apply; the stored configuration has both |
+| `TestBrowserTopology` | after a health scan: filter by a source (fewer clients, the source marked, `client=` in the URL), whole data flow (`flow=chain`), values per second (every value ends in `/s`), a click on the source opens its page, *Show in topology* leads back with the source marked and the whole data flow; skipped if the environment has no topology |
+| `TestBrowserCatalogSelection` | select two metrics in the catalog, the selection bar counts them and keeps them after navigating to Sources, *Combine…* counts two inputs, review names the metric and both inputs, apply stores them, *Clear* hides the bar |
 | `TestBrowserReconfigureSilentClientAsks` | *Reconfigure* of a client that does not answer asks first; declining records nothing |
 
 The helpers (`open`, `click`, `clickText`, `apply`, `settle`, `layoutIntact`,
