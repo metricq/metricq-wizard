@@ -31,6 +31,7 @@ with the documentation it requires. Do not commit in other repositories
     node --check web/live.js web/combinator.js web/topology.js web/ui.js web/workspace.js
     node tests/workspace.test.cjs && node tests/combinator.test.cjs
     scripts/update-vendor.sh --verify
+    go test -tags browser -run Browser ./...   # needs the dev environment below
 
 A local MetricQ dev environment (../metricq/docker-compose-development.yml:
 RabbitMQ 5672/15672, CouchDB 5984, admin/admin) can be used for manual tests;

@@ -1,0 +1,352 @@
+//go:build browser
+
+// Browser tests: the wizard runs in-process against the MetricQ development
+// environment (../metricq/docker-compose-development.yml, the defaults of
+// config.go), and a headless Chromium driven by go-rod clicks through it like
+// a user. Run with
+//
+//	go test -tags browser -run Browser ./...
+//
+// go-rod downloads a Chromium into ~/.cache/rod on the first run. Set
+// WIZARD_BROWSER_SHOW=1 to watch the browser. Each test creates its own
+// documents (token prefix "browsertest-") and removes them afterwards,
+// including their backups and change records.
+// See docs/development/testing.md#browser-tests.
+package main
+
+import (
+	"context"
+	"fmt"
+	"net/http/httptest"
+	"os"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/go-rod/rod"
+	"github.com/go-rod/rod/lib/launcher"
+	"github.com/go-rod/rod/lib/proto"
+)
+
+type browserEnv struct {
+	t       *testing.T
+	svc     *service
+	url     string
+	browser *rod.Browser
+	prefix  string
+}
+
+// errorRecorder collects JavaScript errors and failed HTMX requests of a page.
+const errorRecorder = `window.__wizErrors = [];
+addEventListener('error', e => __wizErrors.push('error: ' + e.message));
+addEventListener('unhandledrejection', e => __wizErrors.push('rejection: ' + e.reason));
+document.addEventListener('htmx:responseError', e => __wizErrors.push('htmx ' + e.detail.xhr.status + ' ' + e.detail.pathInfo.requestPath));
+document.addEventListener('htmx:swapError', e => __wizErrors.push('htmx swap error ' + e.detail.pathInfo.requestPath));
+document.addEventListener('htmx:targetError', e => __wizErrors.push('htmx target missing: ' + e.detail.target));`
+
+func newBrowserEnv(t *testing.T) *browserEnv {
+	t.Helper()
+	prefix := fmt.Sprintf("browsertest-%d", time.Now().UnixNano()%1_000_000_000)
+	cfg := configFromEnv()
+	// own token per test: the RPC queue is exclusive to one connection
+	cfg.MetricQToken = "metricq-wizard-" + prefix
+	cfg.HealthInterval = 0
+	cfg.WebDir = "web"
+	cfg.DataDir = t.TempDir()
+	cfg.Users, cfg.HtpasswdFile, cfg.UserHeader = "", "", ""
+	// the connection lives as long as this context, as in main
+	svc, err := newService(context.Background(), cfg)
+	if err != nil {
+		t.Skipf("MetricQ development environment not reachable: %v", err)
+	}
+	t.Cleanup(svc.Close)
+	handler, err := newHandler(svc, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(handler)
+	t.Cleanup(srv.Close)
+	dctx, dcancel := context.WithTimeout(context.Background(), 5*time.Second)
+	_, _ = svc.discover(dctx)
+	dcancel()
+
+	l := launcher.New().Headless(os.Getenv("WIZARD_BROWSER_SHOW") == "")
+	controlURL, err := l.Launch()
+	if err != nil {
+		t.Fatalf("launching Chromium: %v", err)
+	}
+	browser := rod.New().ControlURL(controlURL).Timeout(time.Minute)
+	if err := browser.Connect(); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = browser.Close(); l.Cleanup() })
+	return &browserEnv{t: t, svc: svc, url: srv.URL, browser: browser, prefix: prefix}
+}
+
+// open loads a page in a new tab and waits for its HTMX requests.
+func (e *browserEnv) open(path string) *rod.Page {
+	e.t.Helper()
+	page, err := e.browser.Page(proto.TargetCreateTarget{})
+	if err != nil {
+		e.t.Fatalf("new tab: %v", err)
+	}
+	if _, err := page.EvalOnNewDocument(errorRecorder); err != nil {
+		e.t.Fatalf("installing the error recorder: %v", err)
+	}
+	if err := page.SetViewport(&proto.EmulationSetDeviceMetricsOverride{Width: 1400, Height: 900, DeviceScaleFactor: 1}); err != nil {
+		e.t.Fatalf("viewport: %v", err)
+	}
+	if err := page.Timeout(30 * time.Second).Navigate(e.url + path); err != nil {
+		e.t.Fatalf("opening %s: %v", path, err)
+	}
+	if err := page.Timeout(30 * time.Second).WaitLoad(); err != nil {
+		e.t.Fatalf("loading %s: %v", path, err)
+	}
+	e.settle(page)
+	return page
+}
+
+// settle waits until HTMX has no request, swap or settle in progress twice
+// in a row.
+func (e *browserEnv) settle(page *rod.Page) {
+	e.t.Helper()
+	quiet := 0
+	for deadline := time.Now().Add(30 * time.Second); time.Now().Before(deadline); time.Sleep(50 * time.Millisecond) {
+		busy := page.MustEval(`() => !!document.querySelector('.htmx-request, .htmx-swapping, .htmx-settling, .htmx-added')`).Bool()
+		if busy {
+			quiet = 0
+			continue
+		}
+		if quiet++; quiet >= 3 {
+			return
+		}
+	}
+	e.t.Fatalf("%s: HTMX did not settle", page.MustInfo().URL)
+}
+
+// noErrors fails the test for JavaScript errors and failed HTMX requests.
+func (e *browserEnv) noErrors(page *rod.Page) {
+	e.t.Helper()
+	for _, msg := range page.MustEval(`() => window.__wizErrors || []`).Arr() {
+		e.t.Errorf("%s: %s", page.MustInfo().URL, msg.String())
+	}
+}
+
+// layoutIntact checks that a swap replaced the content of <main id="content">
+// and not the element itself.
+func (e *browserEnv) layoutIntact(page *rod.Page) {
+	e.t.Helper()
+	ok := page.MustEval(`() => { const c = document.getElementById('content'); return !!c && c.tagName === 'MAIN' && !!c.closest('.main-col') && c.children.length > 0; }`).Bool()
+	if !ok {
+		e.t.Errorf("%s: <main id=\"content\"> is missing or empty", page.MustInfo().URL)
+	}
+}
+
+// outerSwapLinks lists elements that load into #content but would swap
+// outerHTML, directly or inherited from an ancestor (HTMX inherits hx-swap).
+func outerSwapLinks(page *rod.Page) []string {
+	out := []string{}
+	for _, v := range page.MustEval(`() => [...document.querySelectorAll('[hx-target="#content"]')].filter(a => {
+		if (a.hasAttribute('hx-swap')) return /outerHTML/.test(a.getAttribute('hx-swap'));
+		for (let p = a.parentElement; p; p = p.parentElement) {
+			if (p.hasAttribute('hx-disinherit') && /hx-swap|\*/.test(p.getAttribute('hx-disinherit'))) return false;
+			if (p.hasAttribute('hx-swap')) return /outerHTML/.test(p.getAttribute('hx-swap'));
+		}
+		return false;
+	}).map(a => a.outerHTML.slice(0, 160))`).Arr() {
+		out = append(out, v.String())
+	}
+	return out
+}
+
+// couchDoc reads a document, or nil.
+func (e *browserEnv) couchDoc(db, id string) map[string]any {
+	doc, err := e.svc.couch.get(context.Background(), db, id)
+	if err != nil {
+		return nil
+	}
+	return doc
+}
+
+// configFixture creates a configuration and removes it with its backups and
+// change records when the test ends.
+func (e *browserEnv) configFixture(token string, doc map[string]any) {
+	e.t.Helper()
+	ctx := context.Background()
+	if err := e.svc.couch.put(ctx, "config", token, doc); err != nil {
+		e.t.Fatal(err)
+	}
+	e.t.Cleanup(func() {
+		if d, err := e.svc.couch.get(ctx, "config", token); err == nil {
+			_ = e.svc.couch.del(ctx, "config", token, fmt.Sprint(d["_rev"]))
+		}
+		if revs, err := e.svc.couch.revs(ctx, "config_backup", "backup-"+token+"-"); err == nil {
+			for id, rev := range revs {
+				_ = e.svc.couch.del(ctx, "config_backup", id, rev)
+			}
+		}
+		if records, err := e.svc.changes(ctx, token, 1000); err == nil {
+			for _, r := range records {
+				if d, err := e.svc.couch.get(ctx, changesDB, r.ID); err == nil {
+					_ = e.svc.couch.del(ctx, changesDB, r.ID, fmt.Sprint(d["_rev"]))
+				}
+			}
+		}
+	})
+}
+
+// click clicks the first element matching selector and waits for HTMX.
+func (e *browserEnv) click(page *rod.Page, selector string) {
+	e.t.Helper()
+	el, err := page.Timeout(10 * time.Second).Element(selector)
+	if err != nil {
+		e.t.Fatalf("%s: %s not found: %v", page.MustInfo().URL, selector, err)
+	}
+	el.MustScrollIntoView().MustClick()
+	e.settle(page)
+}
+
+// clickText clicks the first element matching selector whose text matches.
+func (e *browserEnv) clickText(page *rod.Page, selector, text string) {
+	e.t.Helper()
+	el, err := page.Timeout(10*time.Second).ElementR(selector, text)
+	if err != nil {
+		e.t.Fatalf("%s: %s with text %q not found: %v", page.MustInfo().URL, selector, text, err)
+	}
+	el.MustScrollIntoView().MustClick()
+	e.settle(page)
+}
+
+// apply clicks Apply in the open review dialog and waits for the result.
+func (e *browserEnv) apply(page *rod.Page) string {
+	e.t.Helper()
+	e.clickText(page, "dialog[open] button", "^Apply$")
+	result, err := page.Timeout(30 * time.Second).Element("#change-feedback [data-change-result]")
+	if err != nil {
+		e.t.Fatalf("no change result after Apply: %v", err)
+	}
+	e.settle(page)
+	return result.MustText()
+}
+
+// TestBrowserNavigation opens every sidebar entry like a user and checks
+// that each page keeps the layout, has a heading and raises no errors.
+func TestBrowserNavigation(t *testing.T) {
+	e := newBrowserEnv(t)
+	page := e.open("/")
+	// open "More" so its entries are clickable
+	page.MustEval(`() => document.querySelectorAll('nav details').forEach(d => d.open = true)`)
+	hrefs := []string{}
+	for _, v := range page.MustEval(`() => [...document.querySelectorAll('[data-nav-match]')].map(a => a.getAttribute('href'))`).Arr() {
+		hrefs = append(hrefs, v.String())
+	}
+	if len(hrefs) < 5 {
+		t.Fatalf("sidebar has only %d entries: %v", len(hrefs), hrefs)
+	}
+	for _, href := range hrefs {
+		e.click(page, `[data-nav-match][href="`+href+`"]`)
+		if got := page.MustInfo().URL; !strings.HasSuffix(got, href) {
+			t.Errorf("clicking %s ended at %s", href, got)
+		}
+		e.layoutIntact(page)
+		if !page.MustHas("#content h1") {
+			t.Errorf("%s: no heading", href)
+		}
+		if current := page.MustEval(`() => document.querySelector('[data-nav-match][aria-current]')?.getAttribute('href') || ''`).String(); current != href {
+			t.Errorf("%s: sidebar marks %q as current", href, current)
+		}
+		for _, link := range outerSwapLinks(page) {
+			t.Errorf("%s: link would replace <main> instead of its content: %s", href, link)
+		}
+	}
+	e.noErrors(page)
+}
+
+// TestBrowserCombinedMetric creates a combined metric from the Combined page,
+// follows the result to its change record and rolls it back.
+func TestBrowserCombinedMetric(t *testing.T) {
+	e := newBrowserEnv(t)
+	token := "transformer-" + e.prefix
+	metric := e.prefix + ".sum"
+	e.configFixture(token, map[string]any{"metrics": map[string]any{}})
+
+	page := e.open("/combined")
+	e.click(page, `a[href="/workshop/combinators/`+token+`/_new"]`)
+	e.layoutIntact(page)
+	if !page.MustHas(".expression-tree .expression-node") {
+		t.Fatal("expression editor not initialised")
+	}
+	page.MustElement(`input[name="metric"]`).MustInput(metric)
+	page.MustElement(`input[name="unit"]`).MustInput("W")
+	for _, input := range []string{e.prefix + ".a", e.prefix + ".b"} {
+		e.clickText(page, ".expression-tree button", "^Add input$")
+		inputs := page.MustElements(`.expression-tree input[placeholder="metric.name"]`)
+		inputs[len(inputs)-1].MustSelectAllText().MustInput(input)
+	}
+	e.clickText(page, "button", "^Review…$")
+	dialog := page.MustElement("dialog[open]")
+	if !strings.Contains(dialog.MustText(), metric) {
+		t.Fatalf("review does not show %s:\n%s", metric, dialog.MustText())
+	}
+	// the combinator is not running: not preselected for reconfiguring
+	if box := page.MustElement(`dialog[open] input[name="reconfigure_token"]`); box.MustProperty("checked").Bool() {
+		t.Error("a combinator that does not answer is preselected for reconfiguring")
+	}
+	if result := e.apply(page); !strings.Contains(result, "Saved.") || !strings.Contains(result, "Not reconfigured") {
+		t.Errorf("unexpected result: %s", result)
+	}
+	config := e.couchDoc("config", token)
+	entry, _ := config["metrics"].(map[string]any)[metric].(map[string]any)
+	if entry == nil || !strings.Contains(fmt.Sprint(entry["expression"]), e.prefix+".b") {
+		t.Fatalf("combined metric not stored: %v", config)
+	}
+
+	// the result closes when its change record is opened
+	e.clickText(page, "#change-feedback a", "View change record")
+	e.layoutIntact(page)
+	if page.MustHas("#change-feedback [data-change-result]") {
+		t.Error("the result stays open on its own change record")
+	}
+	if !strings.Contains(page.MustElement("#content").MustText(), "Not reconfigured with this change") {
+		t.Error("the change record does not name the client that was not reconfigured")
+	}
+
+	e.clickText(page, "button", "^Roll back…$")
+	if result := e.apply(page); !strings.Contains(result, "Saved.") {
+		t.Errorf("unexpected rollback result: %s", result)
+	}
+	config = e.couchDoc("config", token)
+	if metrics, _ := config["metrics"].(map[string]any); metrics[metric] != nil {
+		t.Errorf("rollback left %s in the configuration", metric)
+	}
+	e.noErrors(page)
+}
+
+// TestBrowserReconfigureSilentClientAsks checks that the Reconfigure button
+// of a client that does not answer asks first, and that declining does
+// nothing.
+func TestBrowserReconfigureSilentClientAsks(t *testing.T) {
+	e := newBrowserEnv(t)
+	token := "source-" + e.prefix
+	e.configFixture(token, map[string]any{"type": "source-example"})
+	page := e.open("/clients/" + token)
+	e.layoutIntact(page)
+	button := page.MustElementR("button", "^Reconfigure$")
+	asked := ""
+	wait, handle := page.MustHandleDialog()
+	go func() {
+		dialog := wait()
+		asked = dialog.Message
+		handle(false, "")
+	}()
+	button.MustClick()
+	time.Sleep(300 * time.Millisecond)
+	e.settle(page)
+	if !strings.Contains(asked, "did not answer the last discovery") {
+		t.Errorf("no confirmation before reconfiguring a silent client (dialog: %q)", asked)
+	}
+	if records, _ := e.svc.changes(context.Background(), token, 10); len(records) != 0 {
+		t.Errorf("declining the confirmation still recorded %d changes", len(records))
+	}
+	e.noErrors(page)
+}

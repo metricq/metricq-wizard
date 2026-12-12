@@ -4,6 +4,7 @@ import (
 	"context"
 	"embed"
 	"errors"
+	"fmt"
 	"io/fs"
 	"log"
 	"net/http"
@@ -32,6 +33,20 @@ func main() {
 		}
 	}()
 	svc.startHealthScheduler(ctx)
+	handler, err := newHandler(svc, cfg)
+	if err != nil {
+		log.Fatal(err)
+	}
+	server := &http.Server{Addr: cfg.ListenAddr, Handler: handler, ReadTimeout: 15 * time.Second, WriteTimeout: 60 * time.Second, IdleTimeout: 60 * time.Second}
+	log.Printf("metricq-wizard listening on %s", cfg.ListenAddr)
+	if err = server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		log.Fatal(err)
+	}
+}
+
+// newHandler wires API, assets and UI behind authentication; the browser
+// tests use it too.
+func newHandler(svc *service, cfg config) (http.Handler, error) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/health", svc.handleHealth)
 	mux.HandleFunc("/prometheus", svc.handlePrometheus)
@@ -54,7 +69,7 @@ func main() {
 	devFrontend := false
 	if cfg.WebDir != "" {
 		if st, e := os.Stat(cfg.WebDir); e != nil || !st.IsDir() {
-			log.Fatalf("invalid WEB_DIR %q", cfg.WebDir)
+			return nil, fmt.Errorf("invalid WEB_DIR %q", cfg.WebDir)
 		}
 		frontend = os.DirFS(cfg.WebDir)
 		devFrontend = true
@@ -69,19 +84,15 @@ func main() {
 	mux.Handle("/vendor/", assets)
 	uiHandler, err := newUI(svc, frontend)
 	if err != nil {
-		log.Fatalf("failed to initialize UI templates: %v", err)
+		return nil, fmt.Errorf("failed to initialize UI templates: %w", err)
 	}
 	mux.Handle("/", uiHandler)
 	auth, err := newAuthenticator(cfg.Users, cfg.HtpasswdFile, cfg.UserHeader)
 	if err != nil {
-		log.Fatalf("invalid user configuration: %v", err)
+		return nil, fmt.Errorf("invalid user configuration: %w", err)
 	}
 	if auth.enabled() {
 		log.Printf("basic auth enabled for %d users", len(auth.users))
 	}
-	server := &http.Server{Addr: cfg.ListenAddr, Handler: logging(auth.wrap(sameSite(mux))), ReadTimeout: 15 * time.Second, WriteTimeout: 60 * time.Second, IdleTimeout: 60 * time.Second}
-	log.Printf("metricq-wizard listening on %s", cfg.ListenAddr)
-	if err = server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-		log.Fatal(err)
-	}
+	return logging(auth.wrap(sameSite(mux))), nil
 }

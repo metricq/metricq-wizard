@@ -3,7 +3,7 @@
 The wizard is a single Go `main` package plus the embedded `web/` directory.
 
 ```
-main.go              startup, routing of /api/* and static assets
+main.go              startup; newHandler: routing of /api/*, static assets, UI, auth (also used by browser_test.go)
 config.go            environment configuration
 service.go           MetricQ agent, manager RPCs, discovery, RabbitMQ bindings, consumer mapping
 couch.go             minimal CouchDB client (ids, revs, listPrefix, listFields, each, list, get, put, delete)

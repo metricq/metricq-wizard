@@ -37,6 +37,36 @@ converts operations to the JSON schema expected by the combinators.
 an apply request runs, and retaining the unsaved-edit guard after cancelled
 navigation. These use DOM stubs, not a browser or live MetricQ deployment.
 
+## Browser tests
+
+`browser_test.go` (build tag `browser`) clicks through the UI like a user: it
+starts the wizard in-process with the same handler as `main`
+(`newHandler`), against the local MetricQ development environment described
+below, and drives a headless Chromium with [go-rod](https://go-rod.github.io).
+
+```bash
+go test -tags browser -run Browser ./...
+WIZARD_BROWSER_SHOW=1 go test -tags browser -run Browser ./...   # watch the browser
+```
+
+On the first run go-rod downloads a Chromium (about 150 MB) to
+`~/.cache/rod`. Without a reachable RabbitMQ the tests are skipped. Each test
+connects with its own token (`metricq-wizard-browsertest-…`, the RPC queue is
+exclusive) and creates its own documents with the token prefix
+`browsertest-`; they are removed afterwards together with their backups and
+change records, so the development environment stays as it was.
+
+| Test | Covers |
+| --- | --- |
+| `TestBrowserNavigation` | every sidebar entry: URL, `<main id="content">` kept and filled, heading, current entry marked; no link on the page would swap `outerHTML` into `#content` (also inherited from an ancestor's `hx-swap`); no JavaScript errors or failed HTMX requests |
+| `TestBrowserCombinedMetric` | *+ New combined metric* on Combined keeps the layout and starts the expression editor; name, unit and two inputs entered; review shows the metric and does not preselect the silent combinator; Apply stores it; the result closes on its change record, which names the client not reconfigured; *Roll back…* removes the metric |
+| `TestBrowserReconfigureSilentClientAsks` | *Reconfigure* of a client that does not answer asks first; declining records nothing |
+
+The helpers (`open`, `click`, `clickText`, `apply`, `settle`, `layoutIntact`,
+`noErrors`, `configFixture`) are meant for further scenarios: `settle` waits
+until HTMX has no request or swap in progress, and every page records
+JavaScript errors and failed HTMX requests for `noErrors`.
+
 ## Manual testing against a local MetricQ
 
 Start RabbitMQ, CouchDB and the manager with the development compose file of
