@@ -50,6 +50,7 @@ func newHandler(svc *service, cfg config) (http.Handler, error) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/health", svc.handleHealth)
 	mux.HandleFunc("/prometheus", svc.handlePrometheus)
+	mux.HandleFunc("/api/session", handleSession)
 	mux.HandleFunc("/api/metrics", svc.handleMetrics)
 	mux.HandleFunc("/api/metrics/", svc.handleMetric)
 	mux.HandleFunc("/api/lifecycle", svc.handleLifecycle)

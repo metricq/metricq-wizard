@@ -137,6 +137,14 @@ func (a *authenticator) wrap(next http.Handler) http.Handler {
 	})
 }
 
+// handleSession answers who is logged in. It is cheap and behind the
+// authentication, so the browser asks it when a request failed without an
+// answer: a redirect here means the login of an authenticating proxy expired.
+func handleSession(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, map[string]string{"user": userFrom(r)})
+}
+
 func userFrom(r *http.Request) string {
 	if user, ok := r.Context().Value(userKey{}).(string); ok {
 		return user

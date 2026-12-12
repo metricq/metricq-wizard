@@ -107,9 +107,15 @@ precedence over the header. Things to keep in mind:
   persistent ID).
 - **Session expiry.** When the Shibboleth session has expired, requests that
   the page sends in the background are redirected to the identity provider,
-  where the browser blocks them as cross-origin requests; the wizard then
-  says *The wizard is not reachable.* Reloading the page logs in again. The session length is set in
-  `shibboleth2.xml` (`<Sessions lifetime="28800" timeout="3600">`, in seconds).
+  where the browser blocks them as cross-origin requests. The wizard then
+  asks `/api/session` without following redirects: a redirect (or `401`)
+  means the login expired, and a banner *Your login has expired* with
+  *Reload and log in* stays on top of the page and any open dialog; no
+  answer at all means *The wizard is not reachable.* Reloading logs in
+  again; input not yet saved on the page is lost. The session length is set
+  in `shibboleth2.xml` (`<Sessions lifetime="28800" timeout="3600">`, in
+  seconds). This works the same for other authenticating proxies (OAuth2
+  proxy).
 - Apache 2.4.47 or later is needed for `upgrade=websocket` (live charts).
 
 ## Users

@@ -25,6 +25,13 @@ Answers of a write:
 | 400 / 404 / 409 | `{"error": …}` if the change could not be planned (invalid input, missing document, conflict); nothing was written |
 | 502 | `{"error": …, "change": {…}}` if the change failed while applying, or a reconfigure failed (see `change.reconfigure`) |
 
+## Session
+
+`GET /api/session` → `{"user": "alice"}`: the user the wizard records for
+changes ([Security](../operations/security.md#users)). The UI asks it when a
+request got no answer, to tell an expired proxy login from an unreachable
+wizard.
+
 ## Health
 
 `GET /api/health` (no authentication) checks the MetricQ connection

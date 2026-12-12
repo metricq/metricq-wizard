@@ -17,9 +17,11 @@ package main
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"net/http/httptest"
 	"os"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -34,6 +36,9 @@ type browserEnv struct {
 	url     string
 	browser *rod.Browser
 	prefix  string
+	// loginExpired makes the server answer like an authenticating proxy
+	// whose session expired: a redirect to its identity provider.
+	loginExpired atomic.Bool
 }
 
 // errorRecorder collects JavaScript errors and failed HTMX requests of a page.
@@ -75,8 +80,17 @@ func newBrowserEnv(t *testing.T) *browserEnv {
 	if err != nil {
 		t.Fatal(err)
 	}
-	srv := httptest.NewServer(handler)
+	e := &browserEnv{t: t, svc: svc, prefix: prefix}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if e.loginExpired.Load() {
+			// an identity provider on another origin (here: nothing listens)
+			http.Redirect(w, r, "http://127.0.0.1:9/idp/profile/SAML2/Redirect/SSO", http.StatusFound)
+			return
+		}
+		handler.ServeHTTP(w, r)
+	}))
 	t.Cleanup(srv.Close)
+	e.url = srv.URL
 	dctx, dcancel := context.WithTimeout(context.Background(), 5*time.Second)
 	_, _ = svc.discover(dctx)
 	dcancel()
@@ -91,7 +105,8 @@ func newBrowserEnv(t *testing.T) *browserEnv {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = browser.Close(); l.Cleanup() })
-	return &browserEnv{t: t, svc: svc, url: srv.URL, browser: browser, prefix: prefix}
+	e.browser = browser
+	return e
 }
 
 // open loads a page in a new tab and waits for its HTMX requests.
@@ -537,6 +552,37 @@ func TestBrowserCatalogSelection(t *testing.T) {
 		t.Error("selection bar still visible after Clear")
 	}
 	e.noErrors(page)
+}
+
+// TestBrowserSessionExpired simulates the expired login of an
+// authenticating proxy such as Shibboleth: every request is redirected to an
+// identity provider on another origin. Clicking on must then say that the
+// login expired, not that the wizard is unreachable.
+func TestBrowserSessionExpired(t *testing.T) {
+	e := newBrowserEnv(t)
+	page := e.open("/metrics")
+	e.layoutIntact(page)
+
+	e.loginExpired.Store(true)
+	e.clickText(page, "[data-nav-match]", "^Sources$")
+	bar, err := page.Timeout(10 * time.Second).Element(".session-expired")
+	if err != nil {
+		t.Fatalf("no session-expired message: %v", err)
+	}
+	if text := bar.MustText(); !strings.Contains(text, "Your login has expired") {
+		t.Errorf("message %q", text)
+	}
+	if !bar.MustVisible() {
+		t.Error("session-expired message not visible")
+	}
+	if toast := page.MustElement("#toast"); toast.MustVisible() {
+		t.Errorf("a toast is shown as well: %q", toast.MustText())
+	}
+	// further failures do not stack messages
+	e.clickText(page, "[data-nav-match]", "^Databases$")
+	if n := len(page.MustElements(".session-expired")); n != 1 {
+		t.Errorf("%d session-expired messages", n)
+	}
 }
 
 // TestBrowserReconfigureSilentClientAsks checks that the Reconfigure button

@@ -74,6 +74,7 @@ change records, so the development environment stays as it was.
 | `TestBrowserTopology` | after a health scan: filter by a source (fewer clients, the source marked, `client=` in the URL), whole data flow (`flow=chain`), values per second (every value ends in `/s`), a click on the source opens its page, *Show in topology* leads back with the source marked and the whole data flow; skipped if the environment has no topology |
 | `TestBrowserCatalogSelection` | select two metrics in the catalog, the selection bar counts them and keeps them after navigating to Sources, *Combine…* counts two inputs, review names the metric and both inputs, apply stores them, *Clear* hides the bar |
 | `TestBrowserReconfigureSilentClientAsks` | *Reconfigure* of a client that does not answer asks first; declining records nothing |
+| `TestBrowserSessionExpired` | the test server answers like a proxy whose login expired (redirect to an identity provider on another origin); a click shows the *Your login has expired* banner once, no error toast |
 
 The helpers (`open`, `click`, `clickText`, `apply`, `settle`, `layoutIntact`,
 `noErrors`, `configFixture`) are meant for further scenarios: `settle` waits

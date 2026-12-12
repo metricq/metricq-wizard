@@ -8,13 +8,43 @@
     t.classList.toggle('text-bg-dark', !error);
     bootstrap.Toast.getOrCreateInstance(t, { delay: 6000 }).show();
   };
+  // The login of an authenticating proxy (Shibboleth, OAuth2 proxy) expired:
+  // say so in a banner that stays, above any open dialog (top layer).
+  let expiredShown = false;
+  const sessionExpired = () => {
+    if (expiredShown) return;
+    expiredShown = true;
+    const bar = document.createElement('div');
+    bar.className = 'alert alert-warning session-expired shadow';
+    bar.setAttribute('role', 'alert');
+    bar.setAttribute('popover', 'manual');
+    bar.innerHTML = '<b>Your login has expired.</b> <span>Reload the page to log in again; input not yet saved on this page is lost.</span> <button type="button" class="btn btn-sm btn-warning">Reload and log in</button>';
+    bar.querySelector('button').addEventListener('click', () => location.reload());
+    document.body.appendChild(bar);
+    try { bar.showPopover(); } catch (_) { /* without popover support it is a fixed element */ }
+  };
+  // A request without an answer: either the wizard is down, or the proxy's
+  // login expired and it redirected to its identity provider, which the
+  // browser blocks for background requests. /api/session tells them apart.
+  const unanswered = async () => {
+    try {
+      const probe = await fetch('/api/session', { redirect: 'manual', cache: 'no-store' });
+      if (probe.type === 'opaqueredirect' || probe.status === 401) sessionExpired();
+      else toast('The request got no answer. Try again.');
+    } catch (_) { toast('The wizard is not reachable.'); }
+  };
+  class Unanswered extends Error {}
+  // request is fetch that reports a missing answer itself.
+  const request = (url, init) => fetch(url, init).catch(() => { unanswered(); throw new Unanswered(); });
+  const failed = (error) => { if (!(error instanceof Unanswered)) toast(error.message); };
   document.addEventListener('htmx:responseError', (event) => {
     const xhr = event.detail.xhr;
+    if (xhr.status === 401) { sessionExpired(); return; }
     let message = xhr.status + ' ' + xhr.statusText;
     try { message = JSON.parse(xhr.responseText).error || message; } catch (_) { if (xhr.responseText) message = xhr.responseText.slice(0, 300); }
     toast(message);
   });
-  document.addEventListener('htmx:sendError', () => toast('The wizard is not reachable.'));
+  document.addEventListener('htmx:sendError', unanswered);
   // Selections belong to this browser tab's task, not every future session.
   const KEY = 'metricq-wizard-task-selection';
   const load = () => {
@@ -58,7 +88,7 @@
   const post = async (url, fields, target) => {
     const body = new URLSearchParams();
     Object.entries(fields).forEach(([k, v]) => (Array.isArray(v) ? v : [v]).forEach((x) => body.append(k, x)));
-    const response = await fetch(url, { method: 'POST', body, headers: { 'HX-Request': 'true', 'HX-Current-URL': location.href } });
+    const response = await request(url, { method: 'POST', body, headers: { 'HX-Request': 'true', 'HX-Current-URL': location.href } });
     const text = await response.text();
     if (!response.ok) {
       let message = response.status + ' ' + response.statusText;
@@ -91,22 +121,22 @@
     if (button.matches('[data-select-all]')) {
       button.disabled = true;
       try {
-        const response = await fetch(button.dataset.selectAll, { headers: { 'HX-Request': 'true' } });
+        const response = await request(button.dataset.selectAll, { headers: { 'HX-Request': 'true' } });
         const answer = await response.json();
         if (!response.ok) throw new Error(answer.error || response.statusText);
         answer.names.forEach((n) => selection.add(n));
         save();
         toast(answer.names.length + ' metrics added to the selection' + (answer.names.length >= answer.limit ? ' (limit reached)' : '') + '.', false);
-      } catch (error) { toast(error.message); } finally { button.disabled = false; }
+      } catch (error) { failed(error); } finally { button.disabled = false; }
     } else if (button.matches('[data-selection-action]')) {
-      post('/metrics/lifecycle', { action: button.dataset.selectionAction, metric: names() }, '#modal').catch(error => toast(error.message));
+      post('/metrics/lifecycle', { action: button.dataset.selectionAction, metric: names() }, '#modal').catch(failed);
     } else if (button.matches('[data-selection-dialog]')) {
       try {
-        const response = await fetch(button.dataset.selectionDialog, { headers: { 'HX-Request': 'true' } });
+        const response = await request(button.dataset.selectionDialog, { headers: { 'HX-Request': 'true' } });
         if (!response.ok) throw new Error(response.status + ' ' + response.statusText);
         const modal = document.getElementById('modal');
         modal.innerHTML = await response.text(); htmx.process(modal); render(modal);
-      } catch (error) { toast(error.message); }
+      } catch (error) { failed(error); }
     } else if (button.matches('[data-selection-show]')) {
       const modal = document.getElementById('modal');
       const items = names().map((n) => '<tr><td><a href="/metrics/' + encodeURIComponent(n) + '">' + escapeHTML(n) + '</a></td><td><button type="button" class="btn btn-sm btn-outline-secondary" data-selection-remove="' + escapeHTML(n) + '">Remove</button></td></tr>').join('');
@@ -120,7 +150,7 @@
       save();
     } else if (button.matches('[data-load-selection]')) {
       if (selection.size === 0) { toast('The selection is empty. Select metrics in the Metric Library first.'); return; }
-      post(button.dataset.loadSelection, { metric: names() }, button.dataset.target).catch(error => toast(error.message));
+      post(button.dataset.loadSelection, { metric: names() }, button.dataset.target).catch(failed);
     }
   });
 

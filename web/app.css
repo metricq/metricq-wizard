@@ -99,6 +99,7 @@ textarea.form-control { field-sizing: content; resize: none; overflow: hidden; }
 .search-meta { display: flex; gap: 18px; }
 .active-filters:not(:empty) { padding-top: 10px; padding-bottom: 10px; }
 /* Floating selection bar at the bottom, only while metrics are selected */
+.session-expired { position: fixed; inset: 16px auto auto 50%; transform: translateX(-50%); margin: 0; z-index: 1090; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; max-width: calc(100% - 32px); }
 .selection-bar { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 1030; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 10px 16px 10px 20px; background: #14354b; color: #fff; border-radius: 12px; box-shadow: 0 10px 30px rgba(10, 30, 45, .35); max-width: calc(100% - 32px); }
 .selection-bar[hidden] { display: none; }
 .selection-bar .selection-context { color: #b9d0dd; }
