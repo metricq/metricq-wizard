@@ -82,6 +82,9 @@ type clientsPage struct {
 	DependencyError string
 	// DependencyTime is when the last health scan computed the edges.
 	DependencyTime time.Time
+	// TopologyFilter and TopologyFlow (direct or chain) preset the graph
+	// filter from ?client= and ?flow=, so a filtered view can be linked.
+	TopologyFilter, TopologyFlow string
 }
 
 // dependencyEdge is the data flow from a source (the client that declares
@@ -780,7 +783,8 @@ func (u *ui) clients(w http.ResponseWriter, r *http.Request) {
 func (u *ui) clientDependencies(w http.ResponseWriter, r *http.Request) {
 	t := &u.service.topology
 	t.mu.Lock()
-	page := clientsPage{Dependencies: t.edges, Graph: topologyGraph{Nodes: t.nodes, Edges: t.edges}, DependencyError: t.err, DependencyTime: t.at}
+	page := clientsPage{Dependencies: t.edges, Graph: topologyGraph{Nodes: t.nodes, Edges: t.edges}, DependencyError: t.err, DependencyTime: t.at,
+		TopologyFilter: r.URL.Query().Get("client"), TopologyFlow: r.URL.Query().Get("flow")}
 	t.mu.Unlock()
 	if page.DependencyTime.IsZero() && page.DependencyError == "" {
 		page.DependencyError = "The topology is computed by the health scan, the first one a minute after the wizard starts (or Problems → Scan now)."

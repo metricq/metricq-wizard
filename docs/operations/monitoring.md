@@ -7,7 +7,7 @@
 
 | Metric | Labels | Meaning |
 | --- | --- | --- |
-| `metricq_wizard_couchdb_up` | | 1 if the issues could be read from CouchDB |
+| `metricq_wizard_issues_up` | | 1 if the issues could be read from the wizard's database |
 | `metricq_wizard_issues` | `scope_type`, `type`, `severity` | open issues of the [health scan](../usage/cluster-health.md) |
 | `metricq_wizard_client_issues` | `client`, `severity` | open issues per client (source of a metric, or the client itself) |
 | `metricq_wizard_health_scan_running` | | 1 while a scan runs |

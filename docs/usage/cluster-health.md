@@ -1,8 +1,9 @@
 # Problems
 
 **Problems** (`/problems`; `/cluster/health` still works) shows what
-needs attention in metrics and clients. The findings of the **health scan** are stored as issue documents in
-the CouchDB database `issues`.
+needs attention in metrics and clients. The findings of the **health scan** are stored as issues in
+the wizard's own SQLite file ([Data model](../architecture/data-model.md#issues)),
+so they survive a restart when `WIZARD_DATA_DIR` is set.
 
 ## Health scan
 
@@ -106,9 +107,7 @@ that type. Every entry links to the metric or client and offers *Trace*
 next scan recreates it if the problem persists.
 
 Pages read the open issues from memory, refreshed after every scan, re-check
-and dismiss of this wizard and at least every 30 seconds (for issues written
-by another wizard instance); the issues database is not read on every
-keystroke of a search.
+and dismiss; the issue database is not read on every keystroke of a search.
 
 The tabs *All / Error / Warning / Info* filter by severity and show the counts.
 *By client* on the right lists the clients by their errors, warnings and info

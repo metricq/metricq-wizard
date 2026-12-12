@@ -50,7 +50,7 @@ At scale:
 
 At scale:
 
-- Issues come from the in-memory issue cache, not from CouchDB per request;
+- Issues come from the in-memory issue cache, not from the issue database per request;
   the sidebar counts poll the same cache.
 - Groups are folded and paged; a source with 5,000 stale metrics is one row
   until opened.

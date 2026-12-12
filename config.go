@@ -20,6 +20,8 @@ type config struct {
 	// RateCheckPerScan is how many metrics a full health scan checks for a
 	// sampling rate that differs from the metadata; 0 disables the check there.
 	RateCheckPerScan int
+	// DataDir holds the wizard's SQLite database; empty keeps issues in memory.
+	DataDir string
 }
 
 func configFromEnv() config {
@@ -36,6 +38,7 @@ func configFromEnv() config {
 	set("RABBITMQ_API_URL", &c.RabbitMQAPIURL)
 	set("RABBITMQ_DATA_VHOST", &c.RabbitMQDataVHost)
 	set("WEB_DIR", &c.WebDir)
+	set("WIZARD_DATA_DIR", &c.DataDir)
 	set("WIZARD_USERS", &c.Users)
 	set("WIZARD_HTPASSWD", &c.HtpasswdFile)
 	set("WIZARD_USER_HEADER", &c.UserHeader)

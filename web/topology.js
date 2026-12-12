@@ -40,7 +40,6 @@
       });
       if (!changed) break;
     }
-    nodes.forEach(n => { n.kind = kindOf(n.token, inc.get(n.token).length > 0, out.get(n.token).length > 0); });
     const last = Math.max(1, ...nodes.filter(n => n.kind !== 'db' && n.kind !== 'sink').map(n => layer.get(n.token) + 1));
     nodes.forEach(n => { if (n.kind === 'db' || n.kind === 'sink') layer.set(n.token, last); });
     const columns = [];

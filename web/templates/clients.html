@@ -22,7 +22,11 @@
       <input type="radio" class="btn-check" name="topology-measure" id="topology-count" value="count" checked><label class="btn btn-outline-secondary" for="topology-count">Metrics</label>
       <input type="radio" class="btn-check" name="topology-measure" id="topology-rate" value="rate"><label class="btn btn-outline-secondary" for="topology-rate">Values per second</label>
     </div>
-    <input class="form-control form-control-sm topology-search" type="search" placeholder="Find a client…" aria-label="Find a client in the graph">
+    <input class="form-control form-control-sm topology-search" type="search" placeholder="Filter by client…" aria-label="Show only matching clients and their connections" value="{{.TopologyFilter}}">
+    <select class="form-select form-select-sm topology-flow" aria-label="Connections of the filtered clients">
+      <option value="direct"{{if ne .TopologyFlow "chain"}} selected{{end}}>with direct connections</option>
+      <option value="chain"{{if eq .TopologyFlow "chain"}} selected{{end}}>with the whole data flow</option>
+    </select>
     <span class="topology-hint">Click a client to open it · hover shows its connections · drag or scroll to move, Ctrl + scroll to zoom</span>
     <div class="btn-group btn-group-sm ms-auto" role="group" aria-label="Zoom">
       <button type="button" class="btn btn-outline-secondary" data-zoom="in" aria-label="Zoom in">+</button>

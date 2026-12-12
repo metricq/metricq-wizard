@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/base64"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -11,40 +12,98 @@ import (
 	"time"
 )
 
+// putIssue and getIssue access the issue database directly.
+func putIssue(t *testing.T, s *service, id string, doc map[string]any) {
+	t.Helper()
+	db, err := s.issueDBOrMemory()
+	if err == nil {
+		err = db.put(context.Background(), id, doc)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func getIssue(t *testing.T, s *service, id string) map[string]any {
+	t.Helper()
+	db, err := s.issueDBOrMemory()
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc, err := db.get(context.Background(), id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return doc
+}
+
+func TestIssueDBFile(t *testing.T) {
+	dir := t.TempDir()
+	db, err := openIssueDB(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	if err := db.put(ctx, "stale-metric-m", map[string]any{"id": "ignored", "type": "stale", "rate": 1.5}); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.put(ctx, "stale-metric-m", map[string]any{"type": "stale", "rate": 2}); err != nil {
+		t.Fatal(err)
+	}
+	_ = db.Close()
+	if db, err = openIssueDB(dir); err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	docs, err := db.all(ctx)
+	if err != nil || len(docs) != 1 || docs[0]["id"] != "stale-metric-m" || docs[0]["rate"] != json.Number("2") {
+		t.Fatalf("after reopen: %v %v", docs, err)
+	}
+	if found, err := db.remove(ctx, "stale-metric-m"); !found || err != nil {
+		t.Fatalf("remove: %v %v", found, err)
+	}
+	if found, _ := db.remove(ctx, "stale-metric-m"); found {
+		t.Fatal("removed twice")
+	}
+	if doc, err := db.get(ctx, "stale-metric-m"); doc != nil || err != nil {
+		t.Fatalf("get after remove: %v %v", doc, err)
+	}
+}
+
 func TestIssueStoreKeepsFirstSeen(t *testing.T) {
-	s, fake := testService(t)
-	fake.put("issues", "stale-metric-m", map[string]any{"type": "stale", "first_seen": "2026-01-01T00:00:00Z"})
+	s, _ := testService(t)
+	putIssue(t, s, "stale-metric-m", map[string]any{"type": "stale", "first_seen": "2026-01-01T00:00:00Z"})
 	store, err := s.loadIssues(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
 	store.set(context.Background(), true, "stale", "error", "metric", "m", map[string]any{"last_timestamp": "t"})
-	doc := fake.get("issues", "stale-metric-m")
+	doc := getIssue(t, s, "stale-metric-m")
 	if doc["first_seen"] != "2026-01-01T00:00:00Z" || doc["last_seen"] != store.now || doc["last_timestamp"] != "t" {
 		t.Fatalf("issue %v", doc)
 	}
 	store.set(context.Background(), true, "stale", "error", "metric", "m", nil)
-	if fake.get("issues", "stale-metric-m")["first_seen"] != "2026-01-01T00:00:00Z" {
-		t.Fatal("second update lost first_seen (revision not tracked?)")
+	if getIssue(t, s, "stale-metric-m")["first_seen"] != "2026-01-01T00:00:00Z" {
+		t.Fatal("second update lost first_seen")
 	}
 	store.set(context.Background(), false, "stale", "", "metric", "m", nil)
-	if fake.get("issues", "stale-metric-m") != nil {
+	if getIssue(t, s, "stale-metric-m") != nil {
 		t.Fatal("resolved issue not deleted")
 	}
 }
 
 func TestCheckMetadata(t *testing.T) {
-	s, fake := testService(t)
+	s, _ := testService(t)
 	s.cfg.RequiredFields = []string{"site"}
 	store, _ := s.loadIssues(context.Background())
 	c := &issueChecker{store: store}
 	s.checkMetadata(context.Background(), c, "Bad-Name", map[string]any{"rate": 1.0, "unit": "W", "description": "d"})
 	for _, id := range []string{"missing_historic-metric-Bad-Name", "missing_metadata-metric-Bad-Name", "invalid_name-metric-Bad-Name", "missing_taxonomy-metric-Bad-Name"} {
-		if fake.get("issues", id) == nil {
+		if getIssue(t, s, id) == nil {
 			t.Errorf("missing issue %s", id)
 		}
 	}
-	if fake.get("issues", "missing_metadata-metric-Bad-Name")["severity"] != "error" {
+	if getIssue(t, s, "missing_metadata-metric-Bad-Name")["severity"] != "error" {
 		t.Fatal("missing source must be an error")
 	}
 }
@@ -65,7 +124,7 @@ func TestDatabaseAliasHasNoMetadataIssue(t *testing.T) {
 	c := &issueChecker{store: store, aliases: aliases}
 	s.checkMetadata(context.Background(), c, "a.copy", map[string]any{"historic": true})
 	for _, id := range []string{"missing_metadata-metric-a.copy", "missing_taxonomy-metric-a.copy"} {
-		if fake.get("issues", id) != nil {
+		if getIssue(t, s, id) != nil {
 			t.Errorf("database alias got issue %s", id)
 		}
 	}
@@ -113,14 +172,14 @@ func TestIssueDetails(t *testing.T) {
 }
 
 func TestPrometheus(t *testing.T) {
-	s, fake := testService(t)
+	s, _ := testService(t)
 	s.cfg.HealthInterval = 15 * time.Minute
-	fake.put("issues", "stale-metric-a", map[string]any{"type": "stale", "severity": "error", "scope_type": "metric", "scope": "a", "source": "source-a"})
+	putIssue(t, s, "stale-metric-a", map[string]any{"type": "stale", "severity": "error", "scope_type": "metric", "scope": "a", "source": "source-a"})
 	w := httptest.NewRecorder()
 	s.handlePrometheus(w, httptest.NewRequest("GET", "/prometheus", nil))
 	body := w.Body.String()
 	for _, want := range []string{
-		`metricq_wizard_couchdb_up 1`,
+		`metricq_wizard_issues_up 1`,
 		`metricq_wizard_issues{scope_type="metric",type="stale",severity="error"} 1`,
 		`metricq_wizard_client_issues{client="source-a",severity="error"} 1`,
 		`metricq_wizard_health_scan_interval_seconds 900`,
@@ -154,7 +213,7 @@ func TestCheckClients(t *testing.T) {
 		"not_answering-client-db-a":          false,
 		"never_discovered-client-source-new": true,
 	} {
-		if got := fake.get("issues", id) != nil; got != want {
+		if got := getIssue(t, s, id) != nil; got != want {
 			t.Errorf("%s: got %v, want %v", id, got, want)
 		}
 	}
@@ -173,7 +232,7 @@ func TestCheckCombinators(t *testing.T) {
 	s.cfg.CombinatorURLs = map[string]string{"transformer-c": gombinator.URL, "transformer-down": "http://127.0.0.1:1"}
 	s.cfg.BacklogThreshold = 100
 	fake.put("config", "transformer-c", map[string]any{"metrics": map[string]any{"ok.metric": map[string]any{}, "bad.metric": map[string]any{}, "new.metric": map[string]any{}}})
-	fake.put("issues", "combinator_error-metric-removed.metric", map[string]any{"type": "combinator_error", "scope_type": "metric", "scope": "removed.metric", "source": "transformer-c"})
+	putIssue(t, s, "combinator_error-metric-removed.metric", map[string]any{"type": "combinator_error", "scope_type": "metric", "scope": "removed.metric", "source": "transformer-c"})
 	store, _ := s.loadIssues(context.Background())
 	s.checkCombinators(context.Background(), &issueChecker{store: store})
 	for id, want := range map[string]bool{
@@ -185,7 +244,7 @@ func TestCheckCombinators(t *testing.T) {
 		"state_unreachable-client-transformer-down": true,
 		"state_unreachable-client-transformer-c":    false,
 	} {
-		if got := fake.get("issues", id) != nil; got != want {
+		if got := getIssue(t, s, id) != nil; got != want {
 			t.Errorf("%s: got %v, want %v", id, got, want)
 		}
 	}
@@ -237,14 +296,14 @@ func TestDatabaseConfigsFollowRevisions(t *testing.T) {
 }
 
 func TestIssueCacheServesReadersAndDropsOnDismiss(t *testing.T) {
-	s, fake := testService(t)
-	fake.dbs["issues"]["stale-metric-a"] = map[string]any{"_id": "stale-metric-a", "_rev": "1-a", "type": "stale", "severity": "error", "scope_type": "metric", "scope": "a"}
+	s, _ := testService(t)
+	putIssue(t, s, "stale-metric-a", map[string]any{"type": "stale", "severity": "error", "scope_type": "metric", "scope": "a"})
 	ctx := context.Background()
 	if docs, err := s.openIssues(ctx); err != nil || len(docs) != 1 {
 		t.Fatalf("docs=%v err=%v", docs, err)
 	}
-	// another writer: served from the cache until it expires or is dropped
-	fake.dbs["issues"]["stale-metric-b"] = map[string]any{"_id": "stale-metric-b", "_rev": "1-b", "type": "stale", "severity": "error", "scope_type": "metric", "scope": "b"}
+	// written past the cache: served from the cache until it is dropped
+	putIssue(t, s, "stale-metric-b", map[string]any{"type": "stale", "severity": "error", "scope_type": "metric", "scope": "b"})
 	if docs, _ := s.openIssues(ctx); len(docs) != 1 {
 		t.Fatal("readers should be served from the cache")
 	}

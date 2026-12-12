@@ -37,6 +37,10 @@ type service struct {
 	jobs         jobStore
 	pending      pendingStore
 	facets       facetCache
+	// issues holds the open issues; see issueDBOrMemory.
+	issues      *issueDB
+	issueDBOnce sync.Once
+	issueDBErr  error
 }
 
 func newService(ctx context.Context, cfg config) (*service, error) {
@@ -56,14 +60,25 @@ func newService(ctx context.Context, cfg config) (*service, error) {
 		a.Close()
 		return nil, fmt.Errorf("CouchDB database %s for change records: %w", changesDB, err)
 	}
+	issues, err := openIssueDB(cfg.DataDir)
+	if err != nil {
+		a.Close()
+		return nil, fmt.Errorf("issue database: %w", err)
+	}
+	if issues.path == "" {
+		log.Printf("WIZARD_DATA_DIR not set: issues are kept in memory until the next restart")
+	}
 	history, historyErr := metricq.NewHistoryClient(ctx, a)
 	if historyErr != nil {
 		log.Printf("history health checks disabled: %v", historyErr)
 	}
-	return &service{cfg: cfg, agent: a, history: history, couch: db}, nil
+	return &service{cfg: cfg, agent: a, history: history, couch: db, issues: issues}, nil
 }
 func (s *service) Close() {
 	s.closeOnce.Do(func() {
+		if s.issues != nil {
+			_ = s.issues.Close()
+		}
 		if s.history != nil {
 			_ = s.history.Close()
 		}

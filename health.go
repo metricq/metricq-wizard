@@ -20,8 +20,8 @@ import (
 )
 
 // The health scan checks metric metadata, the history of historic metrics
-// and the clients, and keeps one issue document per finding in the CouchDB
-// database issues. See docs/usage/cluster-health.md.
+// and the clients, and keeps one issue document per finding in the wizard's
+// SQLite database (issue_db.go). See docs/usage/cluster-health.md.
 
 type healthScanState struct {
 	Running                 bool
@@ -46,7 +46,7 @@ var errScanRunning = errors.New("a health scan is already running")
 // issueStore holds the issue documents during a scan, so that each check
 // needs no extra read.
 type issueStore struct {
-	s    *service
+	db   *issueDB
 	mu   sync.Mutex
 	docs map[string]map[string]any
 	seen map[string]bool
@@ -57,32 +57,43 @@ func issueID(issueType, scopeType, scope string) string {
 	return issueType + "-" + scopeType + "-" + scope
 }
 
-// issueCacheTTL bounds how old the issues shown on pages may be when another
-// wizard instance writes them; writes of this instance invalidate at once.
-const issueCacheTTL = 30 * time.Second
+// issueDBOrMemory returns the issue database; a service built without one
+// (tests) gets an in-memory database on first use.
+func (s *service) issueDBOrMemory() (*issueDB, error) {
+	s.issueDBOnce.Do(func() {
+		if s.issues == nil {
+			s.issues, s.issueDBErr = openIssueDB("")
+		}
+	})
+	return s.issues, s.issueDBErr
+}
 
 // issueCache keeps the open issues in memory for readers: the catalog asks
 // for them on every keystroke, the sidebar every minute, and the database
-// holds one document per open issue (tens of thousands with many metrics).
+// holds one row per open issue (tens of thousands with many metrics). Only
+// this wizard writes issues, and every write drops the cache.
 // Callers must not modify the returned documents.
 type issueCache struct {
-	mu     sync.Mutex
-	docs   []map[string]any
-	loaded time.Time
+	mu   sync.Mutex
+	docs []map[string]any
 }
 
-// openIssues returns all open issues, from the cache when it is fresh.
+// openIssues returns all open issues, from the cache when it is filled.
 func (s *service) openIssues(ctx context.Context) ([]map[string]any, error) {
 	s.issueCache.mu.Lock()
 	defer s.issueCache.mu.Unlock()
-	if s.issueCache.docs != nil && time.Since(s.issueCache.loaded) < issueCacheTTL {
+	if s.issueCache.docs != nil {
 		return s.issueCache.docs, nil
 	}
-	docs, err := s.couch.list(ctx, "issues")
+	db, err := s.issueDBOrMemory()
 	if err != nil {
 		return nil, err
 	}
-	s.issueCache.docs, s.issueCache.loaded = docs, time.Now()
+	docs, err := db.all(ctx)
+	if err != nil {
+		return nil, err
+	}
+	s.issueCache.docs = docs
 	return docs, nil
 }
 
@@ -93,23 +104,35 @@ func (s *service) issuesChanged() {
 	s.issueCache.mu.Unlock()
 }
 
+var errIssueNotFound = errors.New("issue not found")
+
 // dismissIssue deletes an open issue (the next scan recreates it if it
 // persists).
 func (s *service) dismissIssue(ctx context.Context, id string) (found bool, err error) {
-	doc, err := s.couch.get(ctx, "issues", id)
+	db, err := s.issueDBOrMemory()
 	if err != nil {
-		return false, err
+		return true, err
 	}
 	defer s.issuesChanged()
-	return true, s.couch.del(ctx, "issues", id, fmt.Sprint(doc["_rev"]))
+	if found, err = db.remove(ctx, id); err != nil {
+		return true, err
+	}
+	if !found {
+		return false, errIssueNotFound
+	}
+	return true, nil
 }
 
 func (s *service) loadIssues(ctx context.Context) (*issueStore, error) {
-	docs, err := s.couch.list(ctx, "issues")
+	db, err := s.issueDBOrMemory()
 	if err != nil {
 		return nil, err
 	}
-	store := &issueStore{s: s, docs: map[string]map[string]any{}, seen: map[string]bool{}, now: time.Now().Format(time.RFC3339)}
+	docs, err := db.all(ctx)
+	if err != nil {
+		return nil, err
+	}
+	store := &issueStore{db: db, docs: map[string]map[string]any{}, seen: map[string]bool{}, now: time.Now().Format(time.RFC3339)}
 	for _, doc := range docs {
 		store.docs[fmt.Sprint(doc["id"])] = doc
 	}
@@ -141,32 +164,29 @@ func (st *issueStore) set(ctx context.Context, active bool, issueType, severity,
 	st.mu.Unlock()
 	if !active {
 		if old != nil {
-			if err := st.s.couch.del(ctx, "issues", id, fmt.Sprint(old["_rev"])); err == nil {
-				st.mu.Lock()
-				delete(st.docs, id)
-				st.mu.Unlock()
+			if _, err := st.db.remove(ctx, id); err != nil {
+				log.Printf("health scan: deleting issue %s: %v", id, err)
+				return
 			}
+			st.mu.Lock()
+			delete(st.docs, id)
+			st.mu.Unlock()
 		}
 		return
 	}
-	doc := map[string]any{"scope_type": scopeType, "scope": scope, "type": issueType, "severity": severity, "first_seen": st.now, "last_seen": st.now}
+	doc := map[string]any{"id": id, "scope_type": scopeType, "scope": scope, "type": issueType, "severity": severity, "first_seen": st.now, "last_seen": st.now}
 	for k, v := range extra {
 		doc[k] = v
 	}
 	if old != nil {
-		doc["_rev"] = old["_rev"]
 		if first, ok := old["first_seen"]; ok {
 			doc["first_seen"] = first
 		}
 	}
-	var answer struct {
-		Rev string `json:"rev"`
-	}
-	if err := st.s.couch.request(ctx, "PUT", "/issues/"+escaped(id), doc, &answer); err != nil {
+	if err := st.db.put(ctx, id, doc); err != nil {
 		log.Printf("health scan: writing issue %s: %v", id, err)
 		return
 	}
-	doc["_rev"] = answer.Rev
 	st.mu.Lock()
 	st.docs[id] = doc
 	st.mu.Unlock()
@@ -800,11 +820,11 @@ func (s *service) handlePrometheus(w http.ResponseWriter, r *http.Request) {
 	}
 	label := func(v any) string { return strconv.Quote(fmt.Sprint(v)) }
 	docs, err := s.openIssues(r.Context())
-	metric("metricq_wizard_couchdb_up", "Whether the issues could be read from CouchDB.", "gauge")
+	metric("metricq_wizard_issues_up", "Whether the issues could be read from the wizard's database.", "gauge")
 	if err != nil {
-		b.WriteString("metricq_wizard_couchdb_up 0\n")
+		b.WriteString("metricq_wizard_issues_up 0\n")
 	} else {
-		b.WriteString("metricq_wizard_couchdb_up 1\n")
+		b.WriteString("metricq_wizard_issues_up 1\n")
 		counts := map[[3]string]int{}
 		owners := map[[2]string]int{}
 		for _, doc := range docs {
