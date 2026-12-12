@@ -128,10 +128,9 @@ func TestMetricSourceRejectsMissingOrInvalidValues(t *testing.T) {
 }
 
 func TestBuildDependencyEdges(t *testing.T) {
-	metadata := []map[string]any{
-		{"id": "metric.valid", "source": "source-x"},
-		{"id": "metric.nil", "source": nil},
-		{"id": "metric.unconfigured", "source": "source-missing"},
+	metadata := map[string]string{
+		"metric.valid":        "source-x",
+		"metric.unconfigured": "source-missing",
 	}
 	bindings := []rabbitBinding{
 		{Destination: "sink-x-a1-data", RoutingKey: "metric.valid"},

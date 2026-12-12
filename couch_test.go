@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"strings"
@@ -77,6 +78,27 @@ func TestCouchListFieldsPagesWithBookmark(t *testing.T) {
 	docs, err := c.listFields(context.Background(), "config", "type")
 	if err != nil || calls != 2 || len(docs) != couchFindPage+1 || docs[len(docs)-1]["id"] != "last" || docs[0]["_id"] != nil {
 		t.Fatalf("calls=%d len=%d err=%v", calls, len(docs), err)
+	}
+}
+
+func TestCouchEachReadsAllPages(t *testing.T) {
+	s, fake := testService(t)
+	total := couchEachPage*2 + 3
+	for i := range total {
+		id := fmt.Sprintf("m.%05d", i)
+		fake.dbs["metadata"][id] = map[string]any{"_id": id, "_rev": "1-a"}
+	}
+	fake.dbs["metadata"]["_design/x"] = map[string]any{"_id": "_design/x"}
+	seen := map[string]bool{}
+	err := s.couch.each(context.Background(), "metadata", func(id string, _ map[string]any) error {
+		if seen[id] {
+			t.Fatalf("%s twice", id)
+		}
+		seen[id] = true
+		return nil
+	})
+	if err != nil || len(seen) != total || seen["_design/x"] {
+		t.Fatalf("seen %d of %d, err %v", len(seen), total, err)
 	}
 }
 

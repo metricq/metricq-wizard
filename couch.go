@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -131,6 +132,43 @@ func (c *couch) ids(ctx context.Context, db, prefix string) ([]string, error) {
 		}
 	}
 	return out, nil
+}
+
+// couchEachPage is how many documents each reads per request.
+const couchEachPage = 2000
+
+// each calls fn for every document of db in id order, reading couchEachPage
+// documents per request, so that a database of a million documents is never
+// held in memory at once. fn must not keep doc beyond what it needs.
+func (c *couch) each(ctx context.Context, db string, fn func(id string, doc map[string]any) error) error {
+	start := ""
+	for {
+		q := url.Values{"include_docs": {"true"}, "limit": {strconv.Itoa(couchEachPage + 1)}}
+		if start != "" {
+			key, _ := json.Marshal(start)
+			q.Set("startkey", string(key))
+		}
+		var r couchRows
+		if err := c.request(ctx, "GET", "/"+db+"/_all_docs?"+q.Encode(), nil, &r); err != nil {
+			return err
+		}
+		rows := r.Rows
+		more := len(rows) > couchEachPage
+		if more {
+			start, rows = rows[couchEachPage].ID, rows[:couchEachPage]
+		}
+		for _, row := range rows {
+			if strings.HasPrefix(row.ID, "_") || row.Doc == nil {
+				continue
+			}
+			if err := fn(row.ID, row.Doc); err != nil {
+				return err
+			}
+		}
+		if !more {
+			return nil
+		}
+	}
 }
 
 // revs returns id → current revision of the documents starting with prefix,

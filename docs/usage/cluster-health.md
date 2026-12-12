@@ -15,7 +15,10 @@ whether the history service was available.
 A scan
 
 1. runs a client discovery (5 s),
-2. checks the metadata of every metric,
+2. checks the metadata of every metric, reading 2,000 documents per request
+   and keeping only names, sources and the fields the history checks need
+   (with a million metrics the documents never sit in memory at once); the
+   sources give the [dependency topology](clients.md#dependency-topology),
 3. removes issues of metrics that no longer have metadata,
 4. checks the history of every historic metric (8 in parallel, 30 s per request),
 5. checks the clients.

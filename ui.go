@@ -878,8 +878,8 @@ type topologyState struct {
 	err   string
 }
 
-// updateTopology computes the edges from the metadata of a scan.
-func (s *service) updateTopology(ctx context.Context, metadata []map[string]any) {
+// updateTopology computes the edges from the metric → source map of a scan.
+func (s *service) updateTopology(ctx context.Context, sources map[string]string) {
 	edges, err := func() ([]dependencyEdge, error) {
 		bindings, err := s.rabbitBindings(ctx)
 		if err != nil {
@@ -889,7 +889,7 @@ func (s *service) updateTopology(ctx context.Context, metadata []map[string]any)
 		if err != nil {
 			return nil, err
 		}
-		return buildDependencyEdges(metadata, bindings, tokens), nil
+		return buildDependencyEdges(sources, bindings, tokens), nil
 	}()
 	s.topology.mu.Lock()
 	defer s.topology.mu.Unlock()
@@ -900,24 +900,18 @@ func (s *service) updateTopology(ctx context.Context, metadata []map[string]any)
 	s.topology.edges, s.topology.at, s.topology.err = edges, time.Now(), ""
 }
 
-func buildDependencyEdges(metadata []map[string]any, bindings []rabbitBinding, tokens []string) []dependencyEdge {
+// buildDependencyEdges counts per (source, consumer) the metrics of the
+// source bound to a data queue of the consumer; sources maps metric → source.
+func buildDependencyEdges(sources map[string]string, bindings []rabbitBinding, tokens []string) []dependencyEdge {
 	clientSet := map[string]bool{}
 	for _, token := range tokens {
 		clientSet[token] = true
 	}
 	sort.Slice(tokens, func(i, j int) bool { return len(tokens[i]) > len(tokens[j]) })
-	sources := map[string]string{}
-	for _, metric := range metadata {
-		if source, ok := metricSource(metric); ok {
-			if clientSet[source] {
-				sources[fmt.Sprint(metric["id"])] = source
-			}
-		}
-	}
 	counts := map[string]int{}
 	for _, binding := range bindings {
 		source := sources[binding.RoutingKey]
-		if source == "" {
+		if source == "" || !clientSet[source] {
 			continue
 		}
 		consumer, _ := resolveConsumerToken(binding.Destination, tokens)

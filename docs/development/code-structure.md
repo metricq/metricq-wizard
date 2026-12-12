@@ -6,7 +6,7 @@ The wizard is a single Go `main` package plus the embedded `web/` directory.
 main.go              startup, routing of /api/* and static assets
 config.go            environment configuration
 service.go           MetricQ agent, manager RPCs, discovery, RabbitMQ bindings, consumer mapping
-couch.go             minimal CouchDB client (ids, listPrefix, listFields, list, get, put, delete)
+couch.go             minimal CouchDB client (ids, revs, listPrefix, listFields, each, list, get, put, delete)
 handlers.go          JSON API: metrics, clients, backups, live WebSocket
 admin_handlers.go    JSON API: sources, issues
 expression.go        combinator expression validation, evaluation and construction
@@ -87,8 +87,10 @@ CouchDB themselves.
   configurations of several MB. A request reads what its page shows, not
   whole databases: `couch.ids` (ids, optionally by prefix), `couch.listPrefix`
   (e.g. only `db-*` or `transformer-*` configurations), `couch.listFields`
-  (selected fields, e.g. `type`, via `_find`); `couch.list` (every document
-  in full) only for small databases such as `clients`. Lists on pages are
+  (selected fields, e.g. `type`, via `_find`); background work over a whole
+  large database (the health scan over `metadata`) uses `couch.each` (pages
+  of 2,000, keep only what is needed); `couch.list` (every document in full)
+  only for small databases such as `clients`. Lists on pages are
   paged or folded.
 - Shared in-memory copies, each with its rule for staying current:
   `service.openIssues` (issues; dropped after scans, re-checks and dismiss,

@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"reflect"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -80,6 +81,9 @@ func (f *fakeCouch) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		sort.Strings(ids)
+		if limit, err := strconv.Atoi(r.URL.Query().Get("limit")); err == nil && limit < len(ids) {
+			ids = ids[:limit]
+		}
 		rows := []map[string]any{}
 		for _, id := range ids {
 			row := map[string]any{"id": id, "value": map[string]any{"rev": docs[id]["_rev"]}}

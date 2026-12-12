@@ -361,22 +361,27 @@ func (s *service) healthScan(ctx context.Context) error {
 	}
 	s.setScan(func(st *healthScanState) { st.Phase, st.IssuesBefore = "metadata", len(checker.store.docs) })
 
-	metadata, err := s.couch.list(ctx, "metadata")
+	// Metadata is read page by page and only what later phases need is
+	// kept: names, sources and the fields of the history checks.
+	checker.aliases = s.databaseAliases(ctx)
+	exists := map[string]bool{}
+	sources := map[string]string{}
+	historic := []map[string]any{}
+	err = s.couch.each(ctx, "metadata", func(name string, m map[string]any) error {
+		exists[name] = true
+		s.checkMetadata(ctx, checker, name, m)
+		if source, ok := metricSource(m); ok {
+			sources[name] = source
+		}
+		if value, ok := m["historic"].(bool); ok && value {
+			historic = append(historic, historyFields(name, m))
+		}
+		return nil
+	})
 	if err != nil {
 		return err
 	}
-	checker.aliases = s.databaseAliases(ctx)
-	s.updateTopology(ctx, metadata)
-	exists := map[string]bool{}
-	historic := []map[string]any{}
-	for _, m := range metadata {
-		name := fmt.Sprint(m["id"])
-		exists[name] = true
-		s.checkMetadata(ctx, checker, name, m)
-		if value, ok := m["historic"].(bool); ok && value {
-			historic = append(historic, m)
-		}
-	}
+	s.updateTopology(ctx, sources)
 	// issues of metrics that no longer exist; combinator issues concern
 	// configured metrics that may not be declared yet and are checked below
 	for _, doc := range checker.store.docs {
@@ -412,6 +417,18 @@ func (s *service) healthScan(ctx context.Context) error {
 	s.checkCombinators(ctx, checker)
 	s.setScan(func(st *healthScanState) { st.IssuesNow = len(checker.store.docs) })
 	return nil
+}
+
+// historyFields keeps of a metadata document what checkHistory and the rate
+// check read.
+func historyFields(name string, m map[string]any) map[string]any {
+	out := map[string]any{"id": name}
+	for _, key := range []string{"source", "archived", "rate", "interval"} {
+		if value, ok := m[key]; ok {
+			out[key] = value
+		}
+	}
+	return out
 }
 
 func (s *service) checkMetadata(ctx context.Context, c *issueChecker, name string, m map[string]any) {
