@@ -36,6 +36,8 @@ type pluginItem struct {
 	// Metrics is the number of metrics configured for the item, -1 if the
 	// plugin cannot tell without asking the source.
 	Metrics int
+	// Group heads a run of items in the list (SNMP: collections and hosts).
+	Group string
 }
 
 type pluginColumn struct {
@@ -67,8 +69,9 @@ type pluginEnv struct {
 	token string
 	// rpc calls a function of the running source and decodes its answer.
 	rpc func(ctx context.Context, function string, payload map[string]any) (map[string]any, error)
-	// fetchJSON reads a JSON object from a URL (HTTP discovery).
-	fetchJSON func(ctx context.Context, rawURL, user, password string) (map[string]any, error)
+	// fetchJSON reads a JSON object from path below baseURL (scheme and
+	// host), logging in as the HTTP source does (HTTP discovery).
+	fetchJSON func(ctx context.Context, baseURL, path string, login httpLogin) (map[string]any, error)
 }
 
 var errPluginUnsupported = errors.New("not supported for this source type")
@@ -102,6 +105,8 @@ func pluginFor(token string, cfg map[string]any) sourcePlugin {
 	switch {
 	case strings.Contains(kind, "snmp") || cfg["snmp_object_collections"] != nil:
 		return snmpPlugin{}
+	case strings.Contains(kind, "ipmi") || cfg["ipmi_hosts"] != nil:
+		return ipmiPlugin{}
 	case strings.Contains(kind, "modbus") || strings.Contains(token, "modbus") && hostList:
 		return modbusPlugin{}
 	case kind == "source-http" || strings.Contains(token, "http") && cfg["hosts"] != nil:

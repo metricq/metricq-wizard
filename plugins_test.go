@@ -122,9 +122,9 @@ func TestHTTPSaveMetricsKeepsExistingEntries(t *testing.T) {
 
 func TestHTTPMetricsFlattensAndMatches(t *testing.T) {
 	cfg := cfgFrom(t, `{"hosts":[{"hosts":"h","names":"p","insecure":true,"metrics":{"q":{"path":"/a","plugin_params":{"json_path":"$.totals.queues"}}}}]}`)
-	env := pluginEnv{fetchJSON: func(_ context.Context, rawURL, _, _ string) (map[string]any, error) {
-		if rawURL != "http://h/a" {
-			t.Fatalf("url %s", rawURL)
+	env := pluginEnv{fetchJSON: func(_ context.Context, base, path string, _ httpLogin) (map[string]any, error) {
+		if base+path != "http://h/a" {
+			t.Fatalf("url %s%s", base, path)
 		}
 		return map[string]any{"totals": map[string]any{"queues": json.Number("3"), "name": "x"}, "rate": 1.5}, nil
 	}}

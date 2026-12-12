@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/url"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -84,14 +85,80 @@ func httpHostFields(host map[string]any) []fieldSpec {
 	if b, _ := host["insecure"].(bool); b {
 		insecure = "true"
 	}
+	skipVerify := "false"
+	if b, ok := host["verify_ssl"].(bool); ok && !b {
+		skipVerify = "true"
+	}
 	return []fieldSpec{
-		{Key: "hosts", Label: "Host", Help: "host name, or a host range such as node[01-10]", Type: "text", Value: get("hosts"), Required: true},
-		{Key: "names", Label: "Metric name prefix", Help: "the source declares <prefix>.<metric key>; a range like hosts for several hosts", Type: "text", Value: get("names"), Required: true},
-		{Key: "login_type", Label: "Login", Type: "select", Options: []string{"none", "basic", "cookie"}, Value: login},
+		{Key: "hosts", Label: "Host", Help: "host name, or a host range such as node[01-10]", Type: "text", Value: hostlistText(host["hosts"]), Required: true},
+		{Key: "names", Label: "Metric name prefix", Help: "the source declares <prefix>.<metric key>; a range like hosts for several hosts", Type: "text", Value: hostlistText(host["names"]), Required: true},
+		{Key: "description", Label: "Description", Help: "of the host, for the metadata", Type: "text", Value: get("description")},
+		{Key: "login_type", Label: "Login", Help: "redfish: session token from /redfish/v1/SessionService/Sessions; cookie: POST of user and password to the login path", Type: "select", Options: []string{"none", "basic", "cookie", "redfish"}, Value: login},
 		{Key: "user", Label: "User", Type: "text", Value: get("user")},
 		{Key: "password", Label: "Password", Help: "leave empty to keep the current password", Type: "password"},
+		{Key: "login_path", Label: "Login path", Help: "cookie login only, e.g. /api/login", Type: "text", Value: get("login_path")},
 		{Key: "insecure", Label: "Use plain HTTP instead of HTTPS", Type: "bool", Value: insecure},
+		{Key: "verify_ssl", Label: "Accept any TLS certificate", Help: "for devices with self-signed certificates (BMCs)", Type: "bool", Value: skipVerify},
 	}
+}
+
+// saveHTTPHost writes the host form. verify_ssl is stored inverted and only
+// when false; a host list that only changed its form stays as it was; the
+// fields a login type needs are checked as the source does.
+func saveHTTPHost(host map[string]any, values url.Values) error {
+	fields := []fieldSpec{}
+	for _, f := range httpHostFields(host) {
+		switch {
+		case f.Key == "verify_ssl":
+			continue
+		case (f.Key == "hosts" || f.Key == "names") && host[f.Key] != nil && strings.TrimSpace(values.Get(f.Key)) == hostlistText(host[f.Key]):
+			continue
+		}
+		fields = append(fields, f)
+	}
+	if err := applyFields(host, fields, values); err != nil {
+		return err
+	}
+	if host["insecure"] == false {
+		delete(host, "insecure")
+	}
+	if v := values.Get("verify_ssl"); v != "" && v != "false" {
+		host["verify_ssl"] = false
+	} else {
+		delete(host, "verify_ssl")
+	}
+	login := valueText(host["login_type"])
+	if login == "basic" || login == "cookie" || login == "redfish" {
+		if valueText(host["user"]) == "" || host["password"] == nil {
+			return fmt.Errorf("the %s login needs user and password", login)
+		}
+	}
+	if login == "cookie" && !strings.HasPrefix(valueText(host["login_path"]), "/") {
+		return fmt.Errorf("the cookie login needs a login path starting with /")
+	}
+	if login != "cookie" {
+		delete(host, "login_path")
+	}
+	_, err := checkHostsAndNames(host["hosts"], host["names"])
+	return err
+}
+
+// httpBase is the URL of the first host of a host entry, as the source
+// builds it, and the login it uses.
+func httpBase(host map[string]any) (string, httpLogin, error) {
+	hosts, err := hostlistValue(host["hosts"])
+	if err != nil || len(hosts) == 0 {
+		return "", httpLogin{}, fmt.Errorf("the host entry has no hosts")
+	}
+	scheme := "https"
+	if insecure, _ := host["insecure"].(bool); insecure {
+		scheme = "http"
+	}
+	login := httpLogin{Type: valueText(host["login_type"]), User: valueText(host["user"]), Password: valueText(host["password"]), LoginPath: valueText(host["login_path"])}
+	if verify, ok := host["verify_ssl"].(bool); ok && !verify {
+		login.SkipVerify = true
+	}
+	return scheme + "://" + hosts[0], login, nil
 }
 
 func (httpPlugin) ItemFields(cfg map[string]any, id string) ([]fieldSpec, error) {
@@ -146,17 +213,8 @@ func (p httpPlugin) SaveItem(cfg map[string]any, id string, values url.Values) (
 			return httpItemID(i, path), false, nil
 		}
 		host := map[string]any{"metrics": map[string]any{}}
-		fields := httpHostFields(map[string]any{})
-		for i := range fields {
-			if fields[i].Key == "hosts" || fields[i].Key == "names" {
-				fields[i].Required = true
-			}
-		}
-		if err := applyFields(host, fields, values); err != nil {
+		if err := saveHTTPHost(host, values); err != nil {
 			return "", false, err
-		}
-		if host["insecure"] == false {
-			delete(host, "insecure")
 		}
 		cfg["hosts"] = append(httpHosts(cfg), host)
 		return httpItemID(len(httpHosts(cfg))-1, path), true, nil
@@ -165,11 +223,8 @@ func (p httpPlugin) SaveItem(cfg map[string]any, id string, values url.Values) (
 	if err != nil {
 		return "", false, err
 	}
-	if err := applyFields(host, httpHostFields(host), values); err != nil {
+	if err := saveHTTPHost(host, values); err != nil {
 		return "", false, err
-	}
-	if host["insecure"] == false {
-		delete(host, "insecure")
 	}
 	return id, true, nil
 }
@@ -193,16 +248,33 @@ func (httpPlugin) DeleteItem(cfg map[string]any, id string) error {
 	return nil
 }
 
-// flattenJSON lists the numeric leaves of a JSON object as dotted keys.
+// jsonPathField matches the object keys a plain JSON path can name
+// (jsonpath_rw identifiers); others, like Redfish's "Members@odata.count",
+// are left out.
+var jsonPathField = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_-]*$`)
+
+// flattenJSON lists the numeric leaves of a JSON value as JSON paths without
+// "$.": dotted keys and list indices, e.g. PowerControl[0].PowerConsumedWatts
+// (Redfish answers are mostly lists).
 func flattenJSON(prefix string, v any, out map[string]any) {
 	switch x := v.(type) {
 	case map[string]any:
 		for k, child := range x {
+			if !jsonPathField.MatchString(k) {
+				continue
+			}
 			key := k
 			if prefix != "" {
 				key = prefix + "." + k
 			}
 			flattenJSON(key, child, out)
+		}
+	case []any:
+		if prefix == "" {
+			return
+		}
+		for i, child := range x {
+			flattenJSON(fmt.Sprintf("%s[%d]", prefix, i), child, out)
 		}
 	default:
 		if _, ok := numberValue(x); ok && prefix != "" {
@@ -211,13 +283,27 @@ func flattenJSON(prefix string, v any, out map[string]any) {
 	}
 }
 
+// httpMetricKey turns a JSON path into the metric key (the name suffix):
+// list indices become name parts, dashes underscores.
+func httpMetricKey(jp string) string {
+	return strings.NewReplacer("[", ".", "]", "", "-", "_").Replace(jp)
+}
+
+// httpFirstName is the metric name prefix of the first host of an entry.
+func httpFirstName(host map[string]any) string {
+	if names, err := hostlistValue(host["names"]); err == nil && len(names) > 0 {
+		return names[0]
+	}
+	return valueText(host["names"])
+}
+
 func (httpPlugin) Metrics(ctx context.Context, env pluginEnv, cfg map[string]any, id string) (pluginMetricList, error) {
 	_, host, path, err := parseHTTPItemID(cfg, id)
 	if err != nil {
 		return pluginMetricList{}, err
 	}
 	list := pluginMetricList{Columns: []pluginColumn{{Key: "value", Label: "Current value"}, {Key: "unit", Label: "Unit", Editable: true, Type: "text"}, {Key: "description", Label: "Description", Editable: true, Type: "text"}}}
-	prefix := fmt.Sprint(host["names"])
+	prefix := httpFirstName(host)
 	configured := map[string]map[string]any{} // key -> metric config of this path
 	for key, raw := range mapAt(host, "metrics") {
 		if m, ok := raw.(map[string]any); ok && fmt.Sprint(m["path"]) == path {
@@ -226,19 +312,18 @@ func (httpPlugin) Metrics(ctx context.Context, env pluginEnv, cfg map[string]any
 	}
 	offered := map[string]any{}
 	if path != "" {
-		scheme := "https"
-		if insecure, _ := host["insecure"].(bool); insecure {
-			scheme = "http"
+		base, login, err := httpBase(host)
+		if err == nil {
+			var object map[string]any
+			if object, err = env.fetchJSON(ctx, base, path, login); err == nil {
+				flattenJSON("", object, offered)
+				if hosts, _ := hostlistValue(host["hosts"]); len(hosts) > 1 {
+					list.Note = fmt.Sprintf("Values and names are those of the first of %d hosts.", len(hosts))
+				}
+			}
 		}
-		user, password := "", ""
-		if fmt.Sprint(host["login_type"]) == "basic" {
-			user, password = valueText(host["user"]), valueText(host["password"])
-		}
-		object, err := env.fetchJSON(ctx, scheme+"://"+fmt.Sprint(host["hosts"])+path, user, password)
 		if err != nil {
 			list.Note = "The endpoint could not be read (" + err.Error() + "); only configured metrics are shown."
-		} else {
-			flattenJSON("", object, offered)
 		}
 	}
 	// configured metrics are matched by their JSON path
@@ -251,7 +336,7 @@ func (httpPlugin) Metrics(ctx context.Context, env pluginEnv, cfg map[string]any
 	for jp, value := range offered {
 		key, active := byJSONPath[jp]
 		if !active {
-			key = jp
+			key = httpMetricKey(jp)
 		}
 		seen[key] = true
 		m := configured[key]
@@ -272,8 +357,8 @@ func (httpPlugin) Metrics(ctx context.Context, env pluginEnv, cfg map[string]any
 
 // SaveMetrics keeps the configuration of metrics that stay selected (unit,
 // description, interval, plugin parameters) and adds new ones with the json
-// plugin; the metric key is the JSON path, so the source declares
-// <prefix>.<json path>.
+// plugin; the metric key is derived from the JSON path, so the source
+// declares <prefix>.<json path with list indices as name parts>.
 func (httpPlugin) SaveMetrics(cfg map[string]any, id string, active []string, values url.Values) error {
 	_, host, path, err := parseHTTPItemID(cfg, id)
 	if err != nil {
@@ -300,9 +385,9 @@ func (httpPlugin) SaveMetrics(cfg map[string]any, id string, active []string, va
 		}
 		key, ok := existing[jp]
 		if !ok {
-			key = jp
-			if other, taken := metrics[key].(map[string]any); taken && fmt.Sprint(other["path"]) != path {
-				return fmt.Errorf("metric %s.%s is already read from %v", host["names"], key, other["path"])
+			key = httpMetricKey(jp)
+			if other, taken := metrics[key].(map[string]any); taken {
+				return fmt.Errorf("metric %s.%s is already read from %v %v", host["names"], key, other["path"], mapAt(other, "plugin_params")["json_path"])
 			}
 			metrics[key] = map[string]any{"path": path, "plugin": "json", "plugin_params": map[string]any{"json_path": "$." + jp}}
 		}

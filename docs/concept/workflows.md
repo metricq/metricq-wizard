@@ -99,7 +99,7 @@ change.
 ## W5 Add a device or measurement
 
 Rare. **Sources → source → + Add**, plugin form, review. Plugins exist for
-HTTP, BACnet, LMG, SNMP and Modbus; other source types are edited
+HTTP (with Redfish and cookie logins), BACnet, LMG, SNMP, Modbus and IPMI; other source types are edited
 generically or as raw configuration.
 
 ## W6 Check a database

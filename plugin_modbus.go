@@ -132,6 +132,9 @@ func saveModbusHost(host map[string]any, values url.Values) error {
 	if err := applyFields(host, modbusHostFields(host), values); err != nil {
 		return err
 	}
+	if _, err := checkHostsAndNames(host["hosts"], host["names"]); err != nil {
+		return err
+	}
 	return checkModbusGroups(host["groups"])
 }
 
@@ -185,8 +188,13 @@ func (modbusPlugin) Metrics(_ context.Context, _ pluginEnv, cfg map[string]any, 
 		{Key: "unit", Label: "Unit", Editable: true, Type: "text"},
 		{Key: "description", Label: "Description", Editable: true, Type: "text"},
 	}, Note: "Modbus devices do not list their registers: these are the configured ones. Add registers in the host settings (query groups)."}
-	names := valueText(host["names"])
-	ranged := strings.ContainsAny(names, "[]")
+	first := ""
+	if names, err := hostlistValue(host["names"]); err == nil && len(names) > 0 {
+		first = names[0]
+		if len(names) > 1 {
+			list.Note += fmt.Sprintf(" Metric names are shown for the first of %d hosts.", len(names))
+		}
+	}
 	defaultInterval := valueText(cfg["interval"])
 	for g, group := range modbusGroups(host) {
 		interval := valueText(group["interval"])
@@ -201,8 +209,8 @@ func (modbusPlugin) Metrics(_ context.Context, _ pluginEnv, cfg map[string]any, 
 			metric, _ := metrics[name].(map[string]any)
 			m := pluginMetric{ID: modbusMetricID(g, name), Active: true, Values: map[string]string{
 				"interval": interval, "address": valueText(metric["address"]), "unit": valueText(metric["unit"]), "description": valueText(metric["description"])}}
-			if !ranged {
-				m.Name = names + "." + name
+			if first != "" {
+				m.Name = first + "." + name
 			}
 			list.Metrics = append(list.Metrics, m)
 		}

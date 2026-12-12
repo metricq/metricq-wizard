@@ -280,13 +280,16 @@ dialog.dlg { border: 0; border-radius: 8px; box-shadow: 0 16px 48px rgba(15, 30,
 
 /* Workbench: the metric table gets the width */
 .workbench { grid-template-columns: minmax(200px, 250px) minmax(0, 1fr); gap: 24px; }
-.metrics-pane input[name^="unit."] { width: 80px; }
+.metrics-pane td input.form-control { min-width: 7rem; }
+.metrics-pane input[name^="unit."] { width: 80px; min-width: 80px; }
+.metrics-pane input[name^="description."], .metrics-pane input[name^="short_description."] { min-width: 12rem; }
 .metrics-pane input[name^="interval."] { width: 90px; }
 .metrics-pane td a { overflow-wrap: break-word; }
 
 /* Workbench list */
 .item-link.active { background: #eef3f6; }
 .item-link.active .item-desc, .item-link.active .item-count { color: var(--ink-2); }
+.item-group { padding: 10px 12px 4px; font-size: 11.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-2); border-bottom: 1px solid var(--line); }
 
 /* Selection bar */
 .selection-bar { background: #16232e; border-radius: 8px; }

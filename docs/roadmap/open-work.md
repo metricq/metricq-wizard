@@ -96,11 +96,12 @@ Depend on manager extensions; see the
 
 ## Undecided
 
-- **More source plugins.** SNMP and Modbus exist; the new BACnet
+- **More source plugins.** SNMP, Modbus and IPMI exist; the new BACnet
   source keeps the configuration format of the BACnet plugin, and sysinfo,
   watchport and rabbitmq have only a few settings the generic editor covers.
-  Open: IPMI (its configuration format still has to be looked at), and
-  editing SNMP object collections in a form instead of the raw configuration.
+  Open: listing what an IPMI BMC or a Modbus device offers (the wizard
+  cannot reach them; a source RPC could), and the HTTP source's other
+  plugins (`openbmc`, `sidecooler`) in discovery, which offers only `json`.
   Each plugin is a Go type implementing `sourcePlugin`. An optional
   client RPC that describes the configuration would make plugins unnecessary —
   decided per client.

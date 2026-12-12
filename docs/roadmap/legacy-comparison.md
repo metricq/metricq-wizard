@@ -52,7 +52,7 @@ ported
 | Produced and consumed metrics | ✅ | |
 | Backups list and view | ✅ | Plus side-by-side comparison and restore. |
 | — | ✅ | New: change records with user, reason and reconfigure results; review before apply; rollback; basic auth. |
-| Source plugins (`metricq-wizard-plugin-source-*`): config items, generated forms, metric selection | ✅ | HTTP, BACnet and LMG ported to Go behind one [workbench](../usage/sources.md#workbench), plus new plugins for SNMP and Modbus; generic editor for other sources. New: nested JSON values for HTTP, editable unit/description, existing metric fields kept, removal of items, review and change record for every save. |
+| Source plugins (`metricq-wizard-plugin-source-*`): config items, generated forms, metric selection | ✅ | HTTP, BACnet and LMG ported to Go behind one [workbench](../usage/sources.md#workbench), plus new plugins for SNMP (hosts and object collections), Modbus and IPMI; generic editor for other sources. New: nested JSON values and lists for HTTP, discovery with basic, cookie and Redfish login, editable unit/description, existing metric fields kept, removal of items, review and change record for every save. |
 | Per-user plugin editing sessions | ⛔ | Not needed: plugins only change a copy, every save is a reviewed change. |
 
 ## Cluster health

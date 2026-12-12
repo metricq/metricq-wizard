@@ -19,7 +19,8 @@ func TestSNMPCollectionsAsMetrics(t *testing.T) {
 	cfg := cfgFrom(t, snmpTestConfig)
 	p := snmpPlugin{}
 	items, _ := p.Items(context.Background(), pluginEnv{}, cfg)
-	if len(items) != 1 || items[0].Metrics != 2 || items[0].Name != "rack1" {
+	if len(items) != 3 || items[2].Metrics != 2 || items[2].Name != "rack1" || items[2].Group != "Hosts" ||
+		items[0].ID != "collection/power" || items[0].Description != "2 objects · used by 1 host (1 as default)" {
 		t.Fatalf("items = %+v", items)
 	}
 	list, err := p.Metrics(context.Background(), pluginEnv{}, cfg, "10.0.0.1")
@@ -53,6 +54,65 @@ func TestSNMPCollectionsAsMetrics(t *testing.T) {
 	}
 	if got, _ := json.Marshal(cfg["default_object_collections"]); string(got) != `[]` {
 		t.Fatalf("cleared default collections = %s, want []", got)
+	}
+}
+
+func TestSNMPCollectionsAsItems(t *testing.T) {
+	cfg := cfgFrom(t, snmpTestConfig)
+	cfg["additional_metric_attributes"] = []any{"unit"}
+	cfg["hosts"].(map[string]any)["10.0.0.2"] = map[string]any{"infix": "rack2", "description": "Rack 2", "objects": []any{"power", "temp"}}
+	p := snmpPlugin{}
+
+	// a new collection, then an object in it
+	id, _, err := p.SaveItem(cfg, "", url.Values{"kind": {"object collection"}, "address": {"ups"}})
+	if err != nil || id != "collection/ups" {
+		t.Fatalf("new collection = %q, %v", id, err)
+	}
+	add := url.Values{"name": {"ups"}, "oid": {"1.3.6.1.4.1.1"}, "suffix": {"load"}, "short_description": {"load"}, "multiplier": {"0.1"}}
+	if _, _, err := p.SaveItem(cfg, id, add); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := json.Marshal(mapAt(cfg, "snmp_object_collections")["ups"]); string(got) != `{".1.3.6.1.4.1.1":{"multiplier":0.1,"short_description":"load","suffix":"load"}}` {
+		t.Fatalf("ups = %s", got)
+	}
+	if _, _, err := p.SaveItem(cfg, id, url.Values{"name": {"ups"}, "oid": {".1.3.6.1.4.1.2"}, "suffix": {"load"}, "short_description": {"x"}}); err == nil {
+		t.Fatal("a second object with the same suffix must be refused")
+	}
+
+	// objects are rows with editable fields, unit from the additional attributes
+	list, err := p.Metrics(context.Background(), pluginEnv{}, cfg, "collection/power")
+	if err != nil || len(list.Metrics) != 2 || list.Columns[len(list.Columns)-1].Key != "unit" {
+		t.Fatalf("objects = %+v, %v", list, err)
+	}
+	values := url.Values{"unit..1.3.6.1.1": {"W"}, "multiplier..1.3.6.1.1": {"0.001"}}
+	if err := p.SaveMetrics(cfg, "collection/power", []string{".1.3.6.1.1"}, values); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := json.Marshal(mapAt(cfg, "snmp_object_collections")["power"]); string(got) != `{".1.3.6.1.1":{"multiplier":0.001,"short_description":"power","suffix":"power","unit":"W"}}` {
+		t.Fatalf("power = %s", got)
+	}
+
+	// renaming updates the default list and the hosts' own lists
+	if _, _, err := p.SaveItem(cfg, "collection/power", url.Values{"name": {"temp"}}); err == nil {
+		t.Fatal("renaming onto an existing collection must be refused")
+	}
+	newID, _, err := p.SaveItem(cfg, "collection/power", url.Values{"name": {"pdu_power"}})
+	if err != nil || newID != "collection/pdu_power" {
+		t.Fatalf("rename = %q, %v", newID, err)
+	}
+	if got, _ := json.Marshal(cfg["default_object_collections"]); string(got) != `["pdu_power"]` {
+		t.Fatalf("defaults = %s", got)
+	}
+	if got, _ := json.Marshal(mapAt(mapAt(cfg, "hosts"), "10.0.0.2")["objects"]); string(got) != `["pdu_power","temp"]` {
+		t.Fatalf("host objects = %s", got)
+	}
+
+	// a collection in use cannot be removed
+	if err := p.DeleteItem(cfg, "collection/temp"); err == nil || !strings.Contains(err.Error(), "used by 1 host") {
+		t.Fatalf("delete in use: %v", err)
+	}
+	if err := p.DeleteItem(cfg, "collection/ups"); err != nil {
+		t.Fatal(err)
 	}
 }
 

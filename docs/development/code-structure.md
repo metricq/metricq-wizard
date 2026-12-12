@@ -14,7 +14,10 @@ plugins.go           source plugin interface, form fields, generic plugin
 plugin_http.go       source-http plugin (hosts, paths, JSON discovery)
 plugin_bacnet.go     source-bacnet plugin (devices, object groups, RPC discovery)
 plugin_lmgd.go       source-lmgd plugin (channels, measurement modes)
-plugin_snmp.go       source-snmp plugin (hosts, object collections)
+plugin_snmp.go       source-snmp plugin (hosts and object collections as items)
+plugin_ipmi.go       source-ipmi plugin (host groups, sensors, source-side plugin checks)
+hostlist.go          host list expansion (node[01-10]) as the HTTP, IPMI and Modbus sources do it
+http_fetch.go        HTTP discovery with the source's logins (basic, cookie, Redfish)
 plugin_modbus.go     source-modbus plugin (hosts, query groups, registers)ui_sources.go        UI: source workbench (items, settings, metrics) driven by the plugins
 ui_nav.go            UI: sidebar links and badges
 ui_search.go         UI: search dialog findings (clients and metrics, grouped by kind)

@@ -39,10 +39,15 @@ type configHit struct {
 // locateInConfig finds the entries of a source configuration whose keys and
 // string values share tokens with the metric name.
 func locateInConfig(token string, config map[string]any, metric string) []configHit {
-	if _, ok := pluginFor(token, config).(snmpPlugin); ok {
-		// SNMP hosts share their object suffixes through collections, so a
-		// host entry alone has too few name tokens; the name is exact instead.
+	// Some sources build names from parts that share no tokens with the
+	// entry (SNMP collections, expanded host lists); they are matched exactly.
+	switch pluginFor(token, config).(type) {
+	case snmpPlugin:
 		if hits := locateSNMPHost(token, config, metric); len(hits) > 0 {
+			return hits
+		}
+	case ipmiPlugin:
+		if hits := locateIPMIGroup(token, config, metric); len(hits) > 0 {
 			return hits
 		}
 	}
@@ -149,6 +154,28 @@ func locateSNMPHost(token string, config map[string]any, metric string) []config
 					hit.URL = sourceItemURL(token, address)
 					hits = append(hits, hit)
 				}
+			}
+		}
+	}
+	return hits
+}
+
+// locateIPMIGroup finds the host group that declares metric as
+// <one of its expanded names>.<sensor key>.
+func locateIPMIGroup(token string, config map[string]any, metric string) []configHit {
+	hits := []configHit{}
+	for i, raw := range ipmiGroups(config) {
+		group, _ := raw.(map[string]any)
+		names, err := hostlistValue(group["names"])
+		if err != nil {
+			continue
+		}
+		for _, name := range names {
+			key, ok := strings.CutPrefix(metric, name+".")
+			if _, configured := mapAt(group, "sensors")[key]; ok && configured {
+				id := strconv.Itoa(i)
+				hits = append(hits, configHit{Group: "ipmi_hosts", Key: id, Path: []string{"ipmi_hosts", id, "sensors", key}, Matched: nameTokens(metric), Score: len(nameTokens(metric)), URL: sourceItemURL(token, id)})
+				break
 			}
 		}
 	}

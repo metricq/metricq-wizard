@@ -38,8 +38,8 @@
       <button class="btn btn-sm btn-outline-secondary text-nowrap" hx-get="/sources/{{path .Token}}/item/new" hx-target="#item-pane" title="New {{.ItemNoun}}">+ Add</button>
     </div>
     {{with .ItemsError}}<div class="alert alert-danger m-2 small">{{.}}</div>{{end}}
-    <nav id="source-items" class="item-links">{{$sel := .Selected}}{{$t := .Token}}
-      {{range .Items}}<a class="item-link {{if eq .ID $sel}}active{{end}}" href="{{sourceItem $t .ID}}" hx-get="/sources/{{path $t}}/item?id={{urlquery .ID}}" hx-target="#item-pane" hx-push-url="{{sourceItem $t .ID}}" data-item-link>
+    <nav id="source-items" class="item-links">{{$sel := .Selected}}{{$t := .Token}}{{$group := ""}}
+      {{range .Items}}{{if and .Group (ne .Group $group)}}<div class="item-group">{{.Group}}</div>{{$group = .Group}}{{end}}<a class="item-link {{if eq .ID $sel}}active{{end}}" href="{{sourceItem $t .ID}}" hx-get="/sources/{{path $t}}/item?id={{urlquery .ID}}" hx-target="#item-pane" hx-push-url="{{sourceItem $t .ID}}" data-item-link>
         <span class="item-name">{{.Name}}</span>
         <span class="item-desc">{{.Description}}</span>
         {{if ge .Metrics 0}}<span class="item-count" title="configured metrics">{{.Metrics}}</span>{{end}}
@@ -96,7 +96,7 @@
 </section>
 {{else}}
 {{if .SupportsMetrics}}<div hx-get="/sources/{{path .Token}}/item/metrics?id={{urlquery .ID}}" hx-trigger="load" hx-swap="outerHTML">
-  <section class="panel p-4 text-secondary"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Asking the {{.ItemNoun}} which metrics it offers…</section>
+  <section class="panel p-4 text-secondary"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Loading the metrics of the {{.ItemNoun}}…</section>
 </div>{{end}}
 <details class="fold item-settings" {{if not .SupportsMetrics}}open{{end}}>
   <summary>{{title .ItemNoun}} settings</summary>

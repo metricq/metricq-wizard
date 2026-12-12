@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"net/url"
 	"strings"
@@ -91,33 +90,8 @@ func (u *ui) pluginEnv(ctx context.Context, token string) pluginEnv {
 			return answer, nil
 		}
 	}
-	env.fetchJSON = func(ctx context.Context, rawURL, user, password string) (map[string]any, error) {
-		ctx, cancel := context.WithTimeout(ctx, u.service.cfg.RequestTimeout)
-		defer cancel()
-		request, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
-		if err != nil {
-			return nil, err
-		}
-		if user != "" {
-			request.SetBasicAuth(user, password)
-		}
-		response, err := http.DefaultClient.Do(request)
-		if err != nil {
-			return nil, err
-		}
-		defer response.Body.Close()
-		if response.StatusCode < 200 || response.StatusCode >= 300 {
-			return nil, fmt.Errorf("%s answered %s", rawURL, response.Status)
-		}
-		body, err := io.ReadAll(io.LimitReader(response.Body, 4<<20))
-		if err != nil {
-			return nil, err
-		}
-		object := map[string]any{}
-		if err := decodeJSONBytes(body, &object); err != nil {
-			return nil, fmt.Errorf("the answer is not a JSON object")
-		}
-		return object, nil
+	env.fetchJSON = func(ctx context.Context, baseURL, path string, login httpLogin) (map[string]any, error) {
+		return fetchHTTPJSON(ctx, u.service.cfg.RequestTimeout, baseURL, path, login)
 	}
 	return env
 }
@@ -204,7 +178,7 @@ func (u *ui) sourcePluginRoute(w http.ResponseWriter, r *http.Request, token str
 			return
 		}
 		name := itemLabel(ctx, plugin, cfg, id)
-		plan, err := u.service.planConfigEdit(ctx, token, "edit-config", fmt.Sprintf("Remove %s %s from %s", plugin.ItemNoun(), name, token), func(cfg map[string]any) error {
+		plan, err := u.service.planConfigEdit(ctx, token, "edit-config", fmt.Sprintf("Remove %s %s from %s", itemNoun(plugin, id), name, token), func(cfg map[string]any) error {
 			return pluginFor(token, cfg).DeleteItem(cfg, id)
 		})
 		u.preview(w, r, withReturn(plan, sourceItemURL(token, "")), err)
@@ -222,6 +196,15 @@ func (u *ui) sourcePluginRoute(w http.ResponseWriter, r *http.Request, token str
 	default:
 		http.NotFound(w, r)
 	}
+}
+
+// itemNoun names the kind of one item: plugins with more than one kind
+// (SNMP hosts and object collections) say so per item.
+func itemNoun(plugin sourcePlugin, id string) string {
+	if p, ok := plugin.(interface{ ItemNounOf(string) string }); ok && id != "" {
+		return p.ItemNounOf(id)
+	}
+	return plugin.ItemNoun()
 }
 
 // itemLabel names an item for change summaries, without asking the source.
@@ -252,7 +235,7 @@ func (u *ui) sourceItemPane(w http.ResponseWriter, r *http.Request, token, id st
 	if err != nil {
 		pane.Error = err.Error()
 	} else {
-		pane.ItemNoun = plugin.ItemNoun()
+		pane.ItemNoun = itemNoun(plugin, id)
 		_, generic := plugin.(genericPlugin)
 		pane.SupportsMetrics = !generic && !isNew
 		pane.Fields, err = plugin.ItemFields(cfg, id)
@@ -293,9 +276,9 @@ func (u *ui) saveSourcePluginItem(w http.ResponseWriter, r *http.Request, token,
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
-	summary := fmt.Sprintf("Change %s %s of %s", plugin.ItemNoun(), itemLabel(ctx, plugin, cfg, id), token)
+	summary := fmt.Sprintf("Change %s %s of %s", itemNoun(plugin, id), itemLabel(ctx, plugin, cfg, id), token)
 	if id == "" {
-		summary = fmt.Sprintf("Add %s %s to %s", plugin.ItemNoun(), newID, token)
+		summary = fmt.Sprintf("Add %s %s to %s", itemNoun(plugin, newID), newID, token)
 	}
 	plan, err := u.service.planConfigEdit(ctx, token, "edit-config", summary, func(cfg map[string]any) error {
 		_, _, err := pluginFor(token, cfg).SaveItem(cfg, id, r.Form)

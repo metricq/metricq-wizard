@@ -26,7 +26,8 @@ The unit tests need no running services. They cover:
 | `client_workflow_test.go` | client token validation |
 | `source_definition_test.go` | HTTP mapping, grouped/ambiguous rejection, source and config conflicts, config-only writes and backups, declaration status, editor/review route and safe catalog return URLs |
 | `source_workflow_test.go` | LMGD metric choices for `cycle` and `gapless` |
-| `plugins_test.go`, `plugins_more_test.go` | plugin choice, BACnet/HTTP/generic items and metrics, SNMP collections, Modbus registers and group checks, locating SNMP hosts |
+| `plugins_test.go`, `plugins_more_test.go` | plugin choice, BACnet/HTTP/generic items and metrics, SNMP hosts and collections (objects, rename with references, removal in use), Modbus registers and group checks, locating SNMP hosts |
+| `plugins_ipmi_test.go` | host list expansion, IPMI host groups and sensor checks, HTTP host lists and login checks, JSON lists and Redfish keys, discovery logins (basic, cookie, Redfish with session close) against a test server |
 
 The Node test `tests/combinator.test.cjs` uses a minimal DOM stub to verify
 that the expression editor preserves nested expressions, writes edits and
