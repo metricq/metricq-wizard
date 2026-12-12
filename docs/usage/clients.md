@@ -52,7 +52,8 @@ For `db-*` clients the *Overview* tab is about what the database stores; the
 produced and consumed metric lists of other clients are not shown.
 
 - **Stored metrics** (first): one row per entry of `metrics` with the finest
-  and coarsest interval in readable form (exact Go duration as tooltip), the
+  and coarsest interval written exactly with days first, e.g. `6m40s` and
+  `4d15h6m40s` (the stored nanoseconds as tooltip), the
   factor, the number of aggregation levels (`log(max/min) / log(factor) + 1`)
   and the mode. For `db-hta-s3` entries with an `input`, the row shows the
   metric and *stored as* the key. A metric to which the database's data queue

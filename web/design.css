@@ -235,9 +235,7 @@ details[open] > .issue-group-head::before { content: "›"; transform: rotate(90
 .load-line .form-select { width: auto; min-width: 14rem; }
 .table-tools { display: flex; align-items: center; gap: 16px; margin-bottom: 10px; flex-wrap: wrap; }
 .table-tools input[type=search] { max-width: 18rem; }
-.interval-input { width: 6.5rem; }
-.duration-hint { display: block; font-size: 12px; color: var(--ink-3); margin-top: 2px; white-space: nowrap; }
-.duration-hint.invalid { color: var(--bad); }
+.interval-input { width: 7.5rem; }
 .factor-input { width: 4.5rem; }
 .save-row { padding: 0; }
 

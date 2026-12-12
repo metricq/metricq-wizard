@@ -25,16 +25,17 @@ the table, *hide stored* hides the locked rows, and the header checkbox checks
 or unchecks all visible rows that can be stored. Each row shows the metric
 with its source below (and, when stored, the database), the declared rate, and
 the editable intervals *Finest* (`interval_min`), *Coarsest* (`interval_max`)
-and *Factor* (`interval_factor`). The intervals are Go durations (`40ms`,
-`6m40s`, `24h`); below each field the wizard shows the value in plain words
-(`111h6m40s` → *4.63 days*), updated while typing, or *invalid* in red.
+and *Factor* (`interval_factor`). Intervals are written exactly and short,
+with whole days first: `400ms`, `6m40s`, `4d15h6m40s`. The fields accept the
+same form (days, then a Go duration, e.g. `7d`, `1d12h`, `90s`); an invalid
+value is marked red while typing and rejected by the review.
 Step 3 follows the table: choose the
 database, keep *Reconfigure the database afterwards*, and *Review…*.
 
 Default intervals for metrics that are not yet stored follow the legacy wizard:
 
 - `interval_min = 40 s / rate` (at least 1 ms, truncated to ms); `1s` when the
-  rate is unknown (then `interval_max` is `27h46m40s`),
+  rate is unknown (then `interval_max` is `1d3h46m40s`),
 - `interval_max = interval_min · 10ⁿ`, the first value of at least one day,
 - `interval_factor = 10`.
 

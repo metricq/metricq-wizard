@@ -21,25 +21,59 @@ type dbAssign struct {
 	Reconfigure bool       `json:"reconfigure"`
 }
 
+// parseDurationNS reads an interval: a Go duration ("6m40s", "400ms"),
+// optionally led by whole days ("4d15h6m40s", "7d").
 func parseDurationNS(v string) (int64, error) {
-	d, err := time.ParseDuration(v)
-	if err != nil {
-		return 0, err
+	v = strings.TrimSpace(v)
+	var days int64
+	if i := strings.IndexByte(v, 'd'); i > 0 {
+		n, err := strconv.ParseInt(v[:i], 10, 64)
+		if err != nil || n < 0 || n > 100000 {
+			return 0, fmt.Errorf("invalid duration %q", v)
+		}
+		days, v = n, v[i+1:]
 	}
+	var d time.Duration
+	if v != "" {
+		var err error
+		if d, err = time.ParseDuration(v); err != nil {
+			return 0, err
+		}
+		if d < 0 {
+			return 0, fmt.Errorf("duration must be positive")
+		}
+	}
+	d += time.Duration(days) * 24 * time.Hour
 	if d <= 0 {
 		return 0, fmt.Errorf("duration must be positive")
 	}
 	return int64(d), nil
 }
 
-// durationText reads a Go duration such as "111h6m40s" for people ("4.63
-// days"); invalid input gives "invalid".
-func durationText(v string) string {
-	ns, err := parseDurationNS(v)
-	if err != nil {
-		return "invalid"
+// intervalText writes an interval exactly and short, with days for long
+// ones: "400ms", "6m40s", "4d15h6m40s". parseDurationNS reads it back.
+func intervalText(ns int64) string {
+	if ns <= 0 {
+		return "—"
 	}
-	return readableNS(ns)
+	d := time.Duration(ns)
+	if d < time.Second {
+		return d.String()
+	}
+	var b strings.Builder
+	for _, u := range []struct {
+		unit time.Duration
+		name string
+	}{{24 * time.Hour, "d"}, {time.Hour, "h"}, {time.Minute, "m"}} {
+		if n := d / u.unit; n > 0 {
+			fmt.Fprintf(&b, "%d%s", n, u.name)
+			d -= n * u.unit
+		}
+	}
+	if d > 0 {
+		b.WriteString(strconv.FormatFloat(d.Seconds(), 'f', -1, 64) + "s")
+	}
+	return b.String()
 }
 
 func validateDatabaseIntervals(min, max int64, factor int64) error {

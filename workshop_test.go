@@ -17,10 +17,29 @@ func TestParseDurationNS(t *testing.T) {
 	}
 }
 
-func TestDurationText(t *testing.T) {
-	for in, want := range map[string]string{"111h6m40s": "4.63 days", "6m40s": "6.67 min", "40ms": "40 ms", "1d": "invalid", "0s": "invalid"} {
-		if got := durationText(in); got != want {
-			t.Errorf("durationText(%q) = %q, want %q", in, got, want)
+func TestIntervalText(t *testing.T) {
+	for ns, want := range map[int64]string{
+		400_000_000:         "400ms",
+		400_000_000_000:     "6m40s",
+		400_000_000_000_000: "4d15h6m40s",
+		86_400_000_000_000:  "1d",
+		90_000_000_000_000:  "1d1h",
+		61_500_000_000:      "1m1.5s",
+		0:                   "—",
+	} {
+		got := intervalText(ns)
+		if got != want {
+			t.Errorf("intervalText(%d) = %q, want %q", ns, got, want)
+		}
+		if ns > 0 {
+			if back, err := parseDurationNS(got); err != nil || back != ns {
+				t.Errorf("parseDurationNS(%q) = %d, %v; want %d", got, back, err, ns)
+			}
+		}
+	}
+	for _, bad := range []string{"d", "-1d", "1dx", "1d-5h", "0d", "xd1h"} {
+		if _, err := parseDurationNS(bad); err == nil {
+			t.Errorf("parseDurationNS(%q) accepted", bad)
 		}
 	}
 }

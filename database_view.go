@@ -1,10 +1,10 @@
 package main
 
 import (
+	"fmt"
 	"math"
 	"sort"
 	"strings"
-	"time"
 )
 
 // databaseView prepares a db-* configuration: its settings as a form and
@@ -16,7 +16,7 @@ type dbMetricRow struct {
 	Input              string
 	Mode               string
 	Min, Max           string // readable
-	MinExact, MaxExact string // Go durations
+	MinExact, MaxExact string // stored values in nanoseconds
 	Factor             int64
 	Levels             int
 	Invalid            string
@@ -142,11 +142,9 @@ func (v *databaseView) markBindings(consumed []string) {
 	}
 }
 
+// readableNS writes a stored interval (nanoseconds), see intervalText.
 func readableNS(ns int64) string {
-	if ns <= 0 {
-		return "—"
-	}
-	return periodText(float64(ns) / 1e9)
+	return intervalText(ns)
 }
 
 func newDatabaseView(cfg map[string]any) *databaseView {
@@ -166,7 +164,7 @@ func newDatabaseView(cfg map[string]any) *databaseView {
 			}
 			min, max := numberInt64(entry["interval_min"]), numberInt64(entry["interval_max"])
 			row.Min, row.Max = readableNS(min), readableNS(max)
-			row.MinExact, row.MaxExact = time.Duration(min).String(), time.Duration(max).String()
+			row.MinExact, row.MaxExact = fmt.Sprintf("%d ns", min), fmt.Sprintf("%d ns", max)
 			switch {
 			case min <= 0 || max <= 0 || row.Factor < 2:
 				row.Invalid = "interval_min, interval_max and interval_factor (≥ 2) are required"

@@ -42,7 +42,7 @@ func TestDatabaseView(t *testing.T) {
 		t.Fatalf("hta-s3 entry = %+v", v.Metrics[0])
 	}
 	power := v.Metrics[1]
-	if power.Min != "400 ms" || power.Max != "4.63 days" || power.Levels != 7 || power.Mode != "RW" {
+	if power.Min != "400ms" || power.Max != "4d15h6m40s" || power.Levels != 7 || power.Mode != "RW" {
 		t.Fatalf("power = %+v", power)
 	}
 	if v.Problems != 1 || v.Metrics[2].Invalid == "" {

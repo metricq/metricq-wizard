@@ -383,7 +383,6 @@ func newUI(service *service, files fs.FS) (*ui, error) {
 		"issueDetails": issueDetails,
 		"explainIssue": explainIssue,
 		"rateText":     metadataRateText,
-		"durationText": durationText,
 		"sourceItem":   sourceItemURL,
 		"navItem":      navItem,
 		"exprSummary":  expressionSummary,
@@ -1203,7 +1202,7 @@ func workshopMetrics(metrics map[string]map[string]any, databases []map[string]a
 	for i := range out {
 		m := &out[i]
 		min, max, factor := defaultIntervals(m.Metadata["rate"])
-		m.Min, m.Max, m.Factor = min.String(), max.String(), factor
+		m.Min, m.Max, m.Factor = intervalText(int64(min)), intervalText(int64(max)), factor
 		byName[m.Name] = m
 	}
 	for _, db := range databases {
@@ -1215,8 +1214,8 @@ func workshopMetrics(metrics map[string]map[string]any, databases []map[string]a
 				continue
 			}
 			metric.Database = fmt.Sprint(db["id"])
-			metric.Min = time.Duration(numberInt64(entry["interval_min"])).String()
-			metric.Max = time.Duration(numberInt64(entry["interval_max"])).String()
+			metric.Min = intervalText(numberInt64(entry["interval_min"]))
+			metric.Max = intervalText(numberInt64(entry["interval_max"]))
 			metric.Factor = numberInt64(entry["interval_factor"])
 		}
 	}

@@ -23,34 +23,14 @@
     if (input) filter(input);
   });
 
-  // Interval fields take Go durations ("111h6m40s"); the hint below shows
-  // them for people ("4.63 days"), like the server does on load.
-  const goDurationSeconds = (text) => {
-    const units = { ns: 1e-9, us: 1e-6, 'µs': 1e-6, 'μs': 1e-6, ms: 1e-3, s: 1, m: 60, h: 3600 };
-    const s = text.trim();
-    if (!/^(\d+(\.\d+)?(ns|us|µs|μs|ms|s|m|h))+$/.test(s)) return null;
-    let total = 0;
-    for (const [, num, , unit] of s.matchAll(/(\d+(\.\d+)?)(ns|us|µs|μs|ms|s|m|h)/g)) total += Number(num) * units[unit];
-    return total > 0 ? total : null;
-  };
-  const periodText = (seconds) => {
-    const trim = (v) => String(Number(v.toPrecision(3)));
-    if (seconds < 1e-3) return trim(seconds * 1e6) + ' µs';
-    if (seconds < 1) return trim(seconds * 1e3) + ' ms';
-    if (seconds < 60) return trim(seconds) + ' s';
-    if (seconds < 3600) return trim(seconds / 60) + ' min';
-    if (seconds < 86400) return trim(seconds / 3600) + ' h';
-    const days = trim(seconds / 86400);
-    return days === '1' ? '1 day' : days + ' days';
-  };
+  // Interval fields take "400ms", "6m40s" or "4d15h6m40s" (days, then a Go
+  // duration); anything else is marked while typing. The server checks again.
+  const intervalPattern = /^(\d+d)?((\d+(\.\d+)?(ns|us|µs|μs|ms|s|m|h))+)?$/;
   document.addEventListener('input', event => {
     const input = event.target;
-    if (!input.matches?.('[data-duration]')) return;
-    const hint = input.nextElementSibling;
-    if (!hint?.classList.contains('duration-hint')) return;
-    const seconds = goDurationSeconds(input.value);
-    hint.textContent = seconds === null ? 'invalid' : periodText(seconds);
-    hint.classList.toggle('invalid', seconds === null);
+    if (!input.matches?.('.interval-input')) return;
+    const value = input.value.trim();
+    input.classList.toggle('is-invalid', value === '' || !intervalPattern.test(value));
   });
 
   // Counts active metrics of a metric table.
