@@ -61,6 +61,9 @@ type metricsPage struct {
 	// FacetsPartial: the search text matched more metrics than the facet
 	// counts cover (catalogNameLimit).
 	FacetsPartial bool
+	// FacetsUnscoped: the manager cannot limit the counts to the search
+	// results; they ignore the search text.
+	FacetsUnscoped bool
 }
 type metricPage struct {
 	Back                   string
@@ -1402,7 +1405,7 @@ func clientURL(token string) string { return "/clients/" + url.PathEscape(token)
 func (u *ui) metricFilters(w http.ResponseWriter, r *http.Request) {
 	q := parseCatalogQuery(r.URL.Query())
 	key := facetKey(q)
-	facets, partial, cached := u.service.facets.get(key)
+	result, cached := u.service.facets.get(key)
 	var err error
 	if !cached {
 		issues, _ := u.service.issueNames(r.Context())
@@ -1413,13 +1416,13 @@ func (u *ui) metricFilters(w http.ResponseWriter, r *http.Request) {
 		var names []string
 		exact := true
 		if names, exact, err = u.service.catalogSearchNames(r.Context(), q); err == nil {
-			partial = !exact
-			if facets, err = u.service.catalogFacets(r.Context(), q, issues, databases, names); err == nil {
-				u.service.facets.put(key, facets, partial)
+			if result, err = u.service.catalogFacets(r.Context(), q, issues, databases, names); err == nil {
+				result.Partial = !exact && !result.Unscoped
+				u.service.facets.put(key, result)
 			}
 		}
 	}
-	facets = append([]catalogFacet(nil), facets...) // the cached slice is shared
+	facets := append([]catalogFacet(nil), result.Facets...) // the cached slice is shared
 	present := map[string]bool{}
 	for _, facet := range facets {
 		present[facet.Field] = true
@@ -1429,7 +1432,7 @@ func (u *ui) metricFilters(w http.ResponseWriter, r *http.Request) {
 			facets = append(facets, catalogFacet{Field: "f." + field})
 		}
 	}
-	page := metricsPage{catalogQuery: q, Facets: facets, FacetsPartial: partial}
+	page := metricsPage{catalogQuery: q, Facets: facets, FacetsPartial: result.Partial, FacetsUnscoped: result.Unscoped}
 	if err != nil {
 		page.Error = err.Error()
 	}

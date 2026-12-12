@@ -37,7 +37,10 @@ individually; when nothing matches, a link resets search and filters.
 Suggestion counts account for the search text and the other filters, but not
 their own field, so other values stay selectable; they are fetched again when
 the search or a filter changes. With search text they count at most the first
-5,000 matching metrics (a note says so when there are more). Results are
+5,000 matching metrics (a note says so when there are more). A manager
+without the catalog arguments (see the note below) ignores the search
+results; the counts then include metrics that do not match, and a note says
+so. Results are
 sorted by name, 100 per page, with a total count.
 
 Clicking a metric opens details beside the results: description, history, unit,
@@ -52,7 +55,9 @@ scroll position within the browser tab.
     `hidden`, `names` and `database` and report `total`, and whose
     `get_metrics` accepts `infix` without `historic`. With an older manager the
     page says so, only historic metrics are found, the database and issue
-    facets are missing, and totals are shown as lower bounds (`21+`).
+    facets are missing, suggestion counts ignore the search text, and totals
+    are shown as lower bounds (`21+`). As of 2026-12 the published
+    `ghcr.io/metricq/metricq-manager:edge` is such an older manager.
 
 A name search looks up at most 5,000 matching names; with filters, only those
 names are then checked against the filters (instead of transferring every

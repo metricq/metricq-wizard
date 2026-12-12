@@ -184,11 +184,11 @@ func TestFacetCache(t *testing.T) {
 	if facetKey(same) == facetKey(catalogQuery{History: catalogHistoryStored, Filter: map[string]string{"site": "a"}, Query: "cpu", Mode: catalogModeText}) {
 		t.Fatal("history must change the facet key")
 	}
-	if _, _, ok := c.get("k"); ok {
+	if _, ok := c.get("k"); ok {
 		t.Fatal("empty cache hit")
 	}
-	c.put("k", []catalogFacet{{Field: "f.site"}}, true)
-	if got, partial, ok := c.get("k"); !ok || len(got) != 1 || !partial {
+	c.put("k", facetResult{Facets: []catalogFacet{{Field: "f.site"}}, Partial: true})
+	if got, ok := c.get("k"); !ok || len(got.Facets) != 1 || !got.Partial {
 		t.Fatal("cache miss")
 	}
 }

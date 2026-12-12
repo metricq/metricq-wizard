@@ -589,6 +589,10 @@ func TestBrowserCatalogFacetsFollowSearch(t *testing.T) {
 	deadline := time.Now().Add(10 * time.Second)
 	for {
 		e.settle(page)
+		if has, _, _ := page.Has("[data-facets-unscoped]"); has {
+			// the published manager lacks the catalog arguments; the UI says so
+			t.Skip("the manager cannot limit counts to the search results; the suggestions say so")
+		}
 		if largest, values := counts(); largest <= 1 && values > 0 {
 			break
 		} else if time.Now().After(deadline) {
