@@ -18,7 +18,22 @@ import (
 const (
 	traceMaxDepth = 8
 	traceMaxNodes = 150
+	// traceFoldAbove: with more children, those without problems are folded
+	// (a combined metric over hundreds of inputs shows the broken ones).
+	traceFoldAbove = 6
+	// traceCauseLimit caps the likely causes listed above the trees.
+	traceCauseLimit = 5
 )
+
+// traceRelevantIssue lists the health issues that can explain missing or
+// wrong data; metadata issues (description, taxonomy, name) do not and stay
+// on the metric page.
+var traceRelevantIssue = map[string]bool{
+	"timeout": true, "errored": true, "no_value": true, "stale": true,
+	"serious_clock_error": true, "rate_mismatch": true, "infinite": true,
+	"combinator_no_worker": true, "combinator_error": true, "combinator_backlog": true,
+	"not_answering": true, "never_discovered": true, "reconfigure_failed": true, "backlog": true,
+}
 
 type traceProblem struct {
 	Level string // "error" or "warning"
@@ -35,6 +50,9 @@ type traceNode struct {
 	// Consumers are clients that consume the metric directly (downstream).
 	Consumers []string
 	Children  []*traceNode
+	// Quiet are children without problems in their subtree, folded when
+	// there are many (see fold).
+	Quiet []*traceNode
 	// Repeat: shown elsewhere in this trace, not expanded again.
 	Repeat bool
 	// Cut: not expanded because of the depth or size limit.
@@ -208,6 +226,9 @@ func (g *traceGraph) diagnose(ctx context.Context, n *traceNode) {
 		}
 	}
 	for _, issue := range g.issues[n.Name] {
+		if !traceRelevantIssue[issue.Type] {
+			continue
+		}
 		level := "warning"
 		if issue.Severity == "error" {
 			level = "error"
@@ -283,7 +304,7 @@ func (g *traceGraph) downstream(ctx context.Context, name string, metadata map[s
 	return n
 }
 
-// count returns the number of nodes with errors in the tree.
+// errors returns the number of nodes with errors in the tree.
 func (n *traceNode) errors() int {
 	total := 0
 	for _, p := range n.Problems {
@@ -295,7 +316,81 @@ func (n *traceNode) errors() int {
 	for _, c := range n.Children {
 		total += c.errors()
 	}
+	for _, c := range n.Quiet {
+		total += c.errors()
+	}
 	return total
+}
+
+// troubled reports whether the node or anything below it has a problem.
+func (n *traceNode) troubled() bool {
+	if len(n.Problems) > 0 || !n.Declared && !n.Repeat {
+		return true
+	}
+	for _, c := range n.Children {
+		if c.troubled() {
+			return true
+		}
+	}
+	return false
+}
+
+// fold moves children without problems into Quiet when a node has more than
+// traceFoldAbove of them, keeping the troubled ones in view.
+func (n *traceNode) fold() {
+	for _, c := range n.Children {
+		c.fold()
+	}
+	if len(n.Children) <= traceFoldAbove {
+		return
+	}
+	shown := []*traceNode{}
+	for _, c := range n.Children {
+		if c.troubled() {
+			shown = append(shown, c)
+		} else {
+			n.Quiet = append(n.Quiet, c)
+		}
+	}
+	n.Children = shown
+}
+
+// traceCause is a node with an error that may explain missing data.
+type traceCause struct {
+	Name, Text string
+}
+
+// causes lists the errors in the tree, deepest first: upstream, the node
+// furthest from the metric is usually where the data stops.
+func (n *traceNode) causes() []traceCause {
+	var out []traceCause
+	var walk func(*traceNode, int)
+	type found struct {
+		c     traceCause
+		depth int
+	}
+	all := []found{}
+	walk = func(m *traceNode, depth int) {
+		for _, p := range m.Problems {
+			if p.Level == "error" {
+				all = append(all, found{traceCause{m.Name, p.Text}, depth})
+			}
+		}
+		for _, c := range m.Children {
+			walk(c, depth+1)
+		}
+	}
+	walk(n, 0)
+	sort.SliceStable(all, func(i, j int) bool { return all[i].depth > all[j].depth })
+	seen := map[string]bool{}
+	for _, f := range all {
+		if seen[f.c.Text] {
+			continue // the same client failing for many inputs is one cause
+		}
+		seen[f.c.Text] = true
+		out = append(out, f.c)
+	}
+	return out
 }
 
 type tracePage struct {
@@ -305,6 +400,9 @@ type tracePage struct {
 	UpErrors   int
 	DownErrors int
 	Limited    bool
+	// Causes are the errors upstream, MoreCauses how many are not listed.
+	Causes     []traceCause
+	MoreCauses int
 }
 
 func (u *ui) metricTrace(w http.ResponseWriter, r *http.Request, name string) {
@@ -318,6 +416,12 @@ func (u *ui) metricTrace(w http.ResponseWriter, r *http.Request, name string) {
 	up := graph.upstream(ctx, name, metadata, 0, map[string]bool{})
 	down := graph.downstream(ctx, name, metadata, 0, map[string]bool{})
 	page := tracePage{Name: name, Back: metricBack(r.URL.Query().Get("back")), Up: up, Down: down, UpErrors: up.errors(), DownErrors: down.errors(), Limited: graph.nodes >= traceMaxNodes}
+	page.Causes = up.causes()
+	if len(page.Causes) > traceCauseLimit {
+		page.Causes, page.MoreCauses = page.Causes[:traceCauseLimit], len(page.Causes)-traceCauseLimit
+	}
+	up.fold()
+	down.fold()
 	u.render(w, r, "metric_trace", "Trace "+name, page)
 }
 

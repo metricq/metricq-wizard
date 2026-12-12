@@ -104,3 +104,31 @@ func TestTraceStopsAtCycles(t *testing.T) {
 		t.Fatal("cycle through a.x → dash.total was not cut")
 	}
 }
+
+func TestTraceCausesFoldAndMetadataIssues(t *testing.T) {
+	g := testTraceGraph()
+	g.issues["a.x"] = append(g.issues["a.x"], issueRef{"missing_metadata", "info", map[string]any{"type": "missing_metadata", "missing": []any{"description"}}})
+	root := g.upstream(context.Background(), "dash.total", map[string]any{"source": "transformer-a"}, 0, map[string]bool{})
+	if strings.Contains(problemTexts(root.Children[0]), "incomplete") {
+		t.Fatal("metadata issues do not explain missing data")
+	}
+	causes := root.causes()
+	// deepest first; b.y (no metadata) and a.x's source are below the root
+	if len(causes) < 2 || causes[0].Name == "dash.total" {
+		t.Fatalf("causes = %+v", causes)
+	}
+
+	healthy := func(name string) *traceNode { return &traceNode{Name: name, Declared: true} }
+	n := &traceNode{Name: "sum", Declared: true}
+	for i := 0; i < traceFoldAbove+3; i++ {
+		n.Children = append(n.Children, healthy(strings.Repeat("x", i+1)))
+	}
+	n.Children = append(n.Children, &traceNode{Name: "broken", Problems: []traceProblem{{"error", "down"}}, Declared: true})
+	n.fold()
+	if len(n.Children) != 1 || n.Children[0].Name != "broken" || len(n.Quiet) != traceFoldAbove+3 {
+		t.Fatalf("fold: shown %d, quiet %d", len(n.Children), len(n.Quiet))
+	}
+	if n.errors() != 1 {
+		t.Fatalf("errors after fold = %d", n.errors())
+	}
+}

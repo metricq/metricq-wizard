@@ -156,8 +156,8 @@ following the dependency graph in both directions:
   *Consumers*). A combinator is shown through the metrics it derives, not as a
   consumer.
 
-Each node carries the problems that can explain missing data; a red marker
-means at least one is an error:
+Each node carries the problems that can explain missing data; a red dot
+means at least one is an error, an amber dot a warning:
 
 | Problem | Meaning |
 | --- | --- |
@@ -165,10 +165,19 @@ means at least one is an error:
 | Configured in a transformer, but not declared | The combinator was not reconfigured or is not running |
 | Source or transformer does not answer discovery | The producing client is down or silent |
 | Worker error, worker missing, worker waits for data of … | State of the gombinator worker (needs `WIZARD_COMBINATOR_STATE`) |
-| Health issue | Issues of the last [health scan](cluster-health.md) for the metric |
+| Health issue | Issues of the last [health scan](cluster-health.md) about data: timeouts, no or stale values, clock errors, rate mismatch, workers, clients. Metadata issues (description, taxonomy, name) do not explain missing data and only show on the metric page |
 
-*check value* (per node) and *Check all values* ask the history for the newest
-stored value and show it with its age; an age beyond the metric's allowed age
-is red. Metrics that are not stored have no value. A node already shown
-earlier or beyond depth 8 / 150 nodes is not expanded again; click a node's
-name to trace from there.
+Above the trees, **Likely cause** lists the errors upstream, the deepest
+first (where the data stops is usually furthest from the metric); the same
+error for many inputs, such as one source being down, is listed once. Without
+errors upstream the page says so: old values then point to a database or the
+dashboard.
+
+Each node shows its newest stored value with its age as soon as the row
+comes into view (the history is asked per visible row, not for the whole
+tree); an age beyond the metric's allowed age is red. Metrics that are not
+stored have no value. With more than six inputs, a node shows those with
+problems and folds the others ("120 more without problems"), so a sum over
+hundreds of metrics stays readable. A node already shown earlier or beyond
+depth 8 / 150 nodes is not expanded again; click a node's name to trace from
+there.

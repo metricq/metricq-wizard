@@ -1,18 +1,20 @@
 {{define "trace_node"}}
 <li class="trace-node">
   <div class="trace-head">
-    <span class="trace-status {{if not .Declared}}trace-missing{{else if .Problems}}{{range .Problems}}{{if eq .Level "error"}}trace-error{{end}}{{end}}{{end}}" aria-hidden="true"></span>
-    <a class="metric-name" href="/metrics/{{path .Name}}/trace" hx-get="/metrics/{{path .Name}}/trace" hx-target="#content" hx-push-url="true" title="Trace from this metric">{{.Name}}</a>
-    <a class="small" href="/metrics/{{path .Name}}" hx-get="/metrics/{{path .Name}}" hx-target="#content" hx-push-url="true">details</a>
-    {{if .Via}}<span class="badge text-bg-info">combined by <a class="link-dark fw-semibold" href="{{clientURL .Via}}" hx-get="{{clientURL .Via}}" hx-target="#content" hx-push-url="true">{{.Via}}</a></span>
-    {{else if .Source}}<span class="badge text-bg-light border">source <a href="{{clientURL .Source}}" hx-get="{{clientURL .Source}}" hx-target="#content" hx-push-url="true">{{.Source}}</a></span>{{end}}
-    {{if .Declared}}<span class="lv" hx-get="/metrics/{{path .Name}}/lastvalue" hx-trigger="click, check" hx-swap="innerHTML" role="button" tabindex="0"><span class="badge text-bg-light border">check value</span></span>{{end}}
-    {{if .Repeat}}<span class="badge text-bg-secondary">shown above</span>{{end}}
-    {{if .Cut}}<span class="badge text-bg-secondary">not expanded (limit)</span>{{end}}
+    <span class="trace-status {{if and (not .Declared) (not .Repeat)}}trace-error{{else}}{{range .Problems}}{{if eq .Level "error"}}trace-error{{else}}trace-warning{{end}}{{end}}{{end}}" aria-hidden="true"></span>
+    <a class="trace-name" href="/metrics/{{path .Name}}/trace" hx-get="/metrics/{{path .Name}}/trace" hx-target="#content" hx-push-url="true" title="Trace from this metric">{{.Name}}</a>
+    {{if .Via}}<span class="trace-by">combined by <a href="{{clientURL .Via}}" hx-get="{{clientURL .Via}}" hx-target="#content" hx-push-url="true">{{.Via}}</a></span>
+    {{else if .Source}}<span class="trace-by">from <a href="{{clientURL .Source}}" hx-get="{{clientURL .Source}}" hx-target="#content" hx-push-url="true">{{.Source}}</a></span>{{end}}
+    {{if .Repeat}}<span class="trace-by">shown above</span>
+    {{else if .Declared}}<span class="lv" hx-get="/metrics/{{path .Name}}/lastvalue" hx-trigger="revealed, check" hx-swap="innerHTML"><span class="text-secondary">…</span></span>{{end}}
+    {{if .Cut}}<span class="trace-by">not expanded (limit) — trace from here</span>{{end}}
+    <a class="trace-details" href="/metrics/{{path .Name}}" hx-get="/metrics/{{path .Name}}" hx-target="#content" hx-push-url="true">details</a>
   </div>
   {{range .Problems}}<div class="trace-problem {{.Level}}">{{.Text}}</div>{{end}}
-  {{if .Consumers}}<div class="trace-consumers small">consumed by {{range .Consumers}}<a class="badge text-bg-light border text-decoration-none fw-normal" href="{{clientURL .}}" hx-get="{{clientURL .}}" hx-target="#content" hx-push-url="true">{{.}}</a> {{end}}</div>{{end}}
-  {{if .Children}}<ul class="trace-tree">{{range .Children}}{{template "trace_node" .}}{{end}}</ul>{{end}}
+  {{if .Consumers}}<div class="trace-consumers">consumed by {{range $i, $c := .Consumers}}{{if $i}}, {{end}}<a href="{{clientURL $c}}" hx-get="{{clientURL $c}}" hx-target="#content" hx-push-url="true">{{$c}}</a>{{end}}</div>{{end}}
+  {{if or .Children .Quiet}}<ul class="trace-tree">{{range .Children}}{{template "trace_node" .}}{{end}}
+  {{if .Quiet}}<li class="trace-node"><details class="trace-quiet"><summary>{{len .Quiet}} {{if .Children}}more {{end}}without problems</summary><ul class="trace-tree">{{range .Quiet}}{{template "trace_node" .}}{{end}}</ul></details></li>{{end}}
+  </ul>{{end}}
 </li>
 {{end}}
 
@@ -20,14 +22,19 @@
 <div class="page-head">
   <div><a class="crumb" href="/metrics/{{path .Name}}{{if .Back}}?back={{urlquery .Back}}{{end}}" hx-get="/metrics/{{path .Name}}{{if .Back}}?back={{urlquery .Back}}{{end}}" hx-target="#content" hx-push-url="true">{{.Name}}</a>
     <h1>Trace</h1>
-    <div class="page-meta">What the metric is computed from, and what is built on it. A red marker means a node that may explain missing data.</div></div>
-  <div class="page-actions"><button type="button" class="btn btn-outline-secondary" onclick="document.querySelectorAll('.lv').forEach(e=>htmx.trigger(e,'check'))">Check all values</button></div>
+    <div class="page-meta">Where the data of this metric comes from, and what builds on it. Values load as rows come into view.</div></div>
 </div>
-{{if .Limited}}<div class="alert alert-warning">The trace is large and was cut off; trace from a node further down to see more.</div>{{end}}
-<section class="panel"><div class="panel-title"><b>Depends on</b><span>{{if .UpErrors}}<span class="badge text-bg-danger">{{.UpErrors}} with problems</span>{{else}}no problems found{{end}}</span></div>
-<div class="trace"><ul class="trace-tree trace-root">{{template "trace_node" .Up}}</ul></div></section>
-<section class="panel"><div class="panel-title"><b>Used by</b><span>{{if .DownErrors}}<span class="badge text-bg-danger">{{.DownErrors}} with problems</span>{{else}}no problems found{{end}}</span></div>
-<div class="trace"><ul class="trace-tree trace-root">{{template "trace_node" .Down}}</ul></div></section>
+<section class="trace-verdict">
+{{if .Causes}}<h2>{{if eq (len .Causes) 1}}Likely cause{{else}}Possible causes{{end}}</h2>
+<ul class="trace-causes">{{range .Causes}}<li><span class="trace-status trace-error" aria-hidden="true"></span><span><a href="/metrics/{{path .Name}}/trace" hx-get="/metrics/{{path .Name}}/trace" hx-target="#content" hx-push-url="true">{{.Name}}</a>: {{.Text}}</span></li>{{end}}
+{{with .MoreCauses}}<li class="text-secondary">{{.}} more below</li>{{end}}</ul>
+{{else}}<p class="trace-ok"><span class="trace-status" aria-hidden="true"></span>Nothing upstream explains missing data. If values below are old, the problem is in a database or a dashboard.</p>{{end}}
+</section>
+{{if .Limited}}<p class="text-secondary">The trace is large and was cut off; trace from a node further down to see more.</p>{{end}}
+<h2 class="section-title">Depends on <span class="section-count">{{if .UpErrors}}{{.UpErrors}} with errors{{end}}</span></h2>
+<ul class="trace-tree trace-root">{{template "trace_node" .Up}}</ul>
+<h2 class="section-title">Used by <span class="section-count">{{if .DownErrors}}{{.DownErrors}} with errors{{end}}</span></h2>
+<ul class="trace-tree trace-root">{{template "trace_node" .Down}}</ul>
 {{end}}
 
 {{define "metric_source_config"}}
