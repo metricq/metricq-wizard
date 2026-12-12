@@ -511,6 +511,7 @@ func TestUserFromProxy(t *testing.T) {
 func TestEnsureChangesDBIsIdempotent(t *testing.T) {
 	s, fake := testService(t)
 	delete(fake.dbs, changesDB)
+	delete(fake.dbs, "config_backup")
 	for i := 0; i < 3; i++ {
 		if err := s.ensureChangesDB(context.Background()); err != nil {
 			t.Fatalf("run %d: %v", i, err)
@@ -518,6 +519,9 @@ func TestEnsureChangesDBIsIdempotent(t *testing.T) {
 	}
 	if rev := fake.dbs[changesDB]["_design/changes"]["_rev"]; rev != "1-x" {
 		t.Fatalf("design document rewritten: rev %v", rev)
+	}
+	if _, ok := fake.dbs["config_backup"]; !ok {
+		t.Fatal("config_backup not created")
 	}
 }
 

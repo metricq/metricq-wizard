@@ -50,7 +50,9 @@ WIZARD_BROWSER_SHOW=1 go test -tags browser -run Browser ./...   # watch the bro
 ```
 
 On the first run go-rod downloads a Chromium (about 150 MB) to
-`~/.cache/rod`. Without a reachable RabbitMQ the tests are skipped. Each test
+`~/.cache/rod`. Without a reachable RabbitMQ the tests are skipped, as are
+the topology test without a topology and the catalog test with fewer than
+two metrics; with `WIZARD_BROWSER_REQUIRE=1` these fail instead. Each test
 connects with its own token (`metricq-wizard-browsertest-…`, the RPC queue is
 exclusive) and creates its own documents with the token prefix
 `browsertest-`; they are removed afterwards together with their backups and
@@ -69,6 +71,27 @@ The helpers (`open`, `click`, `clickText`, `apply`, `settle`, `layoutIntact`,
 `noErrors`, `configFixture`) are meant for further scenarios: `settle` waits
 until HTMX has no request or swap in progress, and every page records
 JavaScript errors and failed HTMX requests for `noErrors`.
+
+## Continuous integration
+
+`.github/workflows/tests.yml` runs on every push to `main` and every pull
+request:
+
+- **unit:** `gofmt`, `go vet` (also with the `browser` tag), `go test`, the
+  Node checks and tests, and `scripts/update-vendor.sh --verify`.
+- **browser:** checks out [metricq](https://github.com/metricq/metricq) and
+  starts from its `docker-compose-development.yml` only RabbitMQ, CouchDB
+  (with `couchdb-setup`), the manager, `metricq-source-rabbitmq` and
+  `db-hta-dummy`: a fresh MetricQ whose catalog has metrics and whose
+  topology has an edge. It waits until their queues exist and the manager
+  has stored metadata, then runs the browser tests with
+  `WIZARD_BROWSER_REQUIRE=1`. Chromium is cached by `go.sum`; on failure the
+  job prints the container logs.
+
+To reproduce the browser job next to a running development environment,
+start the same services under another project name with other ports (a
+compose override with `ports: !override`) and point `METRICQ_SERVER`,
+`COUCHDB_URL` and `RABBITMQ_API_URL` at them.
 
 ## Manual testing against a local MetricQ
 

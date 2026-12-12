@@ -1,0 +1,100 @@
+name: Tests
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Go
+        run: |
+          test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+          go vet ./...
+          go vet -tags browser ./...
+          go test ./...
+
+      - name: JavaScript
+        run: |
+          for script in web/live.js web/combinator.js web/topology.js web/ui.js web/workspace.js; do node --check "$script"; done
+          node tests/workspace.test.cjs
+          node tests/combinator.test.cjs
+
+      - name: Vendored libraries
+        run: scripts/update-vendor.sh --verify
+
+  browser:
+    # Clicks through the UI (browser_test.go) against a MetricQ started from
+    # the development compose file of github.com/metricq/metricq: RabbitMQ,
+    # CouchDB, the manager, one source and one database, so the catalog has
+    # metrics and the topology has an edge.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/checkout@v7
+        with:
+          repository: metricq/metricq
+          path: metricq
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Cache Chromium for go-rod
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/rod
+          key: rod-${{ runner.os }}-${{ hashFiles('go.sum') }}
+
+      - name: Start MetricQ
+        working-directory: metricq
+        run: |
+          # couchdb-setup mounts a config from a sibling checkout we do not need
+          mkdir -p ../metricq-db-hta-s3/docker
+          echo '{}' > ../metricq-db-hta-s3/docker/db-hta-s3-dummy.json
+          docker compose -f docker-compose-development.yml up -d --quiet-pull \
+            rabbitmq-server couchdb-server couchdb-setup metricq-manager \
+            metricq-source-rabbitmq db-hta-dummy
+
+      - name: Wait for MetricQ
+        run: |
+          queues() { curl -fsS -u admin:admin 'http://localhost:15672/api/queues?columns=name' 2>/dev/null; }
+          metrics() { curl -fsS 'http://admin:admin@localhost:5984/metadata/_all_docs?limit=0' 2>/dev/null | sed -n 's/.*"total_rows":\([0-9]*\).*/\1/p'; }
+          for i in $(seq 1 90); do
+            q=$(queues || true); n=$(metrics || true)
+            if echo "$q" | grep -q '"manager-rpc"' && echo "$q" | grep -q '"source-rabbitmq-rpc"' \
+               && echo "$q" | grep -q '"db-hta-dummy-data"' && [ "${n:-0}" -ge 2 ]; then
+              echo "MetricQ ready: $n metrics"; exit 0
+            fi
+            sleep 2
+          done
+          echo "MetricQ did not come up"; echo "queues: $q"; echo "metrics: $n"
+          exit 1
+
+      - name: Browser tests
+        env:
+          WIZARD_BROWSER_REQUIRE: "1"
+        run: go test -tags browser -run Browser -count=1 -v ./...
+
+      - name: MetricQ logs
+        if: failure()
+        working-directory: metricq
+        run: docker compose -f docker-compose-development.yml logs --no-color --tail=200

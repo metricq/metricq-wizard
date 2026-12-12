@@ -44,6 +44,17 @@ document.addEventListener('htmx:responseError', e => __wizErrors.push('htmx ' + 
 document.addEventListener('htmx:swapError', e => __wizErrors.push('htmx swap error ' + e.detail.pathInfo.requestPath));
 document.addEventListener('htmx:targetError', e => __wizErrors.push('htmx target missing: ' + e.detail.target));`
 
+// skipUnlessRequired skips a test whose environment is missing something;
+// with WIZARD_BROWSER_REQUIRE set (in CI) it fails instead, so a broken
+// environment cannot pass as green.
+func skipUnlessRequired(t *testing.T, format string, args ...any) {
+	t.Helper()
+	if os.Getenv("WIZARD_BROWSER_REQUIRE") != "" {
+		t.Fatalf(format, args...)
+	}
+	t.Skipf(format, args...)
+}
+
 func newBrowserEnv(t *testing.T) *browserEnv {
 	t.Helper()
 	prefix := fmt.Sprintf("browsertest-%d", time.Now().UnixNano()%1_000_000_000)
@@ -57,7 +68,7 @@ func newBrowserEnv(t *testing.T) *browserEnv {
 	// the connection lives as long as this context, as in main
 	svc, err := newService(context.Background(), cfg)
 	if err != nil {
-		t.Skipf("MetricQ development environment not reachable: %v", err)
+		skipUnlessRequired(t, "MetricQ development environment not reachable: %v", err)
 	}
 	t.Cleanup(svc.Close)
 	handler, err := newHandler(svc, cfg)
@@ -402,13 +413,13 @@ func TestBrowserTopology(t *testing.T) {
 	page := e.open("/clients/dependencies")
 	e.layoutIntact(page)
 	if _, err := page.Timeout(10 * time.Second).Element(".topology-svg a.topology-node"); err != nil {
-		t.Skipf("the development environment has no topology to test: %v", err)
+		skipUnlessRequired(t, "the development environment has no topology to test: %v", err)
 	}
 	all := len(page.MustElements(".topology-svg .topology-node"))
 	// a source that sends to someone, taken from the graph data
 	source := page.MustEval(`() => { const g = JSON.parse(document.querySelector('.topology').dataset.topology); const known = new Set(g.nodes.filter(n => n.known).map(n => n.token)); return (g.edges.find(e => known.has(e.source)) || {}).source || ''; }`).String()
 	if source == "" {
-		t.Skip("no edge from a known client")
+		skipUnlessRequired(t, "no edge from a known client")
 	}
 
 	page.MustElement(".topology-search").MustInput(source)
@@ -472,7 +483,7 @@ func TestBrowserCatalogSelection(t *testing.T) {
 	e.layoutIntact(page)
 	boxes := page.MustElements("[data-select-metric]")
 	if len(boxes) < 2 {
-		t.Skipf("the development environment has %d metrics; 2 are needed", len(boxes))
+		skipUnlessRequired(t, "the development environment has %d metrics; 2 are needed", len(boxes))
 	}
 	names := []string{}
 	for _, box := range boxes[:2] {

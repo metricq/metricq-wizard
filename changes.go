@@ -580,10 +580,14 @@ func (s *service) changes(ctx context.Context, token string, limit int) ([]*chan
 	return out, nil
 }
 
-// ensureChangesDB creates the changes database and its view if missing.
+// ensureChangesDB creates the changes database and its view if missing, and
+// the backup database: a MetricQ installed without the legacy wizard has no
+// config_backup, and no change could be applied without a backup.
 func (s *service) ensureChangesDB(ctx context.Context) error {
-	if err := s.couch.request(ctx, "PUT", "/"+changesDB, nil, nil); err != nil && !strings.Contains(err.Error(), "412") {
-		return err
+	for _, db := range []string{changesDB, "config_backup"} {
+		if err := s.couch.request(ctx, "PUT", "/"+db, nil, nil); err != nil && !strings.Contains(err.Error(), "412") {
+			return err
+		}
 	}
 	design := map[string]any{"language": "javascript", "views": map[string]any{
 		"by_token": map[string]any{"map": `function (doc) {
