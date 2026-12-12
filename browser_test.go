@@ -569,7 +569,9 @@ func TestBrowserInspectorInView(t *testing.T) {
 			skipUnlessRequired(t, "the development environment has %d metrics; 10 are needed for a long list", len(links))
 		}
 		last := links[len(links)-1]
-		last.MustScrollIntoView().MustClick()
+		last.MustScrollIntoView()
+		before := last.MustEval(`() => this.getBoundingClientRect().top`).Num()
+		last.MustClick()
 		if _, err := page.Timeout(10 * time.Second).Element("#metric-inspector:not([hidden]) h2"); err != nil {
 			t.Fatalf("width %d: no details after clicking the last metric: %v", width, err)
 		}
@@ -579,10 +581,10 @@ func TestBrowserInspectorInView(t *testing.T) {
 		if top, bottom, height := box[0].Num(), box[1].Num(), box[2].Num(); top < 0 || bottom > height {
 			t.Errorf("width %d: the details heading is out of view (top %.0f, bottom %.0f, viewport %.0f)", width, top, bottom, height)
 		}
-		if width > 720 {
-			// beside the list: the list stays where it was
-			if top := last.MustEval(`() => this.getBoundingClientRect().top`).Num(); top < 0 || top > box[2].Num() {
-				t.Errorf("width %d: the clicked metric scrolled out of view (top %.0f)", width, top)
+		if width >= 1100 {
+			// beside the list: the list does not move (the column is reserved)
+			if top := last.MustEval(`() => this.getBoundingClientRect().top`).Num(); top < before-2 || top > before+2 {
+				t.Errorf("width %d: the clicked metric moved from %.0f to %.0f", width, before, top)
 			}
 		}
 		e.noErrors(page)
