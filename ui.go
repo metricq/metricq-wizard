@@ -23,7 +23,6 @@ type ui struct {
 	templates *template.Template
 }
 type uiPage struct {
-	Nav                         string
 	Title, WebviewURL, CodexURL string
 	Body                        template.HTML
 }
@@ -406,7 +405,7 @@ func (u *ui) render(w http.ResponseWriter, r *http.Request, name, title string, 
 		_, _ = w.Write(body.Bytes())
 		return
 	}
-	if err := u.templates.ExecuteTemplate(w, "base", uiPage{Nav: navigationArea(r.URL.Path), Title: title, WebviewURL: u.service.cfg.WebviewURL, CodexURL: u.service.cfg.CodexURL, Body: template.HTML(body.String())}); err != nil {
+	if err := u.templates.ExecuteTemplate(w, "base", uiPage{Title: title, WebviewURL: u.service.cfg.WebviewURL, CodexURL: u.service.cfg.CodexURL, Body: template.HTML(body.String())}); err != nil {
 		apiError(w, 500, err)
 	}
 }
@@ -1396,18 +1395,6 @@ func (u *ui) saveCombinator(w http.ResponseWriter, r *http.Request) {
 	u.preview(w, r, plan, err)
 }
 
-func navigationArea(path string) string {
-	switch {
-	case strings.HasPrefix(path, "/clients"), strings.HasPrefix(path, "/sources"), strings.HasPrefix(path, "/workshop"):
-		return "clients"
-	case strings.HasPrefix(path, "/cluster"), strings.HasPrefix(path, "/inbox"), strings.HasPrefix(path, "/rules"):
-		return "operations"
-	case strings.HasPrefix(path, "/changes"):
-		return "changes"
-	default:
-		return "metrics"
-	}
-}
 func clientURL(token string) string { return "/clients/" + url.PathEscape(token) }
 func (u *ui) metricFilters(w http.ResponseWriter, r *http.Request) {
 	q := parseCatalogQuery(r.URL.Query())
