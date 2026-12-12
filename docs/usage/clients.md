@@ -36,6 +36,11 @@ routing key is bound to a data queue of the second client on `metricq.data`.
 The edge weight is the number of such metrics. *Show dependency table* lists
 the same edges as a table. Wildcard bindings (`#`) are not counted here.
 
+The edges need the `source` of every metric, so the
+[health scan](cluster-health.md), which reads all metadata anyway, computes
+them; the page shows the state of the last scan with its time (the first scan
+runs a minute after the wizard starts).
+
 ## Client page
 
 `/clients/<token>` has no tabs: first the metrics, then a section *Client*

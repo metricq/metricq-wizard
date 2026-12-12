@@ -33,6 +33,7 @@ type service struct {
 	issueCache   issueCache
 	bindings     bindingCache
 	dbConfigs    dbConfigCache
+	topology     topologyState
 	jobs         jobStore
 	pending      pendingStore
 	facets       facetCache

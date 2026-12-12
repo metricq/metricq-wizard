@@ -27,7 +27,8 @@ func TestUITemplatesRender(t *testing.T) {
 		{"metric_consumers", metricPage{Name: "x", Consumers: []string{"sink-x"}}},
 		{"metric_storage", metricPage{Name: "x", Database: "db-main"}},
 		{"clients", clientsPage{Clients: []uiClient{{ID: "sink-x", Active: true}}}},
-		{"client_dependencies", clientsPage{Dependencies: []dependencyEdge{{Source: "source-x", Consumer: "sink-x", Count: 1}}}},
+		{"client_dependencies", clientsPage{Dependencies: []dependencyEdge{{Source: "source-x", Consumer: "sink-x", Count: 1}}, DependencyTime: time.Now()}},
+		{"client_dependencies", clientsPage{DependencyError: "no scan yet"}},
 		{"client_detail", clientPage{Token: "sink-x", Config: map[string]any{"type": "sink"}}},
 		{"client_detail", clientPage{Token: "grafana", Missing: true, Discovery: map[string]any{"hostname": "h"}}},
 		{"clients", clientsPage{Round: &discoveryRound{Time: "2026-10-05T10:00:00Z"}, Show: "silent", Clients: []uiClient{{ID: "sink-x", Configured: true, Discovered: true}, {ID: "grafana", Discovered: true, Active: true}}}},
@@ -88,7 +89,7 @@ func TestDependencyWheelMarkup(t *testing.T) {
 	}
 	w := httptest.NewRecorder()
 	r := httptest.NewRequest("GET", "/clients/dependencies", nil)
-	u.render(w, r, "client_dependencies", "Dependencies", clientsPage{Dependencies: []dependencyEdge{{Source: "source-x", Consumer: "sink-x", Count: 7}}})
+	u.render(w, r, "client_dependencies", "Dependencies", clientsPage{Dependencies: []dependencyEdge{{Source: "source-x", Consumer: "sink-x", Count: 7}}, DependencyTime: time.Now()})
 	body := w.Body.String()
 	if !strings.Contains(body, `<script src="/topology.js" defer></script>`) {
 		t.Fatal("base page does not load topology script")

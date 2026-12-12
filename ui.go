@@ -79,6 +79,8 @@ type clientsPage struct {
 	Clients                         []uiClient
 	Dependencies                    []dependencyEdge
 	DependencyError                 string
+	// DependencyTime is when the last health scan computed the edges.
+	DependencyTime time.Time
 }
 type dependencyEdge struct {
 	Source   string `json:"source"`
@@ -836,17 +838,14 @@ func (u *ui) clients(w http.ResponseWriter, r *http.Request) {
 	}
 }
 func (u *ui) clientDependencies(w http.ResponseWriter, r *http.Request) {
-	all, _, err := u.clientList(r.Context())
-	if err != nil {
-		u.render(w, r, "client_dependencies", "Dependencies", clientsPage{DependencyError: err.Error()})
-		return
+	t := &u.service.topology
+	t.mu.Lock()
+	page := clientsPage{Dependencies: t.edges, DependencyError: t.err, DependencyTime: t.at}
+	t.mu.Unlock()
+	if page.DependencyTime.IsZero() && page.DependencyError == "" {
+		page.DependencyError = "The topology is computed by the health scan, the first one a minute after the wizard starts (or Problems → Scan now)."
 	}
-	edges, err := u.dependencies(r.Context(), all)
-	if err != nil {
-		u.render(w, r, "client_dependencies", "Dependencies", clientsPage{DependencyError: err.Error()})
-		return
-	}
-	u.render(w, r, "client_dependencies", "Dependencies", clientsPage{Dependencies: edges})
+	u.render(w, r, "client_dependencies", "Dependencies", page)
 }
 
 func metricSource(metadata map[string]any) (string, bool) {
@@ -862,20 +861,36 @@ func metricSource(metadata map[string]any) (string, bool) {
 	return source, source != ""
 }
 
-func (u *ui) dependencies(ctx context.Context, clients []uiClient) ([]dependencyEdge, error) {
-	metadata, err := u.service.couch.list(ctx, "metadata")
+// topologyState holds the client dependency edges, computed by the health
+// scan, which reads all metadata anyway; computing them per page view would
+// read hundreds of thousands of metadata documents each time.
+type topologyState struct {
+	mu    sync.Mutex
+	edges []dependencyEdge
+	at    time.Time
+	err   string
+}
+
+// updateTopology computes the edges from the metadata of a scan.
+func (s *service) updateTopology(ctx context.Context, metadata []map[string]any) {
+	edges, err := func() ([]dependencyEdge, error) {
+		bindings, err := s.rabbitBindings(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("RabbitMQ bindings: %w", err)
+		}
+		tokens, err := s.knownClientTokens(ctx)
+		if err != nil {
+			return nil, err
+		}
+		return buildDependencyEdges(metadata, bindings, tokens), nil
+	}()
+	s.topology.mu.Lock()
+	defer s.topology.mu.Unlock()
 	if err != nil {
-		return nil, fmt.Errorf("CouchDB metadata: %w", err)
+		s.topology.err = err.Error()
+		return
 	}
-	bindings, err := u.service.rabbitBindings(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("RabbitMQ bindings: %w", err)
-	}
-	tokens := make([]string, 0, len(clients))
-	for _, client := range clients {
-		tokens = append(tokens, client.ID)
-	}
-	return buildDependencyEdges(metadata, bindings, tokens), nil
+	s.topology.edges, s.topology.at, s.topology.err = edges, time.Now(), ""
 }
 
 func buildDependencyEdges(metadata []map[string]any, bindings []rabbitBinding, tokens []string) []dependencyEdge {

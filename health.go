@@ -366,6 +366,7 @@ func (s *service) healthScan(ctx context.Context) error {
 		return err
 	}
 	checker.aliases = s.databaseAliases(ctx)
+	s.updateTopology(ctx, metadata)
 	exists := map[string]bool{}
 	historic := []map[string]any{}
 	for _, m := range metadata {
