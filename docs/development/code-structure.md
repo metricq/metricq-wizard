@@ -18,6 +18,7 @@ ui_sources.go        UI: source workbench (items, settings, metrics) driven by t
 ui_nav.go            UI: sidebar links and badges
 ui_search.go         UI: search dialog findings (clients and metrics, grouped by kind)
 database_view.go     readable view of a db-* configuration (settings, stored metrics, intervals)
+combined_view.go     Combined page: combinator sections, paged combined metrics with worker state
 source_locate.go     ranks source configuration entries by name parts shared with a metric
 rate.go              declared and measured sampling rate, rate text
 issue_explain.go     plain-text explanation of every health issue type

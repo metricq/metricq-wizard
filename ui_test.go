@@ -58,13 +58,16 @@ func TestUITemplatesRender(t *testing.T) {
 		{"metric_detail", metricPage{Name: "m", Metadata: map[string]any{"site": "b"}}},
 		{"overview", overviewPage{Metrics: 10, Undecided: 2, Clients: 3, Answering: 2, Silent: 1, Errors: 1, Attention: []attentionItem{{Severity: "error", Title: "No recent data", Scope: "m", Href: "/metrics/m"}}, Changes: []*changeRecord{{ID: "c1", Summary: "s", Status: "failed", Time: "2026-10-05T10:00:00Z"}}}},
 		{"overview", overviewPage{MetricsError: true}},
-		{"combined", workshopPage{Combinators: []map[string]any{{"id": "transformer-c", "metrics": map[string]any{"x": map[string]any{"expression": map[string]any{"operation": "sum", "inputs": []any{"a", "b"}}}}}}, States: map[string]map[string]combinatorStatus{}, StateErrors: map[string]string{}}},
+		{"combined", combinedOverview{Tokens: []string{"transformer-c"}}},
+		{"combined", combinedOverview{Error: "couch down"}},
+		{"combined_metrics", buildCombinedPage("transformer-c", map[string]any{"metrics": map[string]any{"x": map[string]any{"expression": map[string]any{"operation": "sum", "inputs": []any{"a", "b"}}}, "y": map[string]any{}}}, map[string]combinatorStatus{"x": {}}, "", false, 0)},
+		{"combined_metrics", combinedPage{Token: "transformer-c", All: 3, StateError: "timeout"}},
 		{"combinator_editor", combinatorEditorPage{Token: "transformer-c", Name: "x", Expression: `{"operation":"sum","inputs":["a"]}`, Existing: true, Unit: "W", Status: &combinatorStatus{LastError: "boom", WaitingFor: []string{"a"}, LastOutput: time.Now()}}},
 		{"combine_dialog", combineDialogPage{Transformers: []string{"transformer-c"}}},
 		{"combine_dialog", combineDialogPage{}},
 		{"metric_trace", tracePage{Name: "x", Up: &traceNode{Name: "x", Declared: true}, Down: &traceNode{Name: "x", Declared: true}, Causes: []traceCause{{Name: "a", Text: "Source s does not answer discovery."}}, FreshAt: time.Now().Add(-time.Minute)}},
 		{"metric_trace", tracePage{Name: "x", Up: &traceNode{Name: "x", Declared: true}, Down: &traceNode{Name: "x", Declared: true}, Causes: []traceCause{{Name: "a", Text: "Source s does not answer discovery."}}, MoreCauses: 2}},
-		{"workshop", workshopPage{Combinators: []map[string]any{{"id": "transformer-c", "metrics": map[string]any{"x": map[string]any{}, "y": map[string]any{}}}}, States: map[string]map[string]combinatorStatus{"transformer-c": {"x": {}}}, StateErrors: map[string]string{}}},
+		{"workshop", workshopPage{Combinators: []map[string]any{{"id": "transformer-c", "metrics": map[string]any{"x": map[string]any{}, "y": map[string]any{}}}}}},
 		{"combinator_editor", combinatorEditorPage{Token: "transformer-combinator", Name: "x", Expression: `{"operation":"sum","inputs":[]}`}},
 	}
 	for _, test := range tests {

@@ -122,10 +122,9 @@ browser receives one page. Bindings come from the 30 s cache.
    *New combined metric* or select inputs in Metrics → *Combine…*.
 2. The editor checks inputs and the expression, review, apply.
 
-At scale: the worker states of all combinators are requested in parallel.
-
-Open: the page shows every combined metric of every combinator at once; with
-thousands it needs folding or paging per combinator.
+At scale: each combinator loads its own table, paged (50) and filtered on the
+server, with *only with problems*; the worker states are requested in
+parallel by these fragments.
 
 ## W8 Undo a change
 

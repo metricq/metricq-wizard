@@ -311,10 +311,6 @@ type workshopPage struct {
 	LoadedOf                        int
 	Metrics                         []uiMetric
 	Sources, Databases, Combinators []map[string]any
-	// States holds the worker states per transformer (only those with a
-	// state address); StateErrors why a state could not be read.
-	States      map[string]map[string]combinatorStatus
-	StateErrors map[string]string
 }
 
 // Storable counts the loaded metrics that can still be assigned to a
@@ -486,6 +482,8 @@ func (u *ui) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		u.issues(w, r)
 	case p == "/combined" && r.Method == http.MethodGet:
 		u.combined(w, r)
+	case strings.HasPrefix(p, "/combined/") && r.Method == http.MethodGet:
+		u.combinedMetrics(w, r, strings.TrimPrefix(p, "/combined/"))
 	case p == "/nav/counts" && r.Method == http.MethodGet:
 		u.navCounts(w, r)
 	case p == "/search/quick" && r.Method == http.MethodGet:
@@ -1272,32 +1270,6 @@ func (u *ui) workshop(w http.ResponseWriter, r *http.Request) {
 	u.render(w, r, "workshop", "Store metrics", page)
 }
 
-// combined lists the combined metrics of every transformer with the worker
-// state of its combinator.
-func (u *ui) combined(w http.ResponseWriter, r *http.Request) {
-	combs, _ := configsByPrefix(r.Context(), u.service.couch, "transformer-")
-	page := workshopPage{Combinators: combs, States: map[string]map[string]combinatorStatus{}, StateErrors: map[string]string{}}
-	// ask the combinators at the same time: each may take up to its timeout
-	var mu sync.Mutex
-	var wg sync.WaitGroup
-	for _, comb := range combs {
-		token := fmt.Sprint(comb["id"])
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			states, err := u.service.combinatorState(r.Context(), token)
-			mu.Lock()
-			defer mu.Unlock()
-			if err != nil {
-				page.StateErrors[token] = err.Error()
-			} else if states != nil {
-				page.States[token] = states
-			}
-		}()
-	}
-	wg.Wait()
-	u.render(w, r, "combined", "Combined metrics", page)
-}
 func (u *ui) workshopMetricTable(w http.ResponseWriter, r *http.Request) {
 	q, source, load, loadID := r.URL.Query().Get("q"), r.URL.Query().Get("source"), r.URL.Query().Get("load"), r.URL.Query().Get("load_id")
 	if r.Header.Get("HX-Request") == "true" {

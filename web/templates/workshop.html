@@ -31,26 +31,43 @@
 <div class="page-head">
   <div><h1>Combined metrics</h1><div class="page-meta">Metrics computed from other metrics by a combinator. To create one from a selection, select the inputs under Metrics and choose <b>Combine…</b>.</div></div>
 </div>
-<div>
-  {{range .Combinators}}{{$token := index . "id"}}{{$states := index $.States $token}}
-  <section class="panel combinator-panel">
-    <div class="panel-title"><span><b>{{$token}}</b> <a class="small ms-2" href="{{clientURL $token}}" hx-get="{{clientURL $token}}" hx-target="#content" hx-push-url="true">client</a></span>
-      <a class="btn btn-sm btn-primary" href="/workshop/combinators/{{path $token}}/_new" hx-get="/workshop/combinators/{{path $token}}/_new" hx-target="#content" hx-push-url="true">+ New combined metric</a></div>
-    {{with index $.StateErrors $token}}<div class="alert alert-warning m-3">Worker state unavailable: {{.}}</div>{{end}}
-    {{$metrics := index . "metrics"}}
-    {{if $metrics}}<div class="table-scroll"><table class="table table-hover align-middle mb-0">
-      <thead><tr><th>Metric</th><th>Computed as</th><th>Unit</th><th>Worker</th><th></th></tr></thead>
-      <tbody>{{range $name, $entry := $metrics}}<tr>
-        <td><a class="metric-name" href="/workshop/combinators/{{path $token}}/{{path $name}}" hx-get="/workshop/combinators/{{path $token}}/{{path $name}}" hx-target="#content" hx-push-url="true">{{breakable $name}}</a></td>
-        <td class="small">{{exprSummary (index $entry "expression")}}</td>
-        <td>{{with index $entry "metadata"}}{{index . "unit"}}{{end}}</td>
-        <td>{{if $states}}{{with worker $states $name}}{{template "combinator_chip" .}}{{else}}<span class="badge text-bg-danger" title="the combinator reports no worker for this metric; reconfigure it">no worker</span>{{end}}{{else}}<span class="text-secondary small">unknown</span>{{end}}</td>
-        <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="/metrics/{{path $name}}/trace" hx-get="/metrics/{{path $name}}/trace" hx-target="#content" hx-push-url="true">Trace</a></td>
-      </tr>{{end}}</tbody></table></div>
-    {{else}}<div class="empty-state">No combined metrics configured.</div>{{end}}
-  </section>{{else}}<section class="panel empty-state">No combinator configuration (<code>transformer-…</code>) exists. Create one under <a href="/clients" hx-get="/clients" hx-target="#content" hx-push-url="true">All clients</a>.</section>{{end}}
-</div>
+{{with .Error}}<p class="text-danger">The combinator configurations could not be read: {{.}}</p>{{end}}
+{{range .Tokens}}
+<section class="combinator-block">
+  <form class="table-tools" hx-get="/combined/{{path .}}" hx-target="next .combined-rows" hx-swap="morph:outerHTML" hx-trigger="input delay:250ms, change, submit" hx-sync="this:replace">
+    <h2 class="section-title m-0">{{.}} <a class="small fw-normal ms-2" href="{{clientURL .}}" hx-get="{{clientURL .}}" hx-target="#content" hx-push-url="true">client</a></h2>
+    <span class="d-flex gap-3 align-items-center ms-auto">
+      <label class="form-check small mb-0"><input class="form-check-input" type="checkbox" name="problems" value="1"> <span class="form-check-label">only with problems</span></label>
+      <input class="form-control form-control-sm" type="search" name="q" placeholder="Filter…" style="width:16rem" aria-label="Filter the combined metrics of {{.}}" autocomplete="off">
+      <a class="btn btn-sm btn-outline-secondary" href="/workshop/combinators/{{path .}}/_new" hx-get="/workshop/combinators/{{path .}}/_new" hx-target="#content" hx-push-url="true">+ New combined metric</a>
+    </span>
+  </form>
+  <div class="combined-rows" hx-get="/combined/{{path .}}" hx-trigger="load" hx-swap="outerHTML"><p class="text-secondary">Loading its metrics and worker states…</p></div>
+</section>
+{{else}}<p class="empty-state">No combinator configuration (<code>transformer-…</code>) exists. Create one under <a href="/clients" hx-get="/clients" hx-target="#content" hx-push-url="true">All clients</a>.</p>{{end}}
 {{end}}
+
+{{define "combined_metrics"}}<div class="combined-rows">
+{{with .StateError}}<p class="text-secondary small">Worker states unavailable: {{.}}</p>{{end}}
+{{if .Rows}}<div class="panel"><div class="table-scroll"><table class="table table-hover align-middle mb-0">
+  <thead><tr><th>Metric</th><th>Computed as</th><th>Unit</th><th>Worker</th><th></th></tr></thead>
+  <tbody>{{range .Rows}}<tr>
+    <td><a class="metric-name" href="/workshop/combinators/{{path $.Token}}/{{path .Name}}" hx-get="/workshop/combinators/{{path $.Token}}/{{path .Name}}" hx-target="#content" hx-push-url="true">{{breakable .Name}}</a></td>
+    <td class="small">{{.Summary}}</td>
+    <td>{{.Unit}}</td>
+    <td>{{if not $.HasStates}}<span class="text-secondary small">unknown</span>{{else}}{{with .Worker}}{{template "combinator_chip" .}}{{else}}<span class="badge text-bg-danger" title="the combinator reports no worker for this metric; reconfigure it">no worker</span>{{end}}{{end}}</td>
+    <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="/metrics/{{path .Name}}/trace" hx-get="/metrics/{{path .Name}}/trace" hx-target="#content" hx-push-url="true">Trace</a></td>
+  </tr>{{end}}</tbody></table></div></div>
+<div class="pager-row">
+  <span class="text-secondary small">{{.First}}–{{.Last}} of {{.Total}}{{if ne .Total .All}} matching ({{.All}} defined){{end}}{{if .Problems}} · {{.Problems}} with problems{{end}}</span>
+  <span class="d-flex gap-2">
+    {{if gt .Offset 0}}<button type="button" class="btn btn-sm btn-outline-secondary" hx-get="/combined/{{path .Token}}?q={{urlquery .Query}}{{if .OnlyProblems}}&problems=1{{end}}&offset={{.PrevOffset}}" hx-target="closest .combined-rows" hx-swap="outerHTML">← Previous</button>{{end}}
+    {{if ge .NextOffset 0}}<button type="button" class="btn btn-sm btn-outline-secondary" hx-get="/combined/{{path .Token}}?q={{urlquery .Query}}{{if .OnlyProblems}}&problems=1{{end}}&offset={{.NextOffset}}" hx-target="closest .combined-rows" hx-swap="outerHTML">Next →</button>{{end}}
+  </span>
+</div>
+{{else if .All}}<p class="empty-state">No combined metric matches.</p>
+{{else}}<p class="empty-state">No combined metrics configured.</p>{{end}}
+</div>{{end}}
 
 {{define "workshop_metrics"}}
 <form method="post" action="/workshop/database" hx-post="/workshop/database" hx-target="#workshop-message">

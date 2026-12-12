@@ -86,10 +86,14 @@ transformer's configuration ([Metadata ownership](../architecture/metadata-owner
 metrics in its `metrics` map: name, how it is computed in short (*sum of 2
 metrics*, *a − b*), unit, worker state and a link to its
 [trace](metric-library.md#trace). *+ New combined metric* or a click on a
-metric opens the editor (`/workshop/combinators/<token>/<metric>`). The
-worker states of all combinators are requested at the same time, so an
-unreachable combinator delays the page by its timeout (3 s) once, not per
-combinator.
+metric opens the editor (`/workshop/combinators/<token>/<metric>`).
+
+Each combinator loads its table separately (`/combined/<token>`), so the
+worker states are requested in parallel and an unreachable combinator
+(3 s timeout) delays only its own table. A table shows 50 metrics per page,
+sorted by name; *Filter…* (all words must occur in the name) and *only with
+problems* (no worker or a worker error, if the worker state is known) work on
+all metrics of the combinator.
 
 ### Creating from a selection
 
