@@ -41,6 +41,8 @@ ui.go                HTML UI: router, page handlers, health scan, dependency whe
 web/templates/*.html Go templates, one file per page plus fragments
 web/*.js             live chart (uPlot), expression editor, topology filter; ui.js: error toasts and the metric selection; workbench.js: list and table filters
 web/theme.css        MetricQ theme on top of Bootstrap (variables, sidebar shell, dialog)
+web/app.css          page structure and components
+web/design.css       visual rules, loaded last (type, colour, surfaces, status dots)
 web/vendor/          vendored Bootstrap, HTMX and idiomorph with licences and SHA256SUMS
 scripts/             update-vendor.sh: pinned versions, --verify, --record
 tests/               Node regression tests for the expression editor
@@ -103,10 +105,20 @@ their results with idiomorph (`hx-swap="morph:outerHTML"`), which keeps focus
 and scroll position; the live chart of a metric is a uPlot chart fed by the
 `/api/live` WebSocket (last 300 points).
 
-The page is light grey and every box with content is white: panels, lists,
-tables, search and filter forms, alerts, dialogs, code blocks and the chart.
-Form fields are white too. Only the header, badges, buttons and hover states
-are coloured.
+`web/design.css` is loaded last and sets the visual rules; follow them in new
+markup:
+
+- Hierarchy through type and space, not through boxes: one white surface per
+  block of content on a light grey page, hairline borders, no shadows, no
+  decorative colour stripes. Facts of one object (overview counts, metric
+  tiles) form one strip with dividers.
+- Colour means state. Status is a small dot plus a word (every `.badge` is
+  rendered that way: success green, warning amber, danger red, info blue,
+  others grey); the accent blue is for links and the primary action.
+- One primary button per area; header actions are secondary; removing is a
+  red text link that opens the review.
+- Sentence case; no tracked uppercase labels. Tabular figures for numbers.
+- Spacing scale 4, 8, 12, 16, 24, 32, 48 px.
 One scrollbar only: nothing inside a page scrolls vertically. Lists and
 tables grow with the page (long ones are paged on the server instead of
 being put into a scroll box), side panels are not sticky with their own

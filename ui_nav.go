@@ -86,7 +86,7 @@ func (u *ui) overview(w http.ResponseWriter, r *http.Request) {
 				page.Answering++
 			case c.Configured:
 				page.Silent++
-				page.Attention = append(page.Attention, attentionItem{Severity: "warning", Title: "Client not answering", Finding: c.ID + " has a configuration but did not answer the last discovery.", Scope: c.ID, Href: clientURL(c.ID)})
+				page.Attention = append(page.Attention, attentionItem{Severity: "warning", Title: "Clients not answering", Scope: c.ID, Href: clientURL(c.ID)})
 			}
 		}
 	}()
@@ -108,8 +108,13 @@ func (u *ui) overview(w http.ResponseWriter, r *http.Request) {
 		}
 		page.Attention = append(page.Attention, attentionItem{Severity: "error", Title: e.Title, Finding: e.Finding, Scope: scope, Href: href})
 	}
+	// errors first, the same kind together (the page shows one heading per kind)
 	sort.SliceStable(page.Attention, func(i, j int) bool {
-		return page.Attention[i].Severity == "error" && page.Attention[j].Severity != "error"
+		a, b := page.Attention[i], page.Attention[j]
+		if (a.Severity == "error") != (b.Severity == "error") {
+			return a.Severity == "error"
+		}
+		return a.Title < b.Title
 	})
 	if len(page.Attention) > 12 {
 		page.MoreAttention = len(page.Attention) - 12
