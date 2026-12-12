@@ -98,6 +98,95 @@ func (c *couch) list(ctx context.Context, db string) ([]map[string]any, error) {
 	}
 	return out, nil
 }
+
+// list reads every document in full. In production the config db holds
+// documents of several MB and metadata hundreds of thousands of documents:
+// prefer ids, listPrefix or listFields wherever they suffice.
+
+// prefixRange is the _all_docs query for ids starting with prefix.
+func prefixRange(prefix string) string {
+	start, _ := json.Marshal(prefix)
+	end, _ := json.Marshal(prefix + "￰")
+	return "startkey=" + url.QueryEscape(string(start)) + "&endkey=" + url.QueryEscape(string(end))
+}
+
+// ids returns the ids of the documents starting with prefix ("" for all),
+// without their bodies.
+func (c *couch) ids(ctx context.Context, db, prefix string) ([]string, error) {
+	var r couchRows
+	query := ""
+	if prefix != "" {
+		query = "?" + prefixRange(prefix)
+	}
+	if err := c.request(ctx, "GET", "/"+db+"/_all_docs"+query, nil, &r); err != nil {
+		return nil, err
+	}
+	out := []string{}
+	for _, row := range r.Rows {
+		if !strings.HasPrefix(row.ID, "_") {
+			out = append(out, row.ID)
+		}
+	}
+	return out, nil
+}
+
+// listPrefix reads the documents whose id starts with prefix, e.g. all
+// db-* configurations, without touching the others.
+func (c *couch) listPrefix(ctx context.Context, db, prefix string) ([]map[string]any, error) {
+	var r couchRows
+	if err := c.request(ctx, "GET", "/"+db+"/_all_docs?include_docs=true&"+prefixRange(prefix), nil, &r); err != nil {
+		return nil, err
+	}
+	out := []map[string]any{}
+	for _, row := range r.Rows {
+		if row.Doc != nil && !strings.HasPrefix(row.ID, "_") {
+			row.Doc["id"] = row.ID
+			out = append(out, row.Doc)
+		}
+	}
+	return out, nil
+}
+
+// couchFindPage is the page size of listFields.
+const couchFindPage = 5000
+
+// listFields reads only the given top-level fields of every document
+// (Mango _find with a projection), so large documents are not transferred.
+func (c *couch) listFields(ctx context.Context, db string, fields ...string) ([]map[string]any, error) {
+	out := []map[string]any{}
+	bookmark := ""
+	for {
+		body := map[string]any{
+			"selector": map[string]any{"_id": map[string]any{"$gt": nil}},
+			"fields":   append([]string{"_id"}, fields...),
+			"limit":    couchFindPage,
+		}
+		if bookmark != "" {
+			body["bookmark"] = bookmark
+		}
+		var r struct {
+			Docs     []map[string]any `json:"docs"`
+			Bookmark string           `json:"bookmark"`
+		}
+		if err := c.request(ctx, "POST", "/"+db+"/_find", body, &r); err != nil {
+			return nil, err
+		}
+		for _, doc := range r.Docs {
+			id := fmt.Sprint(doc["_id"])
+			if strings.HasPrefix(id, "_") {
+				continue
+			}
+			delete(doc, "_id")
+			doc["id"] = id
+			out = append(out, doc)
+		}
+		if len(r.Docs) < couchFindPage || r.Bookmark == "" || r.Bookmark == bookmark {
+			return out, nil
+		}
+		bookmark = r.Bookmark
+	}
+}
+
 func (c *couch) get(ctx context.Context, db, id string) (map[string]any, error) {
 	var d map[string]any
 	err := c.request(ctx, "GET", "/"+db+"/"+escaped(id), nil, &d)

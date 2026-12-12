@@ -27,6 +27,59 @@ func TestCouchListUsesIncludeDocsAndSkipsDesignDocs(t *testing.T) {
 	}
 }
 
+func jsonResponse(v any) *http.Response {
+	var body strings.Builder
+	_ = json.NewEncoder(&body).Encode(v)
+	return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body.String())), Header: make(http.Header)}
+}
+
+func TestCouchIDsAndPrefixReadNoOtherDocuments(t *testing.T) {
+	c, _ := newCouch("http://couch.invalid", time.Second)
+	c.client.Transport = roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		q := r.URL.Query()
+		if q.Get("startkey") != `"backup-source-a-"` || q.Get("endkey") != "\"backup-source-a-￰\"" {
+			t.Fatalf("range: %s", r.URL.RawQuery)
+		}
+		if q.Get("include_docs") != "" {
+			t.Fatal("ids must not read documents")
+		}
+		return jsonResponse(map[string]any{"rows": []any{map[string]any{"id": "backup-source-a-2026-01-01T00:00:00"}, map[string]any{"id": "backup-source-a-b-2026-01-02T00:00:00"}}}), nil
+	})
+	s := &service{couch: c}
+	ids, err := s.backupIDs(context.Background(), "source-a")
+	if err != nil || len(ids) != 1 || ids[0] != "backup-source-a-2026-01-01T00:00:00" {
+		t.Fatalf("ids=%v err=%v (backups of source-a-b must not count)", ids, err)
+	}
+}
+
+func TestCouchListFieldsPagesWithBookmark(t *testing.T) {
+	calls := 0
+	c, _ := newCouch("http://couch.invalid", time.Second)
+	c.client.Transport = roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		var body map[string]any
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		if r.URL.Path != "/config/_find" || body["fields"] == nil {
+			t.Fatalf("request %s %v", r.URL.Path, body)
+		}
+		calls++
+		if calls == 1 {
+			docs := make([]any, couchFindPage)
+			for i := range docs {
+				docs[i] = map[string]any{"_id": "c" + strings.Repeat("x", i%3), "type": "source"}
+			}
+			return jsonResponse(map[string]any{"docs": docs, "bookmark": "b1"}), nil
+		}
+		if body["bookmark"] != "b1" {
+			t.Fatalf("second page without bookmark: %v", body)
+		}
+		return jsonResponse(map[string]any{"docs": []any{map[string]any{"_id": "_design/x"}, map[string]any{"_id": "last", "type": "db"}}, "bookmark": "b2"}), nil
+	})
+	docs, err := c.listFields(context.Background(), "config", "type")
+	if err != nil || calls != 2 || len(docs) != couchFindPage+1 || docs[len(docs)-1]["id"] != "last" || docs[0]["_id"] != nil {
+		t.Fatalf("calls=%d len=%d err=%v", calls, len(docs), err)
+	}
+}
+
 type roundTripFunc func(*http.Request) (*http.Response, error)
 
 func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }

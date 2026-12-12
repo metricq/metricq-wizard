@@ -70,6 +70,32 @@ func (f *fakeCouch) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if id == "_all_docs" {
+		var start, end string
+		_ = json.Unmarshal([]byte(r.URL.Query().Get("startkey")), &start)
+		_ = json.Unmarshal([]byte(r.URL.Query().Get("endkey")), &end)
+		ids := []string{}
+		for id := range docs {
+			if docs[id]["_deleted"] != true && id >= start && (end == "" || id <= end) {
+				ids = append(ids, id)
+			}
+		}
+		sort.Strings(ids)
+		rows := []map[string]any{}
+		for _, id := range ids {
+			row := map[string]any{"id": id}
+			if r.URL.Query().Get("include_docs") == "true" {
+				row["doc"] = docs[id]
+			}
+			rows = append(rows, row)
+		}
+		reply(200, map[string]any{"rows": rows})
+		return
+	}
+	if id == "_find" && r.Method == "POST" {
+		var body struct {
+			Fields []string `json:"fields"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&body)
 		ids := []string{}
 		for id := range docs {
 			if docs[id]["_deleted"] != true {
@@ -77,11 +103,17 @@ func (f *fakeCouch) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		sort.Strings(ids)
-		rows := []map[string]any{}
+		out := []map[string]any{}
 		for _, id := range ids {
-			rows = append(rows, map[string]any{"id": id, "doc": docs[id]})
+			doc := map[string]any{"_id": id}
+			for _, field := range body.Fields {
+				if v, ok := docs[id][field]; ok {
+					doc[field] = v
+				}
+			}
+			out = append(out, doc)
 		}
-		reply(200, map[string]any{"rows": rows})
+		reply(200, map[string]any{"docs": out, "bookmark": "end"})
 		return
 	}
 	current, exists := docs[id]

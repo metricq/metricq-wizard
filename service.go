@@ -282,15 +282,15 @@ func (s *service) consumers(ctx context.Context, metric string) ([]string, error
 func (s *service) knownClientTokens(ctx context.Context) ([]string, error) {
 	set := map[string]bool{}
 	for _, database := range []string{"config", "clients"} {
-		docs, err := s.couch.list(ctx, database)
+		ids, err := s.couch.ids(ctx, database, "")
 		if err != nil {
 			if database == "config" {
 				return nil, err
 			}
 			continue
 		}
-		for _, doc := range docs {
-			if id := fmt.Sprint(doc["id"]); id != "" {
+		for _, id := range ids {
+			if id != "" {
 				set[id] = true
 			}
 		}

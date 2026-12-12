@@ -11,7 +11,7 @@ func (s *service) metricDatabase(ctx context.Context, name string) (string, erro
 	return assignments[name], err
 }
 func (s *service) metricDatabases(ctx context.Context, names []string) (map[string]string, error) {
-	docs, err := s.couch.list(ctx, "config")
+	docs, err := s.couch.listPrefix(ctx, "config", "db-")
 	if err != nil {
 		return nil, err
 	}

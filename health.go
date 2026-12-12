@@ -141,16 +141,13 @@ type issueChecker struct {
 // from another metric with "input", mapped to the database.
 func (s *service) databaseAliases(ctx context.Context) map[string]string {
 	aliases := map[string]string{}
-	configs, err := s.couch.list(ctx, "config")
+	configs, err := s.couch.listPrefix(ctx, "config", "db-")
 	if err != nil {
 		log.Printf("health scan: database aliases: %v", err)
 		return aliases
 	}
 	for _, cfg := range configs {
 		db := fmt.Sprint(cfg["id"])
-		if !strings.HasPrefix(db, "db-") {
-			continue
-		}
 		for name, input := range databaseInputs(cfg) {
 			if input != "" && input != name {
 				aliases[name] = db
@@ -534,7 +531,7 @@ func (s *service) rabbitQueues(ctx context.Context) ([]rabbitQueue, error) {
 // checkClients reports configured clients that do not answer discovery,
 // failed reconfigures and data queues with a backlog.
 func (s *service) checkClients(ctx context.Context, c *issueChecker) error {
-	configs, err := s.couch.list(ctx, "config")
+	configured, err := s.couch.ids(ctx, "config", "")
 	if err != nil {
 		return err
 	}
@@ -557,8 +554,7 @@ func (s *service) checkClients(ctx context.Context, c *issueChecker) error {
 		}
 	}
 	tokens := []string{}
-	for _, config := range configs {
-		token := fmt.Sprint(config["id"])
+	for _, token := range configured {
 		tokens = append(tokens, token)
 		doc, wasDiscovered := discovered[token]
 		silent := round != nil && !answered[token]

@@ -727,7 +727,8 @@ func (u *ui) metricConsumers(w http.ResponseWriter, r *http.Request, name string
 	u.render(w, r, "metric_consumers", name, metricPage{Name: name, Consumers: consumers})
 }
 func (u *ui) clientList(ctx context.Context) ([]uiClient, *discoveryRound, error) {
-	docs, err := u.service.couch.list(ctx, "config")
+	// only the type of each configuration, not the (large) configurations
+	docs, err := u.service.couch.listFields(ctx, "config", "type")
 	if err != nil {
 		return nil, nil, err
 	}
@@ -1005,18 +1006,7 @@ func (u *ui) deleteClient(w http.ResponseWriter, r *http.Request, token string) 
 	u.preview(w, r, plan, err)
 }
 func (u *ui) backups(ctx context.Context, token string) ([]string, error) {
-	docs, err := u.service.couch.list(ctx, "config_backup")
-	if err != nil {
-		return nil, err
-	}
-	out := []string{}
-	for _, x := range docs {
-		if x["x-metricq-id"] == token {
-			out = append(out, fmt.Sprint(x["id"]))
-		}
-	}
-	sort.Sort(sort.Reverse(sort.StringSlice(out)))
-	return out, nil
+	return u.service.backupIDs(ctx, token)
 }
 func (u *ui) saveRawConfig(w http.ResponseWriter, r *http.Request, token string) {
 	_ = r.ParseForm()
@@ -1058,7 +1048,7 @@ func (u *ui) viewBackup(w http.ResponseWriter, r *http.Request, token, id, kind 
 	})
 }
 func (u *ui) sourceList(ctx context.Context) ([]map[string]any, error) {
-	docs, err := u.service.couch.list(ctx, "config")
+	docs, err := u.service.couch.listFields(ctx, "config", "type")
 	if err != nil {
 		return nil, err
 	}
@@ -1144,17 +1134,7 @@ func (u *ui) healthScan(w http.ResponseWriter, r *http.Request) {
 	u.jobAccepted(w, job)
 }
 func configsByPrefix(ctx context.Context, c *couch, prefix string) ([]map[string]any, error) {
-	docs, err := c.list(ctx, "config")
-	if err != nil {
-		return nil, err
-	}
-	out := []map[string]any{}
-	for _, x := range docs {
-		if strings.HasPrefix(fmt.Sprint(x["id"]), prefix) {
-			out = append(out, x)
-		}
-	}
-	return out, nil
+	return c.listPrefix(ctx, "config", prefix)
 }
 
 // metricNamesFromConfig lists the metrics of a configuration's metrics map,

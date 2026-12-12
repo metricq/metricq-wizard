@@ -12,7 +12,7 @@ func (s *service) handleSources(w http.ResponseWriter, r *http.Request) {
 		apiError(w, 405, fmt.Errorf("method not allowed"))
 		return
 	}
-	docs, err := s.couch.list(r.Context(), "config")
+	docs, err := s.couch.listFields(r.Context(), "config", "type")
 	if err != nil {
 		apiError(w, 502, err)
 		return

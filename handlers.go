@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"net/http"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -60,7 +61,7 @@ func (s *service) handleMetric(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{"name": name, "metadata": m, "source": m["source"], "consumers": consumers, "issues": issues})
 }
 func (s *service) handleClients(w http.ResponseWriter, r *http.Request) {
-	docs, err := s.couch.list(r.Context(), "config")
+	docs, err := s.couch.listFields(r.Context(), "config", "type")
 	if err != nil {
 		apiError(w, 502, err)
 		return
@@ -184,20 +185,36 @@ func (s *service) backupWithChange(ctx context.Context, token string, content ma
 	b["x-wizard-change"] = change
 	return s.couch.put(ctx, "config_backup", id, b)
 }
-func (s *service) handleBackups(w http.ResponseWriter, r *http.Request, token string, tail []string) {
-	docs, err := s.couch.list(r.Context(), "config_backup")
+
+// backupTime matches the timestamp that follows "backup-<token>-" in a
+// backup id; it tells backups of source-a from those of source-a-b.
+var backupTime = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}T`)
+
+// backupIDs lists the backups of a client, newest first, by id alone
+// (backup-<token>-<time>); the backups themselves stay in CouchDB.
+func (s *service) backupIDs(ctx context.Context, token string) ([]string, error) {
+	prefix := "backup-" + token + "-"
+	all, err := s.couch.ids(ctx, "config_backup", prefix)
 	if err != nil {
-		apiError(w, 502, err)
-		return
+		return nil, err
 	}
-	if len(tail) == 0 || tail[0] == "" {
-		ids := []string{}
-		for _, d := range docs {
-			if d["x-metricq-id"] == token {
-				ids = append(ids, fmt.Sprint(d["id"]))
-			}
+	ids := []string{}
+	for _, id := range all {
+		if backupTime.MatchString(strings.TrimPrefix(id, prefix)) {
+			ids = append(ids, id)
 		}
-		sort.Sort(sort.Reverse(sort.StringSlice(ids)))
+	}
+	sort.Sort(sort.Reverse(sort.StringSlice(ids)))
+	return ids, nil
+}
+
+func (s *service) handleBackups(w http.ResponseWriter, r *http.Request, token string, tail []string) {
+	if len(tail) == 0 || tail[0] == "" {
+		ids, err := s.backupIDs(r.Context(), token)
+		if err != nil {
+			apiError(w, 502, err)
+			return
+		}
 		writeJSON(w, 200, ids)
 		return
 	}

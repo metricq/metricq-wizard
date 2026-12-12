@@ -90,16 +90,14 @@ func validateDatabaseIntervals(min, max int64, factor int64) error {
 }
 func (s *service) handleDatabases(w http.ResponseWriter, r *http.Request) {
 	if r.Method == "GET" {
-		docs, err := s.couch.list(r.Context(), "config")
+		docs, err := s.couch.listPrefix(r.Context(), "config", "db-")
 		if err != nil {
 			apiError(w, 502, err)
 			return
 		}
 		out := []map[string]any{}
 		for _, d := range docs {
-			if strings.HasPrefix(fmt.Sprint(d["id"]), "db-") {
-				out = append(out, map[string]any{"id": d["id"], "metrics": d["metrics"]})
-			}
+			out = append(out, map[string]any{"id": d["id"], "metrics": d["metrics"]})
 		}
 		writeJSON(w, 200, out)
 		return
@@ -127,7 +125,7 @@ func (s *service) handleDatabases(w http.ResponseWriter, r *http.Request) {
 }
 func (s *service) handleCombinators(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path == "/api/combinators" {
-		docs, err := s.couch.list(r.Context(), "config")
+		docs, err := s.couch.listPrefix(r.Context(), "config", "transformer-")
 		if err != nil {
 			apiError(w, 502, err)
 			return
@@ -135,7 +133,7 @@ func (s *service) handleCombinators(w http.ResponseWriter, r *http.Request) {
 		out := []map[string]any{}
 		for _, d := range docs {
 			id := fmt.Sprint(d["id"])
-			if strings.HasPrefix(id, "transformer-") && strings.Contains(strings.ToLower(id), "combinator") {
+			if strings.Contains(strings.ToLower(id), "combinator") {
 				out = append(out, map[string]any{"id": id, "metrics": d["metrics"]})
 			}
 		}
