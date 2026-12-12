@@ -27,7 +27,7 @@
   <div class="page-actions">
     <a class="btn btn-outline-secondary" href="/workshop?load=source&amp;load_id={{urlquery .Token}}" hx-get="/workshop?load=source&amp;load_id={{urlquery .Token}}" hx-target="#content" hx-push-url="true">Store its metrics…</a>
     <a class="btn btn-outline-secondary" href="/clients/dependencies?client={{urlquery .Token}}&amp;flow=chain" hx-get="/clients/dependencies?client={{urlquery .Token}}&amp;flow=chain" hx-target="#content" hx-push-url="true">Show in topology</a>
-    <button class="btn btn-outline-secondary" hx-post="/sources/{{path .Token}}/reconfigure" hx-target="#source-message" hx-disabled-elt="this">Reconfigure</button>
+    <button class="btn btn-outline-secondary" hx-post="/sources/{{path .Token}}/reconfigure" hx-target="#source-message" hx-disabled-elt="this"{{if not .Answering}} hx-confirm="{{.Token}} did not answer the last discovery, so the reconfigure will probably wait 20 seconds and time out. Reconfigure anyway?" title="Not answering: the reconfigure will probably time out"{{end}}>Reconfigure</button>
   </div>
 </div>
 <div id="source-message"></div>

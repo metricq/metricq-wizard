@@ -12,7 +12,10 @@ type previewPage struct {
 	ID                 string
 	Plan               *changePlan
 	ReconfigureChecked bool
-	Error              string
+	// Silent are clients to reconfigure that did not answer the last
+	// discovery: not preselected, and marked in the dialog.
+	Silent map[string]bool
+	Error  string
 }
 
 type changeResultPage struct {
@@ -68,7 +71,19 @@ func (u *ui) preview(w http.ResponseWriter, r *http.Request, plan *changePlan, e
 		plan.Return = returnURL(r)
 	}
 	reconfigure := plan.ReconfigureDefault || r.FormValue("reconfigure") == "true"
-	u.render(w, r, "change_preview", "Change", previewPage{ID: u.service.pending.add(plan), Plan: plan, ReconfigureChecked: reconfigure})
+	silent := map[string]bool{}
+	if len(plan.Reconfigure) > 0 {
+		if clients, _, err := u.clientList(r.Context()); err == nil {
+			active := map[string]bool{}
+			for _, c := range clients {
+				active[c.ID] = c.Active
+			}
+			for _, token := range plan.Reconfigure {
+				silent[token] = !active[token]
+			}
+		}
+	}
+	u.render(w, r, "change_preview", "Change", previewPage{ID: u.service.pending.add(plan), Plan: plan, ReconfigureChecked: reconfigure, Silent: silent})
 }
 
 // returnURL is the page the change was started from.

@@ -10,6 +10,8 @@
   // and query) matches the current location is marked; the first match wins.
   const navigation = () => {
     const here = location.pathname + location.search;
+    // the result of a change is shown on its own record page already
+    if ([...(feedback?.querySelectorAll?.('a[href^="/changes/"]') || [])].some(a => a.getAttribute('href') === location.pathname)) feedback.replaceChildren();
     let found = false;
     document.querySelectorAll('[data-nav-match]').forEach(a => {
       let match = false;

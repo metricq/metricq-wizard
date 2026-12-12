@@ -19,7 +19,7 @@
   </div>
   <form class="review-foot" hx-post="/changes/pending/{{.ID}}" hx-target="#modal" hx-indicator="#apply-indicator" hx-disabled-elt="find button">
     <input class="form-control" name="reason" maxlength="500" placeholder="Reason (optional, stored with the change)" aria-label="Reason">
-    {{if .Plan.Reconfigure}}<div class="reconfigure-choice">{{$checked := .ReconfigureChecked}}{{range .Plan.Reconfigure}}<label class="form-check mb-0"><input class="form-check-input" type="checkbox" name="reconfigure_token" value="{{.}}" {{if $checked}}checked{{end}}> <span class="form-check-label">Reconfigure <b>{{.}}</b> afterwards</span></label>{{end}}</div>{{end}}
+    {{if .Plan.Reconfigure}}<div class="reconfigure-choice">{{$checked := .ReconfigureChecked}}{{$silent := .Silent}}{{range .Plan.Reconfigure}}<label class="form-check mb-0"><input class="form-check-input" type="checkbox" name="reconfigure_token" value="{{.}}" {{if and $checked (not (index $silent .))}}checked{{end}}> <span class="form-check-label">Reconfigure <b>{{.}}</b> afterwards{{if index $silent .}} <span class="text-warning-emphasis">— did not answer the last discovery, would probably time out</span>{{end}}</span></label>{{end}}</div>{{end}}
     <div class="review-actions"><span id="apply-indicator" class="htmx-indicator text-secondary">Applying…</span><button type="button" class="btn btn-outline-secondary" data-close-modal>Cancel</button><button class="btn btn-primary">Apply</button></div>
   </form>
 {{end}}
@@ -90,7 +90,7 @@
 {{if .Change.Reason}}<tr><td>Reason</td><td>{{.Change.Reason}}</td></tr>{{end}}
 {{if .Change.RollbackOf}}<tr><td>Rolls back</td><td><a href="/changes/{{path .Change.RollbackOf}}">{{.Change.RollbackOf}}</a></td></tr>{{end}}
 </table></section>
-{{if .Change.Reconfigure}}<section class="panel"><div class="panel-title"><b>Reconfigure</b></div>{{template "reconfigure_results" .Change.Reconfigure}}</section>{{end}}
+{{if or .Change.Reconfigure .Change.NotReconfigured}}<section class="panel"><div class="panel-title"><b>Reconfigure</b></div>{{template "reconfigure_results" .Change.Reconfigure}}{{with .Change.NotReconfigured}}<p class="text-secondary reconfigure-skipped">Not reconfigured with this change: {{range $i, $t := .}}{{if $i}}, {{end}}<b>{{$t}}</b>{{end}}.</p>{{end}}</section>{{end}}
 {{template "metadata_checks" .Change.MetadataChecks}}
 {{if .Change.Skipped}}<section class="panel"><div class="panel-title"><b>Skipped</b></div><table class="meta">{{range $name, $reason := .Change.Skipped}}<tr><td>{{$name}}</td><td>{{$reason}}</td></tr>{{end}}</table></section>{{end}}
 {{if .Change.Docs}}<section class="panel"><div class="panel-title"><b>Documents</b></div>{{template "change_documents" .Change.Docs}}</section>{{end}}

@@ -79,6 +79,12 @@ stays visible until dismissed:
   reconfiguring them,
 - no *Saved.* for a plain *Reconfigure*, which writes nothing.
 
+The result disappears when its change record is opened, which shows the same.
+Clients that did not answer the last [discovery](clients.md#discovery) are
+not preselected for reconfiguring in the review: their checkbox says that the
+reconfigure would probably time out (after 20 seconds). The *Reconfigure*
+button of such a client asks before it starts.
+
 HTTP metric edits also report whether the expected declaration was observed.
 
 ## Change records
