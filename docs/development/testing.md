@@ -98,8 +98,10 @@ metricq-go.
   `db-hta-dummy`: a fresh MetricQ whose catalog has metrics and whose
   topology has an edge. It waits until their queues exist and the manager
   has stored metadata, then runs the browser tests with
-  `WIZARD_BROWSER_REQUIRE=1`. Chromium is cached by `go.sum`; on failure the
-  job prints the container logs.
+  `WIZARD_BROWSER_REQUIRE=1`. Chromium is cached by `go.sum` and runs with
+  its sandbox: the job lifts the AppArmor restriction on unprivileged user
+  namespaces of the Ubuntu 24.04 runner, which the sandbox needs. On failure
+  the job prints the container logs.
 - **image:** after both, builds the container image from the `Dockerfile`
   and publishes it to `ghcr.io/metricq/metricq-wizard` (pull requests only
   build it); see [Deployment](../operations/deployment.md#container).
