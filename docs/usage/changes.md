@@ -26,9 +26,10 @@ writing immediately. It shows
 - for each affected document the changed fields as a list: the field path,
   then `old → new`, `+ value` for added and `− value` for removed fields
   (removed values red, new values green). Strings are shown without quotes
-  and flat objects as `key value · key value` (a new database entry reads
-  `interval_factor 10 · interval_max … · interval_min … · mode RW`); deeper
-  values stay JSON. With more than three documents the fields are folded,
+  and flat objects as `key value · key value`; `interval_min` and
+  `interval_max` (nanoseconds) are shown as durations, so a new database
+  entry reads `interval_factor 10 · interval_max 4.63 days · interval_min
+  6.67 min · mode RW`. Deeper values stay JSON. With more than three documents the fields are folded,
   and the documents are listed above,
 - metrics that are skipped and why (for example *historic metrics cannot be
   deleted*),

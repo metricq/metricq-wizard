@@ -194,6 +194,15 @@ func TestReadableJSON(t *testing.T) {
 			t.Errorf("readableJSON(%s) = %q, want %q", in, got, want)
 		}
 	}
+	if got := readableJSON(`{"interval_min":400000000,"mode":"RW"}`); got != "interval_min "+readableNS(400000000)+" · mode RW" {
+		t.Errorf("interval in object: %q", got)
+	}
+	if got := readableField("metrics.a.interval_max", "400000000"); got != readableNS(400000000) {
+		t.Errorf("interval field: %q", got)
+	}
+	if got := readableField("metrics.a.interval_factor", "10"); got != "10" {
+		t.Errorf("factor field: %q", got)
+	}
 }
 
 func TestDocChangeOperation(t *testing.T) {

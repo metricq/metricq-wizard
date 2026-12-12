@@ -163,8 +163,21 @@ func jsonText(v any) string {
 
 // BeforeText and AfterText are the values for people: strings without
 // quotes, flat objects as "key value · key value", everything else as JSON.
-func (f fieldDiff) BeforeText() string { return readableJSON(f.Before) }
-func (f fieldDiff) AfterText() string  { return readableJSON(f.After) }
+func (f fieldDiff) BeforeText() string { return readableField(f.Path, f.Before) }
+func (f fieldDiff) AfterText() string  { return readableField(f.Path, f.After) }
+
+// readableField reads a single interval value (database configurations store
+// interval_min and interval_max in nanoseconds) as a duration.
+func readableField(path, text string) string {
+	key := path[strings.LastIndex(path, ".")+1:]
+	var n float64
+	if isIntervalKey(key) && json.Unmarshal([]byte(text), &n) == nil {
+		return readableNS(int64(n))
+	}
+	return readableJSON(text)
+}
+
+func isIntervalKey(key string) bool { return key == "interval_min" || key == "interval_max" }
 
 func readableJSON(text string) string {
 	var v any
@@ -193,8 +206,13 @@ func readableJSON(text string) string {
 		parts := make([]string, len(keys))
 		for i, k := range keys {
 			val := jsonText(x[k])
-			if s, ok := x[k].(string); ok {
-				val = s
+			switch t := x[k].(type) {
+			case string:
+				val = t
+			case float64:
+				if isIntervalKey(k) {
+					val = readableNS(int64(t))
+				}
 			}
 			parts[i] = k + " " + val
 		}
