@@ -212,6 +212,30 @@ func TestClockSkewToleranceKeepsSmallDifferences(t *testing.T) {
 	}
 }
 
+func TestDatabaseConfigsFollowRevisions(t *testing.T) {
+	s, fake := testService(t)
+	ctx := context.Background()
+	fake.dbs["config"]["db-b"] = map[string]any{"_id": "db-b", "_rev": "1-b", "metrics": map[string]any{"x": map[string]any{}, "y": map[string]any{}}}
+	fake.dbs["config"]["db-a"] = map[string]any{"_id": "db-a", "_rev": "1-a", "metrics": []any{"x"}}
+	fake.dbs["config"]["source-z"] = map[string]any{"_id": "source-z", "_rev": "1-z", "metrics": map[string]any{"z": map[string]any{}}}
+	docs, byMetric, err := s.databaseConfigs(ctx)
+	if err != nil || len(docs) != 2 || docs[0]["id"] != "db-a" || byMetric["x"] != "db-a" || byMetric["y"] != "db-b" || byMetric["z"] != "" {
+		t.Fatalf("docs=%v index=%v err=%v", docs, byMetric, err)
+	}
+	// db-a no longer stores x: a new revision is read again
+	fake.dbs["config"]["db-a"] = map[string]any{"_id": "db-a", "_rev": "2-a", "metrics": []any{}}
+	if _, byMetric, _ = s.databaseConfigs(ctx); byMetric["x"] != "db-b" {
+		t.Fatalf("after change: %v", byMetric)
+	}
+	delete(fake.dbs["config"], "db-b")
+	if docs, byMetric, _ = s.databaseConfigs(ctx); len(docs) != 1 || byMetric["y"] != "" {
+		t.Fatalf("after delete: %v %v", docs, byMetric)
+	}
+	if found, _ := s.metricDatabases(ctx, []string{"x", "y"}); len(found) != 0 {
+		t.Fatalf("metricDatabases = %v", found)
+	}
+}
+
 func TestIssueCacheServesReadersAndDropsOnDismiss(t *testing.T) {
 	s, fake := testService(t)
 	fake.dbs["issues"]["stale-metric-a"] = map[string]any{"_id": "stale-metric-a", "_rev": "1-a", "type": "stale", "severity": "error", "scope_type": "metric", "scope": "a"}

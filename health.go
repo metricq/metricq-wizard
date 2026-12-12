@@ -188,7 +188,7 @@ type issueChecker struct {
 // from another metric with "input", mapped to the database.
 func (s *service) databaseAliases(ctx context.Context) map[string]string {
 	aliases := map[string]string{}
-	configs, err := s.couch.listPrefix(ctx, "config", "db-")
+	configs, _, err := s.databaseConfigs(ctx)
 	if err != nil {
 		log.Printf("health scan: database aliases: %v", err)
 		return aliases

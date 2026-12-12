@@ -19,8 +19,11 @@ type couch struct {
 }
 type couchRows struct {
 	Rows []struct {
-		ID  string         `json:"id"`
-		Doc map[string]any `json:"doc"`
+		ID    string         `json:"id"`
+		Doc   map[string]any `json:"doc"`
+		Value struct {
+			Rev string `json:"rev"`
+		} `json:"value"`
 	} `json:"rows"`
 }
 
@@ -125,6 +128,22 @@ func (c *couch) ids(ctx context.Context, db, prefix string) ([]string, error) {
 	for _, row := range r.Rows {
 		if !strings.HasPrefix(row.ID, "_") {
 			out = append(out, row.ID)
+		}
+	}
+	return out, nil
+}
+
+// revs returns id → current revision of the documents starting with prefix,
+// without their bodies: enough to tell which cached documents changed.
+func (c *couch) revs(ctx context.Context, db, prefix string) (map[string]string, error) {
+	var r couchRows
+	if err := c.request(ctx, "GET", "/"+db+"/_all_docs?"+prefixRange(prefix), nil, &r); err != nil {
+		return nil, err
+	}
+	out := map[string]string{}
+	for _, row := range r.Rows {
+		if !strings.HasPrefix(row.ID, "_") {
+			out[row.ID] = row.Value.Rev
 		}
 	}
 	return out, nil

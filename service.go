@@ -32,6 +32,7 @@ type service struct {
 	scan         healthScanState
 	issueCache   issueCache
 	bindings     bindingCache
+	dbConfigs    dbConfigCache
 	jobs         jobStore
 	pending      pendingStore
 	facets       facetCache

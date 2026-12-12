@@ -90,7 +90,7 @@ func validateDatabaseIntervals(min, max int64, factor int64) error {
 }
 func (s *service) handleDatabases(w http.ResponseWriter, r *http.Request) {
 	if r.Method == "GET" {
-		docs, err := s.couch.listPrefix(r.Context(), "config", "db-")
+		docs, _, err := s.databaseConfigs(r.Context())
 		if err != nil {
 			apiError(w, 502, err)
 			return

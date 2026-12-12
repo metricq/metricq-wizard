@@ -90,6 +90,13 @@ CouchDB themselves.
   (selected fields, e.g. `type`, via `_find`); `couch.list` (every document
   in full) only for small databases such as `clients`. Lists on pages are
   paged or folded.
+- Shared in-memory copies, each with its rule for staying current:
+  `service.openIssues` (issues; dropped after scans, re-checks and dismiss,
+  30 s at most), `service.rabbitBindings` (bindings of the data exchange,
+  30 s), `service.databaseConfigs` (the `db-*` configurations and the index
+  metric → database; reloads only documents whose revision changed, checked
+  with one `_all_docs` request per call). Their documents are shared: callers
+  must not modify them.
 
 ## Frontend
 

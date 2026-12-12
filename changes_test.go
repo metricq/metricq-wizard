@@ -82,7 +82,7 @@ func (f *fakeCouch) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		sort.Strings(ids)
 		rows := []map[string]any{}
 		for _, id := range ids {
-			row := map[string]any{"id": id}
+			row := map[string]any{"id": id, "value": map[string]any{"rev": docs[id]["_rev"]}}
 			if r.URL.Query().Get("include_docs") == "true" {
 				row["doc"] = docs[id]
 			}

@@ -1250,7 +1250,7 @@ func workshopMetrics(metrics map[string]map[string]any, databases []map[string]a
 func (u *ui) workshop(w http.ResponseWriter, r *http.Request) {
 	q, source, load, loadID := r.URL.Query().Get("q"), r.URL.Query().Get("source"), r.URL.Query().Get("load"), r.URL.Query().Get("load_id")
 	sources, _ := u.sourceList(r.Context())
-	dbs, _ := configsByPrefix(r.Context(), u.service.couch, "db-")
+	dbs, _, _ := u.service.databaseConfigs(r.Context())
 	combs, _ := configsByPrefix(r.Context(), u.service.couch, "transformer-")
 	page := workshopPage{FromSelection: r.URL.Query().Get("selection") == "1", Query: q, Source: source, Load: load, LoadID: loadID, Sources: sources, Databases: dbs, Combinators: combs}
 	u.render(w, r, "workshop", "Store metrics", page)
@@ -1312,7 +1312,7 @@ func (u *ui) workshopMetricTable(w http.ResponseWriter, r *http.Request) {
 		apiError(w, 502, err)
 		return
 	}
-	dbs, _ := configsByPrefix(r.Context(), u.service.couch, "db-")
+	dbs, _, _ := u.service.databaseConfigs(r.Context())
 	u.render(w, r, "workshop_metrics", "Metric Workshop", workshopPage{Query: q, Source: source, Load: load, LoadID: loadID, Metrics: workshopMetrics(m, dbs), Databases: dbs})
 }
 
@@ -1324,7 +1324,7 @@ func (u *ui) workshopSelection(w http.ResponseWriter, r *http.Request) {
 		apiError(w, 502, err)
 		return
 	}
-	dbs, _ := configsByPrefix(r.Context(), u.service.couch, "db-")
+	dbs, _, _ := u.service.databaseConfigs(r.Context())
 	u.render(w, r, "workshop_metrics", "Metric Workshop", workshopPage{Metrics: workshopMetrics(m, dbs), Databases: dbs})
 }
 func configEntryHash(v any) string {
@@ -1423,10 +1423,8 @@ func (u *ui) metricFilters(w http.ResponseWriter, r *http.Request) {
 	if !cached {
 		issues, _ := u.service.issueNames(r.Context())
 		databases := []string{}
-		if docs, e := configsByPrefix(r.Context(), u.service.couch, "db-"); e == nil {
-			for _, doc := range docs {
-				databases = append(databases, fmt.Sprint(doc["id"]))
-			}
+		if ids, e := u.service.couch.ids(r.Context(), "config", "db-"); e == nil {
+			databases = ids
 		}
 		if facets, err = u.service.catalogFacets(r.Context(), q, issues, databases); err == nil {
 			u.service.facets.put(key, facets)
