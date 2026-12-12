@@ -143,6 +143,26 @@ td, th, .kpi-value, .item-count, .sev-count, .issue-group-count { font-variant-n
 .side-group { text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 500; color: #8794a0; }
 .side-search .form-control { background: rgba(255, 255, 255, .07); border-color: rgba(255, 255, 255, .12); }
 
+/* Folds: secondary content as quiet disclosure rows, not as boxes */
+.fold { border-top: 1px solid var(--line); }
+.fold:last-child { border-bottom: 1px solid var(--line); }
+.fold > summary { padding: 12px 0; cursor: pointer; font-weight: 500; color: var(--ink); list-style: none; display: flex; align-items: center; gap: 8px; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::before { content: "›"; color: var(--ink-3); width: 10px; transition: transform .15s; }
+.fold[open] > summary::before { transform: rotate(90deg); }
+.fold > :not(summary) { margin-left: 18px; }
+.fold[open] { padding-bottom: 16px; }
+.item-settings { margin-top: 24px; }
+.section-title { font-size: 15px; font-weight: 600; margin: 48px 0 8px; }
+.source-more { max-width: 900px; }
+.source-more .editor { min-height: 200px; }
+
+/* Workbench: the metric table gets the width */
+.workbench { grid-template-columns: minmax(200px, 250px) minmax(0, 1fr); gap: 24px; }
+.metrics-pane input[name^="unit."] { width: 80px; }
+.metrics-pane input[name^="interval."] { width: 90px; }
+.metrics-pane td a { overflow-wrap: break-word; }
+
 /* Workbench list */
 .item-link.active { background: #eef3f6; }
 .item-link.active .item-desc, .item-link.active .item-count { color: var(--ink-2); }

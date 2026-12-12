@@ -7,21 +7,28 @@
 ## Workbench
 
 The header shows whether the source answers discovery, its type, host and
-version, and which editor is used. *Its metrics* opens the catalog filtered by
-the source; *Store its metrics…* opens [Store & combine](metric-workshop.md)
-with all its metrics loaded; *Reconfigure* sends the stored configuration to
-the running source.
+version, and a link to its metrics in the catalog. *Store its metrics…* opens
+[Store & combine](metric-workshop.md) with all its metrics loaded;
+*Reconfigure* sends the stored configuration to the running source.
 
-| Tab | Content |
+The page is one view without tabs. On the left are the source's items
+(devices, paths or channels) with a filter and the number of configured
+metrics; on the right the selected item's metrics. The item's own settings
+are folded below its metrics (open when the plugin has no metric table), and
+*Remove …* is at the end of that form.
+
+Below, under *Source*, folded sections hold what is needed rarely:
+
+| Section | Content |
 | --- | --- |
-| *Devices / Paths / Channels & metrics* | the source's items on the left (with a filter and the number of configured metrics), the selected item's settings and metrics on the right |
 | *Global settings* | the settings of the whole source as a form |
-| *Raw JSON* | the configuration as JSON, discovery data, deleting the source |
-| *History* | changes of this source, configuration backups with comparison and restore |
+| *Raw configuration* | the configuration as JSON |
+| *History and backups* | changes of this source (loaded when opened), configuration backups with comparison and restore |
+| *Discovery data* | the source's last discovery answer |
+| *Delete this source* | deletes configuration and discovery entry after review |
 
 The selected item is part of the URL (`/sources/<token>?item=<id>`), so a
-device or path can be linked directly. *+ Add* opens the form for a new item;
-*Remove …* removes one.
+device or path can be linked directly. *+ Add* opens the form for a new item.
 
 Every save opens the [review](changes.md) first: the diff of the configuration,
 a reason, and whether to reconfigure the source afterwards. Settings forms
@@ -29,7 +36,7 @@ detect if the configuration was changed by someone else since it was loaded.
 
 ### Metrics of an item
 
-Below the settings, the wizard asks the item which metrics it offers and shows
+When an item is selected, the wizard asks it which metrics it offers and shows
 them with the configured ones checked. Each row shows the metric name the
 source will declare (linked to the metric), plugin-specific columns, and inputs
 for editable values such as the BACnet interval or the HTTP unit. Rows that are
