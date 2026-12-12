@@ -7,7 +7,19 @@ open health issues and the discovery answers. Run one wizard instance per direct
 
 ## Container
 
-The `Dockerfile` builds from the parent directory, because `go.mod` replaces
+CI publishes the image to `ghcr.io/metricq/metricq-wizard` once the unit and
+browser tests pass ([Continuous integration](../development/testing.md#continuous-integration)):
+
+| Tag | Built from |
+| --- | --- |
+| `latest`, `main` | the newest commit on `main` |
+| `1.2.3`, `1.2` | the version tag `v1.2.3` |
+| `sha-<commit>` | every published build, to pin a deployment |
+
+The repository is private, so the package is too: pulling needs
+`docker login ghcr.io` with a token that has `read:packages`.
+
+To build it yourself: the `Dockerfile` builds from the parent directory, because `go.mod` replaces
 `github.com/metricq/metricq-go` with the sibling checkout `../metricq-go`:
 
 ```bash

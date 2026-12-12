@@ -82,15 +82,16 @@ JavaScript errors and failed HTMX requests for `noErrors`.
 
 ## Continuous integration
 
-`.github/workflows/tests.yml` runs on every push to `main` and every pull
-request. `go.mod` replaces `github.com/metricq/metricq-go` with
-`../metricq-go`, so both jobs check out the wizard to `metricq-wizard/` and
+`.github/workflows/tests.yml` runs on every push to `main`, every version
+tag `v*` and every pull request. `go.mod` replaces `github.com/metricq/metricq-go` with
+`../metricq-go`, so all jobs check out the wizard to `metricq-wizard/` and
 [metricq-go](https://github.com/metricq/metricq-go) next to it at the commit
 pinned in `METRICQ_GO_REF`; update that when the wizard needs a newer
 metricq-go.
 
-- **unit:** `gofmt`, `go vet` (also with the `browser` tag), `go test`, the
-  Node checks and tests, and `scripts/update-vendor.sh --verify`.
+- **unit:** `gofmt`, `go vet` (also with the `browser` tag), `go test`, a
+  static build (`CGO_ENABLED=0`, as in the image), the Node checks and tests,
+  and `scripts/update-vendor.sh --verify`.
 - **browser:** checks out [metricq](https://github.com/metricq/metricq) and
   starts from its `docker-compose-development.yml` only RabbitMQ, CouchDB
   (with `couchdb-setup`), the manager, `metricq-source-rabbitmq` and
@@ -99,6 +100,9 @@ metricq-go.
   has stored metadata, then runs the browser tests with
   `WIZARD_BROWSER_REQUIRE=1`. Chromium is cached by `go.sum`; on failure the
   job prints the container logs.
+- **image:** after both, builds the container image from the `Dockerfile`
+  and publishes it to `ghcr.io/metricq/metricq-wizard` (pull requests only
+  build it); see [Deployment](../operations/deployment.md#container).
 
 To reproduce the browser job next to a running development environment,
 start the same services under another project name with other ports (a
