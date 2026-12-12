@@ -44,9 +44,9 @@ source_definition.go HTTP metric-to-source mapping, config edit plan and declara
 jobs.go              in-memory background jobs
 websocket.go         minimal RFC 6455 server (text, ping/pong, close)
 http.go              JSON helpers, static file handler, headers
-ui.go                HTML UI: router, page handlers, health scan, dependency wheel
+ui.go                HTML UI: router, page handlers, health scan, topology edges and nodes
 web/templates/*.html Go templates, one file per page plus fragments
-web/*.js             live chart (uPlot), expression editor, topology filter; ui.js: error toasts, the metric selection and the search dialog; workbench.js: list and table filters
+web/*.js             live chart (uPlot), expression editor, topology graph (layered layout, pan/zoom, no library); ui.js: error toasts, the metric selection and the search dialog; workbench.js: list and table filters
 web/theme.css        MetricQ theme on top of Bootstrap (variables, sidebar shell, dialog)
 web/app.css          page structure and components
 web/design.css       visual rules, loaded last (type, colour, surfaces, status dots)

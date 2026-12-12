@@ -22,7 +22,7 @@ The unit tests need no running services. They cover:
 | `jobs_test.go` | job completion and failure |
 | `workshop_test.go` | duration parsing, interval validation, valid and invalid combinator expressions, keeping entry fields and metadata, evaluating and building expressions |
 | `websocket_test.go` | handshake accept key, header tokens |
-| `ui_test.go` | rendering of every template, dependency wheel, edge building, backup ownership |
+| `ui_test.go` | rendering of every template, topology graph data, edge and node building with rates, backup ownership |
 | `client_workflow_test.go` | client token validation |
 | `source_definition_test.go` | HTTP mapping, grouped/ambiguous rejection, source and config conflicts, config-only writes and backups, declaration status, editor/review route and safe catalog return URLs |
 | `source_workflow_test.go` | LMGD metric choices for `cycle` and `gapless` |

@@ -88,28 +88,31 @@ func TestUITemplatesRender(t *testing.T) {
 	}
 }
 
-func TestDependencyWheelMarkup(t *testing.T) {
+func TestTopologyGraphMarkup(t *testing.T) {
 	u, err := newUI(&service{}, os.DirFS("web"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	w := httptest.NewRecorder()
 	r := httptest.NewRequest("GET", "/clients/dependencies", nil)
-	u.render(w, r, "client_dependencies", "Dependencies", clientsPage{Dependencies: []dependencyEdge{{Source: "source-x", Consumer: "sink-x", Count: 7}}, DependencyTime: time.Now()})
+	edges := []dependencyEdge{{Source: "source-x", Consumer: "sink-x", Count: 7, Rate: 3.5, Unrated: 1}}
+	graph := topologyGraph{Edges: edges, Nodes: []topologyNode{{Token: "sink-x", Known: true}, {Token: "source-x", Declared: 9, Rate: 4, Known: true}}}
+	u.render(w, r, "client_dependencies", "Dependencies", clientsPage{Dependencies: edges, Graph: graph, DependencyTime: time.Now()})
 	body := w.Body.String()
 	if !strings.Contains(body, `<script src="/topology.js" defer></script>`) {
 		t.Fatal("base page does not load topology script")
 	}
-	if !strings.Contains(body, `<svg viewBox="0 0 800 800"`) || !strings.Contains(body, "source-x → sink-x: 7 metrics") {
-		t.Fatal("server-rendered dependency wheel missing")
-	}
-	match := regexp.MustCompile(`data-dependencies="([^"]+)"`).FindStringSubmatch(body)
+	match := regexp.MustCompile(`data-topology="([^"]+)"`).FindStringSubmatch(body)
 	if len(match) != 2 {
-		t.Fatal("dependency data attribute missing")
+		t.Fatal("topology data attribute missing")
 	}
 	decoded := html.UnescapeString(match[1])
-	if decoded != `[{"source":"source-x","consumer":"sink-x","count":7}]` {
-		t.Fatalf("unexpected dependency JSON: %s", decoded)
+	want := `{"nodes":[{"token":"sink-x","declared":0,"rate":0,"known":true},{"token":"source-x","declared":9,"rate":4,"known":true}],"edges":[{"source":"source-x","consumer":"sink-x","count":7,"rate":3.5,"unrated":1}]}`
+	if decoded != want {
+		t.Fatalf("unexpected topology JSON: %s", decoded)
+	}
+	if !strings.Contains(body, `value="rate"`) || !strings.Contains(body, "3.5 Hz") || !strings.Contains(body, "1 without rate") {
+		t.Fatal("measure switch or rates in the table missing")
 	}
 }
 
@@ -141,10 +144,14 @@ func TestBuildDependencyEdges(t *testing.T) {
 		{Destination: "sink-x-data", RoutingKey: "metric.nil"},
 		{Destination: "sink-x-data", RoutingKey: "metric.unconfigured"},
 	}
-	got := buildDependencyEdges(metadata, bindings, []string{"source-x", "sink-x"})
+	metadata["metric.slow"] = "source-x"
+	bindings = append(bindings, rabbitBinding{Destination: "sink-x-data", RoutingKey: "metric.slow"})
+	rates := map[string]float64{"metric.valid": 10}
+	tokens := []string{"source-x", "sink-x"}
+	got := buildDependencyEdges(metadata, rates, bindings, tokens)
 	want := []dependencyEdge{
-		{Source: "source-x", Consumer: "anonymous-a1", Count: 1},
-		{Source: "source-x", Consumer: "sink-x", Count: 1},
+		{Source: "source-x", Consumer: "anonymous-a1", Count: 1, Rate: 10},
+		{Source: "source-x", Consumer: "sink-x", Count: 2, Rate: 10, Unrated: 1},
 	}
 	if len(got) != len(want) {
 		t.Fatalf("got %v, want %v", got, want)
@@ -153,6 +160,13 @@ func TestBuildDependencyEdges(t *testing.T) {
 		if got[i] != want[i] {
 			t.Fatalf("edge %d = %v, want %v", i, got[i], want[i])
 		}
+	}
+	if tokens[0] != "source-x" {
+		t.Fatal("the caller's token list must not be reordered")
+	}
+	nodes := buildTopologyNodes(got, metadata, rates, tokens)
+	if len(nodes) != 3 || nodes[0].Token != "anonymous-a1" || nodes[0].Known || nodes[2].Token != "source-x" || nodes[2].Declared != 2 || nodes[2].Rate != 10 || !nodes[2].Known {
+		t.Fatalf("nodes = %+v", nodes)
 	}
 }
 

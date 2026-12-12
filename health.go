@@ -366,12 +366,16 @@ func (s *service) healthScan(ctx context.Context) error {
 	checker.aliases = s.databaseAliases(ctx)
 	exists := map[string]bool{}
 	sources := map[string]string{}
+	rates := map[string]float64{}
 	historic := []map[string]any{}
 	err = s.couch.each(ctx, "metadata", func(name string, m map[string]any) error {
 		exists[name] = true
 		s.checkMetadata(ctx, checker, name, m)
 		if source, ok := metricSource(m); ok {
 			sources[name] = source
+			if rate, ok := declaredRate(m); ok {
+				rates[name] = rate
+			}
 		}
 		if value, ok := m["historic"].(bool); ok && value {
 			historic = append(historic, historyFields(name, m))
@@ -381,7 +385,7 @@ func (s *service) healthScan(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	s.updateTopology(ctx, sources)
+	s.updateTopology(ctx, sources, rates)
 	// issues of metrics that no longer exist; combinator issues concern
 	// configured metrics that may not be declared yet and are checked below
 	for _, doc := range checker.store.docs {

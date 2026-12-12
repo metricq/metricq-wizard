@@ -30,13 +30,36 @@ not answer — or to clients *without configuration*.
 
 ## Dependency topology
 
-The **Topology** entry in the Clients navigation opens a dependency wheel: an edge from a source to a
-consumer for every metric whose metadata `source` is the first client and whose
-routing key is bound to a data queue of the second client on `metricq.data`.
-The edge weight is the number of such metrics. *Show dependency table* lists
-the same edges as a table. Wildcard bindings (`#`) are not counted here.
+The **Topology** entry under More opens the data flow between clients as a
+graph: an edge from a source to a consumer for every metric whose metadata
+`source` is the first client and whose routing key is bound to a data queue of
+the second client on `metricq.data`. Wildcard bindings (`#`) are not counted
+here.
 
-The edges need the `source` of every metric, so the
+The graph is drawn in columns from left to right: sources, then clients that
+consume and declare metrics themselves (transformers such as combinators, by
+their longest path from a source), and on the right databases (`db-…`) and
+other consumers. A column with many clients wraps into sub-columns so the
+graph keeps the shape of the page; its edges leave at the right of the whole
+column. Clients that are only consumers without a client entry (anonymous
+queues) are drawn dashed.
+
+- **Edge weight**: *Metrics* (how many metrics flow along the edge) or
+  *Values per second* (the sum of their declared rates: `rate`, or
+  `1/interval`). Metrics without a rate count as 0/s; their number is shown
+  below the graph and in the table. Each client shows the total it sends (or,
+  for consumers, receives) in the chosen measure.
+- **Click** a client to open its page (Ctrl-click: new tab); **hover** dims
+  everything not connected to it and shows what it declares, sends and
+  receives; hovering an edge shows its metrics and values per second.
+- **Move** by dragging or scrolling, **zoom** with Ctrl + scroll or the
+  buttons; *Fit* shows the whole graph. Names are hidden when zoomed far out.
+- **Find a client** marks the matching clients; Enter centres the first.
+
+*Show dependency table* lists the same edges with both measures, also without
+JavaScript.
+
+The edges need the `source` and rate of every metric, so the
 [health scan](cluster-health.md), which reads all metadata anyway, computes
 them; the page shows the state of the last scan with its time (the first scan
 runs a minute after the wizard starts).

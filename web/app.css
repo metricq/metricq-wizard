@@ -137,12 +137,45 @@ main { padding-bottom: 96px; }
 .compact { padding: .3rem .6rem; }
 
 /* Topology and backups */
-.dependency-wheel { width: 100%; max-width: 1000px; margin: auto; }
-.dependency-wheel svg { display: block; width: 100%; height: auto; aspect-ratio: 1/1; max-height: 48rem; }
-.dependency-wheel text { fill: #263746; font: 12px system-ui, sans-serif; }
-.dependency-wheel .wheel-node { cursor: pointer; }
-.dependency-wheel .wheel-node:hover path { filter: brightness(.88); }
-.dependency-wheel .wheel-edge { cursor: pointer; transition: stroke-opacity .15s; }
+/* Topology graph (topology.js) */
+.topology { --t-source: #1769aa; --t-transformer: #8c5bb3; --t-db: #13a08d; --t-sink: #d77a16; }
+.topology-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; padding: .75rem 1rem; border-bottom: 1px solid var(--bs-border-color); }
+.topology-search { width: 14rem; }
+.topology-hint { font-size: 12.5px; color: var(--bs-secondary-color); }
+.topology-canvas { position: relative; height: 70vh; min-height: 28rem; overflow: hidden; background: #fbfcfd; }
+.topology-svg { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; user-select: none; }
+.topology-svg.dragging { cursor: grabbing; }
+.topology-edge { fill: none; stroke-opacity: .32; pointer-events: stroke; transition: stroke-opacity .12s; }
+.topology-edge.kind-source { stroke: var(--t-source); }
+.topology-edge.kind-transformer { stroke: var(--t-transformer); }
+.topology-edge.kind-db, .topology-edge.kind-sink { stroke: var(--t-sink); }
+.topology-edge.hover { stroke-opacity: .7; }
+.topology-svg.focused .topology-edge { stroke-opacity: .05; }
+.topology-svg.focused .topology-edge.on { stroke-opacity: .75; }
+.topology-node rect { fill: #fff; stroke: #c9d4dd; }
+.topology-node .kind-bar { stroke: none; }
+.topology-node.kind-source .kind-bar { fill: var(--t-source); }
+.topology-node.kind-transformer .kind-bar { fill: var(--t-transformer); }
+.topology-node.kind-db .kind-bar { fill: var(--t-db); }
+.topology-node.kind-sink .kind-bar { fill: var(--t-sink); }
+.topology-node text { fill: #263746; font: 12px system-ui, sans-serif; pointer-events: none; }
+.topology-node .node-value { fill: #6b7c8a; font-size: 11px; }
+a.topology-node { cursor: pointer; }
+a.topology-node:hover rect:first-child, a.topology-node:focus rect:first-child { stroke: #1b587e; stroke-width: 1.5; }
+.topology-node.unknown rect:first-child { stroke-dasharray: 3 2; }
+.topology-svg.focused .topology-node:not(.on), .topology-svg.searching .topology-node:not(.match) { opacity: .25; }
+.topology-node.match rect:first-child { stroke: #d77a16; stroke-width: 2; }
+.topology-svg.far .topology-node text { display: none; }
+.topology-tooltip { position: absolute; z-index: 5; max-width: 26rem; padding: .45rem .6rem; border-radius: 6px; background: #16232e; color: #e8eef3; font-size: 12.5px; line-height: 1.45; pointer-events: none; }
+.topology-tooltip span { color: #9fb6c6; }
+.topology-tooltip em { color: #9fb6c6; font-style: normal; }
+.topology-legend { display: flex; flex-wrap: wrap; gap: 1rem; padding: .5rem 1rem; font-size: 12.5px; color: var(--bs-secondary-color); border-top: 1px solid var(--bs-border-color); }
+.topology-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: .35rem; vertical-align: -1px; }
+.topology-legend .legend-source { background: var(--t-source); }
+.topology-legend .legend-transformer { background: var(--t-transformer); }
+.topology-legend .legend-db { background: var(--t-db); }
+.topology-legend .legend-sink { background: var(--t-sink); }
+.topology-status { margin-left: auto; }
 .topology-table { padding: 0 1rem 1rem; overflow-x: auto; }
 .topology-table summary { cursor: pointer; color: var(--bs-primary); }
 .dependency-error { display: grid; gap: .65rem; padding: 1.25rem; color: var(--bs-danger); }

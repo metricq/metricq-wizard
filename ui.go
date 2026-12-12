@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"html/template"
 	"io/fs"
-	"math"
 	"net/http"
 	"net/url"
 	"sort"
@@ -78,102 +77,38 @@ type clientsPage struct {
 	Answering, Silent, Unconfigured int
 	Clients                         []uiClient
 	Dependencies                    []dependencyEdge
-	DependencyError                 string
+	// Graph is what the topology graph draws: the edges and their clients.
+	Graph           topologyGraph
+	DependencyError string
 	// DependencyTime is when the last health scan computed the edges.
 	DependencyTime time.Time
 }
+
+// dependencyEdge is the data flow from a source (the client that declares
+// the metrics) to a consumer (a client with a data queue bound to them).
 type dependencyEdge struct {
 	Source   string `json:"source"`
 	Consumer string `json:"consumer"`
 	Count    int    `json:"count"`
+	// Rate sums the declared rates (values per second) of the metrics;
+	// Unrated counts the metrics without a rate in their metadata.
+	Rate    float64 `json:"rate"`
+	Unrated int     `json:"unrated"`
 }
 
-type dependencyWheelNode struct {
-	name               string
-	weight             int
-	start, end, middle float64
-	color              string
+// topologyNode is a client of the graph with what it declares itself.
+type topologyNode struct {
+	Token    string  `json:"token"`
+	Declared int     `json:"declared"`
+	Rate     float64 `json:"rate"`
+	// Known: a configured or discovered client with a page of its own (not
+	// an anonymous consumer).
+	Known bool `json:"known"`
 }
 
-func renderDependencyWheel(edges []dependencyEdge) template.HTML {
-	if len(edges) == 0 {
-		return ""
-	}
-	weights := map[string]int{}
-	for _, edge := range edges {
-		if edge.Count > 0 {
-			weights[edge.Source] += edge.Count
-			weights[edge.Consumer] += edge.Count
-		}
-	}
-	nodes := make([]dependencyWheelNode, 0, len(weights))
-	for name, weight := range weights {
-		nodes = append(nodes, dependencyWheelNode{name: name, weight: weight})
-	}
-	sort.Slice(nodes, func(i, j int) bool {
-		if nodes[i].weight == nodes[j].weight {
-			return nodes[i].name < nodes[j].name
-		}
-		return nodes[i].weight > nodes[j].weight
-	})
-	if len(nodes) == 0 {
-		return ""
-	}
-	colors := []string{"#1769aa", "#13a08d", "#d77a16", "#8c5bb3", "#cf4d6f", "#497a3e", "#2d8fbd", "#9b6b35", "#5d6bc4", "#bb4b42"}
-	total := 0
-	for _, node := range nodes {
-		total += node.weight
-	}
-	gap := math.Min(.035, math.Pi/float64(len(nodes)*8))
-	available, angle := math.Pi*2-gap*float64(len(nodes)), -math.Pi/2
-	lookup := map[string]dependencyWheelNode{}
-	for i := range nodes {
-		span := available * float64(nodes[i].weight) / float64(total)
-		nodes[i].start, nodes[i].end = angle, angle+span
-		nodes[i].middle = (nodes[i].start + nodes[i].end) / 2
-		nodes[i].color = colors[i%len(colors)]
-		lookup[nodes[i].name] = nodes[i]
-		angle += span + gap
-	}
-	point := func(a, radius float64) (float64, float64) {
-		return 400 + math.Cos(a)*radius, 400 + math.Sin(a)*radius
-	}
-	maxEdge := 1
-	for _, edge := range edges {
-		if edge.Count > maxEdge {
-			maxEdge = edge.Count
-		}
-	}
-	var b strings.Builder
-	b.WriteString(`<svg viewBox="0 0 800 800" role="img" aria-label="Dependency wheel"><g class="wheel-edges">`)
-	for _, edge := range edges {
-		from, fromOK := lookup[edge.Source]
-		to, toOK := lookup[edge.Consumer]
-		if !fromOK || !toOK || edge.Count <= 0 {
-			continue
-		}
-		x1, y1 := point(from.middle, 300)
-		x2, y2 := point(to.middle, 300)
-		width := 1 + 18*math.Sqrt(float64(edge.Count)/float64(maxEdge))
-		fmt.Fprintf(&b, `<path class="wheel-edge" d="M %.2f %.2f C 400 400 400 400 %.2f %.2f" fill="none" stroke="%s" stroke-width="%.2f" stroke-opacity=".38"><title>%s → %s: %d metrics</title></path>`, x1, y1, x2, y2, from.color, width, template.HTMLEscapeString(edge.Source), template.HTMLEscapeString(edge.Consumer), edge.Count)
-	}
-	b.WriteString(`</g><g class="wheel-nodes">`)
-	for _, node := range nodes {
-		x1, y1 := point(node.start, 320)
-		x2, y2 := point(node.end, 320)
-		lx, ly := point(node.middle, 354)
-		anchor := "end"
-		if math.Cos(node.middle) >= 0 {
-			anchor = "start"
-		}
-		large := 0
-		if node.end-node.start > math.Pi {
-			large = 1
-		}
-		fmt.Fprintf(&b, `<a href="/clients/%s"><g class="wheel-node"><path d="M %.2f %.2f A 320 320 0 %d 1 %.2f %.2f" fill="none" stroke="%s" stroke-width="24"/><text x="%.2f" y="%.2f" text-anchor="%s" dominant-baseline="middle">%s</text></g></a>`, url.PathEscape(node.name), x1, y1, large, x2, y2, node.color, lx, ly, anchor, template.HTMLEscapeString(node.name))
-	}
-	b.WriteString(`</g></svg>`)
-	return template.HTML(b.String())
+type topologyGraph struct {
+	Nodes []topologyNode   `json:"nodes"`
+	Edges []dependencyEdge `json:"edges"`
 }
 
 // clientMetricsShown caps the metric lists on a client page; the rest is in
@@ -378,15 +313,15 @@ func newUI(service *service, files fs.FS) (*ui, error) {
 			b, _ := json.Marshal(v)
 			return string(b)
 		},
-		"json":            func(v any) string { b, _ := json.Marshal(v); return string(b) },
-		"jsonPretty":      func(v any) string { b, _ := json.MarshalIndent(v, "", "  "); return string(b) },
-		"urlquery":        url.QueryEscape,
-		"hasKey":          func(m map[string]any, key string) bool { _, ok := m[key]; return ok },
-		"dependencyWheel": renderDependencyWheel,
-		"hash":            func(v any) string { return configEntryHash(v) },
-		"minus":           func(a, b int) int { return a - b },
-		"hasPrefix":       strings.HasPrefix,
-		"hasSuffix":       strings.HasSuffix,
+		"json":       func(v any) string { b, _ := json.Marshal(v); return string(b) },
+		"jsonPretty": func(v any) string { b, _ := json.MarshalIndent(v, "", "  "); return string(b) },
+		"urlquery":   url.QueryEscape,
+		"hasKey":     func(m map[string]any, key string) bool { _, ok := m[key]; return ok },
+		"hash":       func(v any) string { return configEntryHash(v) },
+		"minus":      func(a, b int) int { return a - b },
+		"hasPrefix":  strings.HasPrefix,
+		"hasSuffix":  strings.HasSuffix,
+		"hzText":     hzText,
 		"when": func(v string) string {
 			if t, err := time.Parse(time.RFC3339Nano, v); err == nil {
 				return t.Local().Format("2006-01-02 15:04:05")
@@ -845,7 +780,7 @@ func (u *ui) clients(w http.ResponseWriter, r *http.Request) {
 func (u *ui) clientDependencies(w http.ResponseWriter, r *http.Request) {
 	t := &u.service.topology
 	t.mu.Lock()
-	page := clientsPage{Dependencies: t.edges, DependencyError: t.err, DependencyTime: t.at}
+	page := clientsPage{Dependencies: t.edges, Graph: topologyGraph{Nodes: t.nodes, Edges: t.edges}, DependencyError: t.err, DependencyTime: t.at}
 	t.mu.Unlock()
 	if page.DependencyTime.IsZero() && page.DependencyError == "" {
 		page.DependencyError = "The topology is computed by the health scan, the first one a minute after the wizard starts (or Problems → Scan now)."
@@ -872,22 +807,25 @@ func metricSource(metadata map[string]any) (string, bool) {
 type topologyState struct {
 	mu    sync.Mutex
 	edges []dependencyEdge
+	nodes []topologyNode
 	at    time.Time
 	err   string
 }
 
-// updateTopology computes the edges from the metric → source map of a scan.
-func (s *service) updateTopology(ctx context.Context, sources map[string]string) {
-	edges, err := func() ([]dependencyEdge, error) {
+// updateTopology computes the graph from the metric → source and metric →
+// rate maps of a scan.
+func (s *service) updateTopology(ctx context.Context, sources map[string]string, rates map[string]float64) {
+	graph, err := func() (topologyGraph, error) {
 		bindings, err := s.rabbitBindings(ctx)
 		if err != nil {
-			return nil, fmt.Errorf("RabbitMQ bindings: %w", err)
+			return topologyGraph{}, fmt.Errorf("RabbitMQ bindings: %w", err)
 		}
 		tokens, err := s.knownClientTokens(ctx)
 		if err != nil {
-			return nil, err
+			return topologyGraph{}, err
 		}
-		return buildDependencyEdges(sources, bindings, tokens), nil
+		edges := buildDependencyEdges(sources, rates, bindings, tokens)
+		return topologyGraph{Edges: edges, Nodes: buildTopologyNodes(edges, sources, rates, tokens)}, nil
 	}()
 	s.topology.mu.Lock()
 	defer s.topology.mu.Unlock()
@@ -895,18 +833,50 @@ func (s *service) updateTopology(ctx context.Context, sources map[string]string)
 		s.topology.err = err.Error()
 		return
 	}
-	s.topology.edges, s.topology.at, s.topology.err = edges, time.Now(), ""
+	s.topology.edges, s.topology.nodes, s.topology.at, s.topology.err = graph.Edges, graph.Nodes, time.Now(), ""
+}
+
+// buildTopologyNodes lists the clients of the edges with the number and
+// summed rate of the metrics each declares.
+func buildTopologyNodes(edges []dependencyEdge, sources map[string]string, rates map[string]float64, tokens []string) []topologyNode {
+	known := map[string]bool{}
+	for _, token := range tokens {
+		known[token] = true
+	}
+	nodes := map[string]*topologyNode{}
+	add := func(token string) {
+		if nodes[token] == nil {
+			nodes[token] = &topologyNode{Token: token, Known: known[token]}
+		}
+	}
+	for _, e := range edges {
+		add(e.Source)
+		add(e.Consumer)
+	}
+	for metric, source := range sources {
+		if n := nodes[source]; n != nil {
+			n.Declared++
+			n.Rate += rates[metric]
+		}
+	}
+	out := make([]topologyNode, 0, len(nodes))
+	for _, token := range sortedKeys(nodes) {
+		out = append(out, *nodes[token])
+	}
+	return out
 }
 
 // buildDependencyEdges counts per (source, consumer) the metrics of the
-// source bound to a data queue of the consumer; sources maps metric → source.
-func buildDependencyEdges(sources map[string]string, bindings []rabbitBinding, tokens []string) []dependencyEdge {
+// source bound to a data queue of the consumer and sums their rates;
+// sources maps metric → source, rates metric → values per second.
+func buildDependencyEdges(sources map[string]string, rates map[string]float64, bindings []rabbitBinding, tokens []string) []dependencyEdge {
 	clientSet := map[string]bool{}
 	for _, token := range tokens {
 		clientSet[token] = true
 	}
+	tokens = append([]string(nil), tokens...)
 	sort.Slice(tokens, func(i, j int) bool { return len(tokens[i]) > len(tokens[j]) })
-	counts := map[string]int{}
+	edges := map[[2]string]*dependencyEdge{}
 	for _, binding := range bindings {
 		source := sources[binding.RoutingKey]
 		if source == "" || !clientSet[source] {
@@ -916,13 +886,22 @@ func buildDependencyEdges(sources map[string]string, bindings []rabbitBinding, t
 		if consumer == "" {
 			continue
 		}
-		key := source + "\x00" + consumer
-		counts[key]++
+		key := [2]string{source, consumer}
+		e := edges[key]
+		if e == nil {
+			e = &dependencyEdge{Source: source, Consumer: consumer}
+			edges[key] = e
+		}
+		e.Count++
+		if rate := rates[binding.RoutingKey]; rate > 0 {
+			e.Rate += rate
+		} else {
+			e.Unrated++
+		}
 	}
-	out := make([]dependencyEdge, 0, len(counts))
-	for key, count := range counts {
-		parts := strings.SplitN(key, "\x00", 2)
-		out = append(out, dependencyEdge{parts[0], parts[1], count})
+	out := make([]dependencyEdge, 0, len(edges))
+	for _, e := range edges {
+		out = append(out, *e)
 	}
 	sort.Slice(out, func(i, j int) bool {
 		if out[i].Source == out[j].Source {
