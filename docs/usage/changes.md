@@ -65,15 +65,30 @@ Applying a change
    records each answer,
 6. updates the record to `applied`.
 
-After applying, the review closes and the destination page refreshes. An
-inline result shows status, reconfigure answers and the change-record link;
-it stays visible until dismissed. HTTP metric edits also report whether the
-expected declaration was observed.
+After applying, the review closes and the destination page refreshes. A
+result above the page shows what happened and links the change record; it
+stays visible until dismissed:
+
+- *Saved.* when documents were written and every selected client took the
+  new configuration over,
+- per reconfigured client ✓ or ✗ with the error (for example a timeout when
+  the client is not running),
+- a warning (yellow) when documents were written but a client did not take
+  them over: it keeps running with its previous configuration,
+- *Not reconfigured: …* for clients whose configuration was written without
+  reconfiguring them,
+- no *Saved.* for a plain *Reconfigure*, which writes nothing.
+
+HTTP metric edits also report whether the expected declaration was observed.
 
 ## Change records
 
 **Changes** in the navigation lists all changes, newest first, with time, user,
-summary, reason, status and reconfigure results. Client and source pages show
+summary, reason, status and reconfigure results. The status shown combines
+the record's `status` with the reconfigure answers: *applied*, *saved,
+reconfigure failed* (documents written, a client did not take them over),
+*reconfigured* or *reconfigure failed* (a plain reconfigure without
+documents), *failed* or *applying*. Client and source pages show
 the changes of their configuration. A change page shows all details, including
 the before/after diff of every document.
 
@@ -97,7 +112,8 @@ without a record.
 
 ## Rollback
 
-*Roll back* on a change page plans a new change that restores every document
+*Roll back* on the page of an applied change that wrote documents (not on a
+plain reconfigure) plans a new change that restores every document
 the change wrote to its content before the change — including deleting
 documents the change created and recreating documents it deleted. If a
 configuration was changed again afterwards, the dialog warns that those later

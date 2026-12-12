@@ -31,7 +31,7 @@
     <div class="panel-title"><b>Latest changes</b><a href="/changes" hx-get="/changes" hx-target="#content" hx-push-url="true">All →</a></div>
     {{range .Changes}}<a class="change-line" href="/changes/{{path .ID}}" hx-get="/changes/{{path .ID}}" hx-target="#content" hx-push-url="true">
       <span class="change-summary">{{.Summary}}</span>
-      <span class="change-meta">{{.User}} · {{when .Time}}{{if ne .Status "applied"}} · <span class="text-danger">{{.Status}}</span>{{end}}</span>
+      <span class="change-meta">{{.User}} · {{when .Time}}{{if ne .OutcomeLevel "ok"}} · <span class="text-danger">{{.OutcomeText}}</span>{{end}}</span>
     </a>{{else}}<div class="empty-state">No changes recorded yet.</div>{{end}}
   </section>
 </div>

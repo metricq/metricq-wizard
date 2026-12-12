@@ -403,6 +403,32 @@ func TestRollbackRestoresAndWarns(t *testing.T) {
 	}
 }
 
+func TestChangeOutcome(t *testing.T) {
+	doc := docChange{DB: "config", ID: "source-a", After: map[string]any{}}
+	failed := []reconfigureResult{{Token: "source-a", Error: "timeout"}}
+	for _, tc := range []struct {
+		c     changeRecord
+		text  string
+		level string
+	}{
+		{changeRecord{Status: changeApplied, Docs: []docChange{doc}}, "applied", "ok"},
+		{changeRecord{Status: changeApplied, Docs: []docChange{doc}, Reconfigure: failed}, "saved, reconfigure failed", "warn"},
+		{changeRecord{Status: changeApplied, Reconfigure: failed}, "reconfigure failed", "bad"},
+		{changeRecord{Status: changeApplied, Reconfigure: []reconfigureResult{{Token: "source-a", OK: true}}}, "reconfigured", "ok"},
+		{changeRecord{Status: changeFailed, Docs: []docChange{doc}}, "failed", "bad"},
+	} {
+		if text, level := tc.c.Outcome(); text != tc.text || level != tc.level {
+			t.Errorf("%+v: %s/%s, want %s/%s", tc.c, text, level, tc.text, tc.level)
+		}
+	}
+	if got := (changeRecord{Status: changeApplied, Docs: []docChange{doc}}).NotReconfigured(); len(got) != 1 || got[0] != "source-a" {
+		t.Fatalf("not reconfigured: %v", got)
+	}
+	if got := (changeRecord{Status: changeApplied, Docs: []docChange{doc}, Reconfigure: failed}).NotReconfigured(); got != nil {
+		t.Fatalf("a failed reconfigure was requested: %v", got)
+	}
+}
+
 func TestDeleteClientForgetsDiscoveryButLeavesLegacyClients(t *testing.T) {
 	s, fake := testService(t)
 	ctx := context.Background()

@@ -3,7 +3,8 @@
 .skip-link { position: absolute; left: 12px; top: -100px; background: #fff; padding: 10px; z-index: 100; }
 .skip-link:focus { top: 8px; }
 main { max-width: 1600px; margin: auto; padding: 24px 28px 56px; }
-#change-feedback:not(:empty) { max-width: 1544px; margin: 18px 28px 0; }
+#change-feedback:not(:empty) { max-width: 1280px; margin: 24px auto 0; padding: 0 40px; }
+@media (max-width: 1000px) { #change-feedback:not(:empty) { padding: 0 18px; } }
 
 /* Page structure */
 .page-title { margin: 4px 0 22px; }
@@ -126,7 +127,13 @@ main { padding-bottom: 96px; }
 .review-summary ul { margin: 0; padding-left: 22px; }
 .change-feedback { padding: 16px 18px; background: #fff; border: 1px solid var(--bs-border-color); border-left: 4px solid #2b7450; border-radius: 6px; }
 .change-feedback.has-error { border-left-color: var(--bs-danger); }
-.change-feedback .list-item { padding: 8px 0; }
+.reconfigure-results { list-style: none; margin: 0 0 .75rem; padding: 0; }
+.panel > .reconfigure-results { padding: 12px 17px; margin: 0; }
+.reconfigure-results li { padding: 3px 0; }
+.reconfigure-results li.ok { color: #2b7450; }
+.reconfigure-results li.bad { color: var(--bs-danger); }
+.reconfigure-results b { color: var(--bs-body-color); }
+.reconfigure-error { overflow-wrap: anywhere; }
 .feedback-heading { display: flex; justify-content: space-between; gap: 12px; }
 
 /* Combinator editor */

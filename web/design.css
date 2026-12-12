@@ -132,7 +132,8 @@ td, th, .kpi-value, .item-count, .sev-count, .issue-group-count { font-variant-n
 .field-note, .decide-hint { border-left: 0; background: #f8fafb; border-radius: 6px; padding: 10px 14px; color: var(--ink-2); }
 .decide-hint { margin: 12px 16px; }
 .change-feedback { border-left: 1px solid var(--line); }
-.change-feedback.has-error { border-color: #f1c4bd; }
+.change-feedback.has-error, .change-feedback.level-bad { border-color: #f1c4bd; background: #fdf6f5; }
+.change-feedback.level-warn { border-color: #efdcae; background: #fdfaf2; }
 .row-unbound td, .row-missing td { background: none; }
 .row-stored td { background: none; color: var(--ink-3); }
 

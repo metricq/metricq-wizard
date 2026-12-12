@@ -37,12 +37,15 @@
 {{end}}
 
 {{define "change_result"}}
-<section class="change-feedback {{if .Error}}has-error{{end}}" data-change-result data-return="{{.Return}}" {{if .Change}}{{if eq .Change.Status "applied"}}data-refresh="true"{{end}}{{end}} role="status">
+<section class="change-feedback {{if .Error}}has-error{{else if .Change}}level-{{.Change.OutcomeLevel}}{{end}}" data-change-result data-return="{{.Return}}" {{if .Change}}{{if eq .Change.Status "applied"}}data-refresh="true"{{end}}{{end}} role="status">
 <div class="feedback-heading"><b>{{if .Change}}{{.Change.Summary}}{{else}}Change not applied{{end}}</b><button type="button" class="btn btn-sm btn-outline-secondary" data-dismiss-feedback>Dismiss</button></div>
 {{if .Error}}<p class="error">{{.Error}}</p>{{end}}
-{{if .Change}}<p>{{if eq .Change.Status "applied"}}Saved.{{else}}The change did not complete. Review the record before retrying.{{end}}</p>{{template "reconfigure_results" .Change.Reconfigure}}
-{{template "metadata_checks" .Change.MetadataChecks}}
-<p><a href="/changes/{{path .Change.ID}}" hx-get="/changes/{{path .Change.ID}}" hx-target="#content" hx-push-url="true">View change record</a></p>{{end}}
+{{with .Change}}{{if ne .Status "applied"}}<p>The change did not complete. Review the record before retrying.</p>
+{{else if .Docs}}<p>{{if .ReconfigureFailed}}Saved, but not every client took the new configuration over: it keeps running with the previous one until a reconfigure succeeds.{{else}}Saved.{{end}}</p>
+{{end}}{{template "reconfigure_results" .Reconfigure}}
+{{with .NotReconfigured}}<p class="text-secondary">Not reconfigured: {{range $i, $t := .}}{{if $i}}, {{end}}<b>{{$t}}</b>{{end}} keeps running with the previous configuration until it is reconfigured.</p>{{end}}
+{{template "metadata_checks" .MetadataChecks}}
+<p><a href="/changes/{{path .ID}}" hx-get="/changes/{{path .ID}}" hx-target="#content" hx-push-url="true">View change record</a></p>{{end}}
 {{if .Return}}<a href="{{.Return}}" class="feedback-fallback">Return to previous view</a>{{end}}
 </section>
 {{end}}
@@ -51,7 +54,7 @@
 {{range .}}<p class="metadata-check">{{if eq .Status "observed"}}Declared metadata matches the change for <b>{{.Metric}}</b>.{{else if eq .Status "not_requested"}}Configuration saved for <b>{{.Metric}}</b>; source reconfiguration was not requested.{{else if eq .Status "reconfigure_failed"}}The source did not accept reconfiguration. New metadata for <b>{{.Metric}}</b> has not been verified.{{else}}Reconfiguration accepted; matching metadata for <b>{{.Metric}}</b> has not yet been observed.{{if .Error}} {{.Error}}{{end}}{{end}} <a href="/metrics/{{path .Metric}}" hx-get="/metrics/{{path .Metric}}" hx-target="#content" hx-push-url="true">Inspect current metadata</a></p>{{end}}
 {{end}}
 
-{{define "reconfigure_results"}}{{range .}}<div class="list-item {{if not .OK}}error{{end}}">Reconfigure <b>{{.Token}}</b>: {{if .OK}}accepted by the client{{else}}failed — {{.Error}}{{end}}</div>{{end}}{{end}}
+{{define "reconfigure_results"}}{{if .}}<ul class="reconfigure-results">{{range .}}<li class="{{if .OK}}ok{{else}}bad{{end}}">{{if .OK}}✓ <b>{{.Token}}</b> took the new configuration over{{else}}✗ <b>{{.Token}}</b> did not answer the reconfigure: <span class="reconfigure-error">{{.Error}}</span>{{end}}</li>{{end}}</ul>{{end}}{{end}}
 
 {{define "changes"}}
 <div class="page-head">
@@ -67,7 +70,7 @@
 {{define "change_table"}}
 {{if .Error}}<div class="list-item error">{{.Error}}</div>{{end}}
 <div class="table-scroll"><table class="meta"><thead><tr><th>Time</th><th>User</th><th>Change</th><th>Status</th><th>Reconfigure</th></tr></thead><tbody>
-{{range .Changes}}<tr><td><small title="{{.Time}}">{{when .Time}}</small></td><td>{{.User}}</td><td><a href="/changes/{{path .ID}}" hx-get="/changes/{{path .ID}}" hx-target="#content" hx-push-url="true">{{.Summary}}</a>{{if .Reason}}<br><small>{{.Reason}}</small>{{end}}</td><td><span class="chip {{if ne .Status "applied"}}bad{{end}}">{{.Status}}</span></td><td>{{range .Reconfigure}}<span class="chip {{if not .OK}}bad{{end}}" title="{{.Error}}">{{.Token}} {{if .OK}}✓{{else}}✗{{end}}</span> {{end}}</td></tr>{{else}}<tr><td colspan="5">No changes recorded.</td></tr>{{end}}
+{{range .Changes}}<tr><td><small title="{{.Time}}">{{when .Time}}</small></td><td>{{.User}}</td><td><a href="/changes/{{path .ID}}" hx-get="/changes/{{path .ID}}" hx-target="#content" hx-push-url="true">{{.Summary}}</a>{{if .Reason}}<br><small>{{.Reason}}</small>{{end}}</td><td><span class="chip {{if ne .OutcomeLevel "ok"}}bad{{end}}">{{.OutcomeText}}</span></td><td>{{range .Reconfigure}}<span class="chip {{if not .OK}}bad{{end}}" title="{{.Error}}">{{.Token}} {{if .OK}}✓{{else}}✗{{end}}</span> {{end}}</td></tr>{{else}}<tr><td colspan="5">No changes recorded.</td></tr>{{end}}
 </tbody></table></div>
 {{end}}
 
@@ -75,20 +78,22 @@
 <div class="page-head">
   <div><a class="crumb" href="/changes" hx-get="/changes" hx-target="#content" hx-push-url="true">Changes</a>
     <h1>{{.Change.Summary}}</h1>
-    <div class="page-meta"><span class="badge {{if eq .Change.Status "applied"}}text-bg-success{{else}}text-bg-danger{{end}}">{{.Change.Status}}</span> {{.Change.User}} · {{when .Change.Time}}</div></div>
-  <div class="page-actions">{{if eq .Change.Status "applied"}}<button class="btn btn-outline-danger" hx-post="/changes/{{path .Change.ID}}/rollback">Roll back…</button>{{end}}</div>
+    <div class="page-meta">{{template "change_outcome" .Change}} {{.Change.User}} · {{when .Change.Time}}</div></div>
+  <div class="page-actions">{{if and (eq .Change.Status "applied") .Change.Docs}}<button class="btn btn-outline-danger" hx-post="/changes/{{path .Change.ID}}/rollback" title="Plan a change that restores the documents as they were before">Roll back…</button>{{end}}</div>
 </div>
 <section class="panel"><table class="meta">
 <tr><td>Change</td><td><code>{{.Change.ID}}</code></td></tr>
 <tr><td>Time</td><td title="{{.Change.Time}}">{{when .Change.Time}}</td></tr>
 <tr><td>User</td><td>{{.Change.User}}</td></tr>
 <tr><td>Kind</td><td>{{.Change.Kind}}</td></tr>
-<tr><td>Status</td><td><span class="badge {{if ne .Change.Status "applied"}}text-bg-danger{{else}}text-bg-success{{end}}">{{.Change.Status}}</span>{{if .Change.Error}} {{.Change.Error}}{{end}}</td></tr>
+<tr><td>Status</td><td>{{template "change_outcome" .Change}}{{if .Change.Error}} {{.Change.Error}}{{end}}</td></tr>
 {{if .Change.Reason}}<tr><td>Reason</td><td>{{.Change.Reason}}</td></tr>{{end}}
 {{if .Change.RollbackOf}}<tr><td>Rolls back</td><td><a href="/changes/{{path .Change.RollbackOf}}">{{.Change.RollbackOf}}</a></td></tr>{{end}}
 </table></section>
 {{if .Change.Reconfigure}}<section class="panel"><div class="panel-title"><b>Reconfigure</b></div>{{template "reconfigure_results" .Change.Reconfigure}}</section>{{end}}
 {{template "metadata_checks" .Change.MetadataChecks}}
 {{if .Change.Skipped}}<section class="panel"><div class="panel-title"><b>Skipped</b></div><table class="meta">{{range $name, $reason := .Change.Skipped}}<tr><td>{{$name}}</td><td>{{$reason}}</td></tr>{{end}}</table></section>{{end}}
-<section class="panel"><div class="panel-title"><b>Documents</b></div>{{template "change_documents" .Change.Docs}}</section>
+{{if .Change.Docs}}<section class="panel"><div class="panel-title"><b>Documents</b></div>{{template "change_documents" .Change.Docs}}</section>{{end}}
 {{end}}
+
+{{define "change_outcome"}}<span class="badge {{if eq .OutcomeLevel "ok"}}text-bg-success{{else if eq .OutcomeLevel "warn"}}text-bg-warning{{else}}text-bg-danger{{end}}">{{.OutcomeText}}</span>{{end}}

@@ -84,6 +84,56 @@ const (
 	changeFailed   = "failed"
 )
 
+// ReconfigureFailed reports whether a client did not accept its configuration.
+func (c changeRecord) ReconfigureFailed() bool {
+	for _, r := range c.Reconfigure {
+		if !r.OK {
+			return true
+		}
+	}
+	return false
+}
+
+// Outcome is the status as shown to people: a change can be written but not
+// taken over by its client, and a change without documents only reconfigures.
+// Level is "ok", "warn" or "bad".
+func (c changeRecord) Outcome() (text, level string) {
+	switch {
+	case c.Status != changeApplied:
+		return c.Status, "bad"
+	case len(c.Docs) == 0 && c.ReconfigureFailed():
+		return "reconfigure failed", "bad"
+	case len(c.Docs) == 0:
+		return "reconfigured", "ok"
+	case c.ReconfigureFailed():
+		return "saved, reconfigure failed", "warn"
+	}
+	return "applied", "ok"
+}
+
+// NotReconfigured lists the clients whose configuration the change wrote
+// without reconfiguring them: they keep running with the previous one.
+func (c changeRecord) NotReconfigured() []string {
+	if c.Status != changeApplied {
+		return nil
+	}
+	done := map[string]bool{}
+	for _, r := range c.Reconfigure {
+		done[r.Token] = true
+	}
+	var out []string
+	for _, d := range c.Docs {
+		if d.DB == "config" && d.After != nil && !done[d.ID] {
+			out = append(out, d.ID)
+		}
+	}
+	return out
+}
+
+// OutcomeText and OutcomeLevel give Outcome to templates.
+func (c changeRecord) OutcomeText() string  { text, _ := c.Outcome(); return text }
+func (c changeRecord) OutcomeLevel() string { _, level := c.Outcome(); return level }
+
 // --- planning helpers ---
 
 func deepCopy(doc map[string]any) map[string]any {
