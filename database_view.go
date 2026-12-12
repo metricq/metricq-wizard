@@ -63,6 +63,63 @@ type databaseView struct {
 	BindingsKnown bool
 }
 
+const dbPageSize = 100
+
+// dbStoredPage is one page of a database's stored metrics, filtered by a
+// search text and optionally to the metrics without binding.
+type dbStoredPage struct {
+	Token, Query  string
+	OnlyUnbound   bool
+	Rows          []dbMetricRow
+	Total         int // matching rows
+	All           int // rows in the configuration
+	Unbound       int
+	Problems      int
+	BindingsKnown bool
+	ListOnly      bool
+	Offset        int
+	First, Last   int
+	PrevOffset    int
+	NextOffset    int // -1 if there is no next page
+}
+
+func (v *databaseView) page(token, query string, onlyUnbound bool, offset int) dbStoredPage {
+	p := dbStoredPage{Token: token, Query: query, OnlyUnbound: onlyUnbound, All: len(v.Metrics), Unbound: v.Unbound,
+		Problems: v.Problems, BindingsKnown: v.BindingsKnown, ListOnly: v.ListOnly, NextOffset: -1}
+	words := strings.Fields(strings.ToLower(query))
+	matching := []dbMetricRow{}
+	for _, row := range v.Metrics {
+		if onlyUnbound && !row.Unbound {
+			continue
+		}
+		text := strings.ToLower(row.Name + " " + row.Input)
+		ok := true
+		for _, w := range words {
+			if !strings.Contains(text, w) {
+				ok = false
+				break
+			}
+		}
+		if ok {
+			matching = append(matching, row)
+		}
+	}
+	p.Total = len(matching)
+	if offset < 0 || offset >= len(matching) {
+		offset = 0
+	}
+	end := min(offset+dbPageSize, len(matching))
+	p.Rows, p.Offset = matching[offset:end], offset
+	if len(p.Rows) > 0 {
+		p.First, p.Last = offset+1, end
+	}
+	p.PrevOffset = max(offset-dbPageSize, 0)
+	if end < len(matching) {
+		p.NextOffset = end
+	}
+	return p
+}
+
 // markBindings flags the metrics the database does not consume.
 func (v *databaseView) markBindings(consumed []string) {
 	bound := map[string]bool{}

@@ -7,11 +7,9 @@
     const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
     const rows = input.dataset.filterRows ? container.querySelectorAll('tr') : container.querySelectorAll('a, [data-filter-item]');
     const hideStored = document.querySelector('[data-hide-stored]')?.checked;
-    const onlyUnbound = document.querySelector('[data-only-unbound]')?.checked;
     rows.forEach(row => {
       const text = row.textContent.toLowerCase() + ' ' + [...row.querySelectorAll('input')].map(i => i.value.toLowerCase()).join(' ');
-      row.hidden = !words.every(w => text.includes(w)) || (hideStored && row.classList.contains('row-stored')) ||
-        (onlyUnbound && !row.classList.contains('row-unbound'));
+      row.hidden = !words.every(w => text.includes(w)) || (hideStored && row.classList.contains('row-stored'));
     });
   };
   document.addEventListener('input', event => {
@@ -20,8 +18,8 @@
   });
   // "hide stored metrics" in the workshop table re-applies the row filter.
   document.addEventListener('change', event => {
-    if (!event.target.matches?.('[data-hide-stored], [data-only-unbound]')) return;
-    const input = document.querySelector('[data-filter-rows="#workshop-table tbody"], [data-filter-rows="#db-metrics tbody"]');
+    if (!event.target.matches?.('[data-hide-stored]')) return;
+    const input = document.querySelector('[data-filter-rows="#workshop-table tbody"]');
     if (input) filter(input);
   });
 

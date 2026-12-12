@@ -182,9 +182,20 @@ type clientPage struct {
 	Produced, Consumed, Backups []string
 	ConfigHash                  string
 	Active, Missing             bool
-	// DB is the prepared configuration of a db-* client.
-	DB *databaseView
+	// DB is the prepared configuration of a db-* client, Stored its first page.
+	DB     *databaseView
+	Stored dbStoredPage
 }
+
+// databaseOf prepares a db-* configuration with its bindings.
+func (u *ui) databaseOf(ctx context.Context, token string, cfg map[string]any) *databaseView {
+	v := newDatabaseView(cfg)
+	if consumed, err := u.service.consumedMetrics(ctx, token); err == nil {
+		v.markBindings(consumed)
+	}
+	return v
+}
+
 type backupPage struct {
 	Token, ID, Kind, ReturnURL, RestoreURL string
 	Current, Backup                        map[string]any
@@ -937,16 +948,25 @@ func (u *ui) client(w http.ResponseWriter, r *http.Request, rest string) {
 		backups, _ := u.backups(r.Context(), token)
 		page := clientPage{Token: token, Config: cfg, Missing: cfg == nil, Discovery: discovery, Backups: backups, ConfigHash: configEntryHash(cfg), Active: u.answering(r.Context(), token)}
 		if cfg != nil && strings.HasPrefix(token, "db-") {
-			page.DB = newDatabaseView(cfg)
-			if consumed, err := u.service.consumedMetrics(r.Context(), token); err == nil {
-				page.DB.markBindings(consumed)
-			}
+			page.DB = u.databaseOf(r.Context(), token, cfg)
+			page.Stored = page.DB.page(token, "", false, 0)
 		}
 		u.render(w, r, "client_detail", token, page)
 		return
 	}
 	if len(parts) == 1 && r.Method == http.MethodDelete {
 		u.deleteClient(w, r, token)
+		return
+	}
+	if len(parts) == 2 && parts[1] == "stored" && r.Method == http.MethodGet {
+		cfg, _, err := u.service.loadDoc(r.Context(), "config", token)
+		if err != nil || cfg == nil {
+			apiError(w, 404, fmt.Errorf("%s has no configuration", token))
+			return
+		}
+		q := r.URL.Query()
+		offset, _ := strconv.Atoi(q.Get("offset"))
+		u.render(w, r, "db_stored", token, u.databaseOf(r.Context(), token, cfg).page(token, q.Get("q"), q.Get("unbound") == "1", offset))
 		return
 	}
 	if len(parts) == 2 && parts[1] == "settings" && r.Method == http.MethodPost {

@@ -57,7 +57,7 @@
 
 {{define "change_table"}}
 {{if .Error}}<div class="list-item error">{{.Error}}</div>{{end}}
-<div style="overflow:auto"><table class="meta"><thead><tr><th>Time</th><th>User</th><th>Change</th><th>Status</th><th>Reconfigure</th></tr></thead><tbody>
+<div class="table-scroll"><table class="meta"><thead><tr><th>Time</th><th>User</th><th>Change</th><th>Status</th><th>Reconfigure</th></tr></thead><tbody>
 {{range .Changes}}<tr><td><small title="{{.Time}}">{{when .Time}}</small></td><td>{{.User}}</td><td><a href="/changes/{{path .ID}}" hx-get="/changes/{{path .ID}}" hx-target="#content" hx-push-url="true">{{.Summary}}</a>{{if .Reason}}<br><small>{{.Reason}}</small>{{end}}</td><td><span class="chip {{if ne .Status "applied"}}bad{{end}}">{{.Status}}</span></td><td>{{range .Reconfigure}}<span class="chip {{if not .OK}}bad{{end}}" title="{{.Error}}">{{.Token}} {{if .OK}}✓{{else}}✗{{end}}</span> {{end}}</td></tr>{{else}}<tr><td colspan="5">No changes recorded.</td></tr>{{end}}
 </tbody></table></div>
 {{end}}

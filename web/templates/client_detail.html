@@ -24,19 +24,13 @@
 {{with .DB}}
 <div class="db-grid">
   <section class="panel">
-    <div class="panel-title"><b>Stored metrics <span class="text-secondary fw-normal">{{len .Metrics}}</span>{{if .Problems}} <span class="badge text-bg-danger">{{.Problems}} invalid</span>{{end}}{{if .Unbound}} <span class="badge text-bg-danger" title="configured, but the database's queue is not bound to them">{{.Unbound}} not subscribed</span>{{end}}</b>
-      <span class="d-flex gap-2 align-items-center">{{if .Unbound}}<label class="form-check small mb-0"><input class="form-check-input" type="checkbox" data-only-unbound> <span class="form-check-label">only not subscribed</span></label>{{end}}
-      <input class="form-control form-control-sm" type="search" placeholder="Filter…" data-filter-rows="#db-metrics tbody" style="width:14rem" aria-label="Filter stored metrics"></span></div>
+    <form class="panel-title" hx-get="/clients/{{path $.Token}}/stored" hx-target="#db-stored" hx-swap="morph:outerHTML" hx-trigger="input delay:250ms, change, submit" hx-sync="this:replace">
+      <b>Stored metrics <span class="text-secondary fw-normal">{{len .Metrics}}</span>{{if .Problems}} <span class="badge text-bg-danger">{{.Problems}} invalid</span>{{end}}{{if .Unbound}} <span class="badge text-bg-danger" title="configured, but the database's queue is not bound to them">{{.Unbound}} not subscribed</span>{{end}}</b>
+      <span class="d-flex gap-2 align-items-center">{{if .Unbound}}<label class="form-check small mb-0"><input class="form-check-input" type="checkbox" name="unbound" value="1"> <span class="form-check-label">only not subscribed</span></label>{{end}}
+      <input class="form-control form-control-sm" type="search" name="q" placeholder="Filter…" style="width:14rem" aria-label="Filter stored metrics" autocomplete="off"></span>
+    </form>
     {{if .ListOnly}}<div class="alert alert-info m-3 small">The metrics are a list of names without intervals; the database uses its defaults.</div>{{end}}
-    {{if .Metrics}}<div class="table-scroll db-table-wrap"><table class="table table-hover align-middle mb-0" id="db-metrics">
-      <thead><tr><th>Metric</th>{{if not .ListOnly}}<th>Finest interval</th><th>Coarsest interval</th><th>Factor</th><th>Levels</th><th>Mode</th>{{end}}</tr></thead>
-      <tbody>{{range .Metrics}}<tr class="{{if .Unbound}}row-unbound{{end}}">
-        <td><a class="metric-name" href="/metrics/{{path (or .Input .Name)}}" hx-get="/metrics/{{path (or .Input .Name)}}" hx-target="#content" hx-push-url="true">{{breakable (or .Input .Name)}}</a>{{if .Input}}<span class="metric-description">stored as {{.Name}}</span>{{end}}
-          {{if .Unbound}} <span class="badge text-bg-danger" title="The database's queue is not bound to this metric: it receives no data. Reconfigure the database; if that does not help, check its log.">not subscribed</span>{{end}}
-          {{with .Invalid}}<div class="text-danger small">{{.}}</div>{{end}}</td>
-        {{if not $.DB.ListOnly}}<td title="{{.MinExact}}">{{.Min}}</td><td title="{{.MaxExact}}">{{.Max}}</td><td>{{if .Factor}}×{{.Factor}}{{end}}</td><td>{{if .Levels}}{{.Levels}}{{end}}</td><td>{{.Mode}}</td>{{end}}
-      </tr>{{end}}</tbody></table></div>
-    {{else}}<div class="empty-state">No metrics configured.</div>{{end}}
+    {{template "db_stored" $.Stored}}
   </section>
   <details class="panel advanced">
     <summary>Settings</summary>
@@ -62,4 +56,24 @@
 </div>
 </div>
 {{end}}
+{{define "db_stored"}}<div id="db-stored">
+{{if .Rows}}<div class="table-scroll"><table class="table table-hover align-middle mb-0" id="db-metrics">
+  <thead><tr><th>Metric</th>{{if not .ListOnly}}<th>Finest interval</th><th>Coarsest interval</th><th>Factor</th><th>Levels</th><th>Mode</th>{{end}}</tr></thead>
+  <tbody>{{range .Rows}}<tr class="{{if .Unbound}}row-unbound{{end}}">
+    <td><a class="metric-name" href="/metrics/{{path (or .Input .Name)}}" hx-get="/metrics/{{path (or .Input .Name)}}" hx-target="#content" hx-push-url="true">{{breakable (or .Input .Name)}}</a>{{if .Input}}<span class="metric-description">stored as {{.Name}}</span>{{end}}
+      {{if .Unbound}} <span class="badge text-bg-danger" title="The database's queue is not bound to this metric: it receives no data. Reconfigure the database; if that does not help, check its log.">not subscribed</span>{{end}}
+      {{with .Invalid}}<div class="text-danger small">{{.}}</div>{{end}}</td>
+    {{if not $.ListOnly}}<td title="{{.MinExact}}">{{.Min}}</td><td title="{{.MaxExact}}">{{.Max}}</td><td>{{if .Factor}}×{{.Factor}}{{end}}</td><td>{{if .Levels}}{{.Levels}}{{end}}</td><td>{{.Mode}}</td>{{end}}
+  </tr>{{end}}</tbody></table></div>
+<div class="pager-row">
+  <span class="text-secondary small">{{.First}}–{{.Last}} of {{.Total}}{{if ne .Total .All}} matching ({{.All}} stored){{end}}</span>
+  <span class="d-flex gap-2">
+    {{if gt .Offset 0}}<button type="button" class="btn btn-sm btn-outline-secondary" hx-get="/clients/{{path .Token}}/stored?q={{urlquery .Query}}{{if .OnlyUnbound}}&unbound=1{{end}}&offset={{.PrevOffset}}" hx-target="#db-stored" hx-swap="outerHTML">← Previous</button>{{end}}
+    {{if ge .NextOffset 0}}<button type="button" class="btn btn-sm btn-outline-secondary" hx-get="/clients/{{path .Token}}/stored?q={{urlquery .Query}}{{if .OnlyUnbound}}&unbound=1{{end}}&offset={{.NextOffset}}" hx-target="#db-stored" hx-swap="outerHTML">Next →</button>{{end}}
+  </span>
+</div>
+{{else if .All}}<div class="empty-state">No stored metric matches.</div>
+{{else}}<div class="empty-state">No metrics configured.</div>{{end}}
+</div>{{end}}
+
 {{define "metric_lists"}}<div class="workshop-grid"><section class="panel"><div class="panel-title"><b>Produced Metrics</b><span>{{len .Produced}}</span></div><div class="list compact">{{range .Produced}}<a class="list-item" href="/metrics/{{path .}}" hx-get="/metrics/{{path .}}" hx-target="#content" hx-push-url="true">{{.}}</a>{{else}}<div class="list-item">No produced metrics.</div>{{end}}</div></section><section class="panel"><div class="panel-title"><b>Consumed Metrics</b><span>{{len .Consumed}}</span></div><div class="list compact">{{range .Consumed}}<a class="list-item" href="/metrics/{{path .}}" hx-get="/metrics/{{path .}}" hx-target="#content" hx-push-url="true">{{.}}</a>{{else}}<div class="list-item">No consumed metrics.</div>{{end}}</div></section></div>{{end}}

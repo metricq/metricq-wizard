@@ -42,7 +42,7 @@
 /* App shell: sidebar navigation on the left, content on the right */
 .shell { display: flex; min-height: 100vh; }
 .sidebar { --bs-offcanvas-width: 248px; --bs-offcanvas-bg: #14354b; width: 248px; flex: none; background: #14354b; color: #d6e4ec; }
-@media (min-width: 768px) { .sidebar { position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; background-color: #14354b !important; } }
+@media (min-width: 768px) { .sidebar { position: sticky; top: 0; height: 100vh; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; background-color: #14354b !important; } }
 .sidebar-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 16px 10px; }
 .sidebar .brand { display: flex; align-items: center; gap: 10px; color: #fff; font-size: 17px; text-decoration: none; }
 .sidebar .brand b { color: #7fd3e8; font-weight: 700; }
