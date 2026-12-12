@@ -202,6 +202,28 @@ details[open] > .issue-group-head::before { content: "›"; transform: rotate(90
 .n-warning { color: var(--ink-2); } .n-warning::before { background: var(--warn); }
 .n-info { color: var(--ink-3); } .n-info::before { background: var(--idle); }
 
+/* Metric list: one search bar, no form box */
+.catalog-search { background: none !important; border: 0 !important; padding: 0; margin-bottom: 16px; }
+.catalog-bar { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.catalog-bar #metric-search { flex: 1 1 320px; max-width: 520px; }
+.catalog-bar .state-tabs { margin: 0 0 0 auto; }
+.catalog-extra { margin-top: 8px; font-size: 13px; }
+.catalog-extra > summary { color: var(--ink-3); cursor: pointer; display: inline-block; }
+.catalog-extra[open] > summary { color: var(--ink); margin-bottom: 4px; }
+#catalog-loading { display: none; }
+#catalog-loading.htmx-request { display: inline-block; margin-top: 8px; }
+.results-head { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-bottom: 1px solid var(--line); min-height: 48px; }
+.results-count { font-size: 13px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.active-filters { display: inline-flex; flex-wrap: wrap; gap: 6px; padding: 0 !important; }
+.filter-chip { font-size: 12px; padding: 2px 8px; border: 1px solid var(--line-strong); border-radius: 6px; color: var(--ink-2); text-decoration: none; background: var(--surface); }
+.filter-chip:hover { border-color: var(--ink-3); color: var(--ink); }
+.row-problem { font-size: 12px; font-weight: 500; margin-left: 10px; color: #8a5d00; }
+.row-problem.error { color: var(--bad); }
+.metric-description { color: var(--ink-3) !important; }
+#catalog-results .decide-hint { margin: 12px; }
+.metric-inspector p, .metric-description { overflow-wrap: anywhere; }
+.metric-inspector { padding: 16px; }
+
 /* Folds: secondary content as quiet disclosure rows, not as boxes */
 .fold { border-top: 1px solid var(--line); }
 .fold:last-child { border-bottom: 1px solid var(--line); }

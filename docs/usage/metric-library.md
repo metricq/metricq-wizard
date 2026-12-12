@@ -13,31 +13,33 @@ The Library is a catalog of all metrics. Every combination of search and
 filters has its own URL (`/metrics?q=…&mode=…&state=…&archived=…&hidden=…&database=…&issue=…&f.<field>=…&offset=…`),
 so a view can be bookmarked or shared.
 
-The table shows name, source, unit and lifecycle chips. A red *error* or amber
-*issue* badge marks metrics with an open error or warning from the last
+The table shows name, source, unit and lifecycle state. A red *error* or amber
+*problem* marks metrics with an open error or warning from the last
 [health scan](cluster-health.md); info issues (such as missing metadata) are
 not marked.
 
 | Control | Effect |
 | --- | --- |
-| **Search in: Metric name** | The term must match the beginning of a dot-separated name component: `cpu` and `cpu.us` find `localhost.cpu.usage`, `pu` does not (it finds `….publish_in.rate`). Case-sensitive. |
-| **Search in: Description and text fields** | All words must occur, in any order and ignoring case, in `description`, `display_name`, `location_code` or `asset_id` (manager RPC `metrics.search`). |
+| **Search** (default: metric name) | The term must match the beginning of a dot-separated name component: `cpu` and `cpu.us` find `localhost.cpu.usage`, `pu` does not (it finds `….publish_in.rate`). Case-sensitive. |
+| **in descriptions** (`mode=text`) | All words must occur, in any order and ignoring case, in `description`, `display_name`, `location_code` or `asset_id` (manager RPC `metrics.search`). |
 | **state** | *all* (default), *historic*, *not historic*, *live-only* or *undecided* ([Metric lifecycle](../architecture/metric-lifecycle.md)) |
 | **archived**, **hidden** | metrics with or without the flag |
 | **taxonomy facets** | one value per [taxonomy field](../concept/vision.md#metadata-taxonomy) (site, room, rack, …, source); `__missing__` selects metrics without the field |
 | **database** | metrics listed in a `db-*` configuration |
 | **issue** | metrics with an issue of a type from the last [health scan](cluster-health.md), or with *any* issue |
 
-Search and state stay above the results. **Additional filters** expands the less
-frequent controls and loads value suggestions on demand. Text fields apply on
-**Search** or Enter; select controls apply immediately. Active filters appear
-above the table and can be removed individually. Suggestion counts account for
-other filters, but not search text or their own field. Results are sorted by
-name, 100 per page, with a total count.
+Search field, *in descriptions* and the state tabs form one bar above the
+results; the search applies while typing (after a short pause), the other
+controls immediately. **More filters** expands the less frequent controls and
+loads value suggestions on demand; its text fields apply with *Apply filters*
+or Enter. Active filters appear next to the result count and can be removed
+individually; when nothing matches, a link resets search and filters.
+Suggestion counts account for other filters, but not search text or their own
+field. Results are sorted by name, 100 per page, with a total count.
 
-The compact table shows name, description, unit and lifecycle state. Clicking
-a metric opens details beside the results, including its source, rate and
-**Edit at source**. Full details remain available through a separate link.
+Clicking a metric opens details beside the results: description, state, unit,
+source and rate, with *Open metric* (the [metric page](#metric-page)) and
+*Trace*.
 The editor's return link preserves the catalog query and restores the recorded
 scroll position within the browser tab.
 
@@ -56,7 +58,7 @@ metrics.
 ## Selection
 
 Metrics are collected in a **selection** that survives navigation: tick the
-checkbox of a row, the header checkbox for the whole page, *Select all … results*
+checkbox of a row, the header checkbox for the whole page, *Select all …* (next to the result count)
 for every match of the current search (at most 20,000), or *In selection* on a
 metric page. The selection is stored in session storage for the current browser tab.
 The bar reports how many selected metrics are outside the visible results.
