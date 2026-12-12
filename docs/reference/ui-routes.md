@@ -23,7 +23,7 @@ scan answer with `202 Accepted` and a job placeholder.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/metrics?q=&mode=&state=&archived=&hidden=&database=&issue=&f.<field>=&offset=` | Library page; `mode` is `name` (default) or `text`; `state` is `all` (default), `undecided`, `historic` (stored), `live` (live only) or `other` (live only and undecided; URL only, not offered in the UI); `archived`, `hidden` are `yes` or `no`; `issue` is an issue type or `any`; `f.<field>=__missing__` selects metrics without the field |
+| GET | `/metrics?q=&mode=&history=&archived=&hidden=&database=&issue=&f.<field>=&offset=` | Library page; `mode` is `name` (default) or `text`; `history` is `all` (default), `undecided`, `stored` or `live` (live only); `archived`, `hidden` are `yes` or `no`; `issue` is an issue type or `any`; `f.<field>=__missing__` selects metrics without the field |
 | GET | `/metrics/names?…` | JSON `{"names": […], "limit": 20000}`: all results of a catalog query, for *Select all* |
 | GET | `/metrics/results?…` | results fragment for the same parameters (including offset), sets `HX-Push-Url` |
 | POST | `/metrics/lifecycle` | bulk action; form `metric` (repeated), `action`, optional `return` (catalog query string; default: the current page) |
@@ -95,8 +95,8 @@ scan answer with `202 Accepted` and a job placeholder.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/metadata?state=` | coverage of the taxonomy fields |
-| GET | `/metadata/fields/<field>?state=` | values and similar values of a field |
+| GET | `/metadata?history=` | coverage of the taxonomy fields |
+| GET | `/metadata/fields/<field>?history=` | values and similar values of a field |
 
 ## Changes
 

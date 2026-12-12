@@ -28,39 +28,46 @@ const (
 	// catalogSelectLimit caps "select all results".
 	catalogSelectLimit = 20000
 
-	catalogStateAll       = "all"
-	catalogStateHistory   = "historic"
-	catalogStateLive      = "live"
-	catalogStateUndecided = "undecided"
-	catalogStateOther     = "other"
-	catalogModeName       = "name"
-	catalogModeText       = "text"
-	catalogIssueAny       = "any"
+	// values of the history filter (URL parameter history=)
+	catalogHistoryAll       = "all"
+	catalogHistoryStored    = "stored"
+	catalogHistoryLive      = "live"
+	catalogHistoryUndecided = "undecided"
+	catalogModeName         = "name"
+	catalogModeText         = "text"
+	catalogIssueAny         = "any"
 )
 
-// catalogStates maps the state filter to the manager's lifecycle states.
-var catalogStates = map[string][]string{
-	catalogStateAll:       {"historic", "live", "undecided"},
-	catalogStateHistory:   {"historic"},
-	catalogStateLive:      {"live"},
-	catalogStateUndecided: {"undecided"},
-	catalogStateOther:     {"live", "undecided"},
+// The manager's lifecycle states, from the historic metadata field.
+const (
+	lifecycleHistoric  = "historic"
+	lifecycleLive      = "live"
+	lifecycleUndecided = "undecided"
+)
+
+// catalogHistories maps the history filter to the manager's lifecycle states.
+var catalogHistories = map[string][]string{
+	catalogHistoryAll:       {lifecycleHistoric, lifecycleLive, lifecycleUndecided},
+	catalogHistoryStored:    {lifecycleHistoric},
+	catalogHistoryLive:      {lifecycleLive},
+	catalogHistoryUndecided: {lifecycleUndecided},
 }
 
 type selectOption struct{ Value, Label string }
 
-// stateOptions are the states offered in the UI (tabs above the catalog,
-// filter on the metadata page), named as on the metric badges. "other"
-// (live-only and undecided together) is still accepted in URLs.
-var stateOptions = []selectOption{
-	{catalogStateAll, "All"},
-	{catalogStateUndecided, "Undecided"},
-	{catalogStateHistory, "Stored"},
-	{catalogStateLive, "Live only"},
+// historyOptions are the values of the history filter (tabs above the
+// catalog, filter on the metadata page), named as on the metric badges.
+var historyOptions = []selectOption{
+	{catalogHistoryAll, "All"},
+	{catalogHistoryUndecided, "Undecided"},
+	{catalogHistoryStored, "Stored"},
+	{catalogHistoryLive, "Live only"},
 }
 
 type catalogQuery struct {
-	Query, Mode, State string
+	Query, Mode string
+	// History is one of the catalogHistory* values.
+	History string
 	// Archived and Hidden are "", "yes" or "no".
 	Archived, Hidden string
 	// Database is a db-* token, Issue an issue type or "any".
@@ -80,7 +87,7 @@ func parseCatalogQuery(values url.Values) catalogQuery {
 	q := catalogQuery{
 		Query:    strings.TrimSpace(values.Get("q")),
 		Mode:     values.Get("mode"),
-		State:    values.Get("state"),
+		History:  values.Get("history"),
 		Archived: flagValue(values.Get("archived")),
 		Hidden:   flagValue(values.Get("hidden")),
 		Database: strings.TrimSpace(values.Get("database")),
@@ -90,8 +97,8 @@ func parseCatalogQuery(values url.Values) catalogQuery {
 	if q.Mode != catalogModeText {
 		q.Mode = catalogModeName
 	}
-	if _, ok := catalogStates[q.State]; !ok {
-		q.State = catalogStateAll
+	if _, ok := catalogHistories[q.History]; !ok {
+		q.History = catalogHistoryAll
 	}
 	if !strings.HasPrefix(q.Database, "db-") {
 		q.Database = ""
@@ -118,7 +125,7 @@ func (q catalogQuery) values(offset int) url.Values {
 	}
 	set("q", q.Query, "")
 	set("mode", q.Mode, catalogModeName)
-	set("state", q.State, catalogStateAll)
+	set("history", q.History, catalogHistoryAll)
 	set("archived", q.Archived, "")
 	set("hidden", q.Hidden, "")
 	set("database", q.Database, "")
@@ -138,13 +145,13 @@ func (q catalogQuery) filtered() bool {
 	return len(q.Filter) > 0 || q.Archived != "" || q.Hidden != "" || q.Database != "" || q.Issue != ""
 }
 
-// historicArg maps the catalog state to the historic argument of managers
+// historicArg maps the history filter to the historic argument of managers
 // that do not know states: true, false (live-only and undecided) or null.
-func historicArg(state string) any {
-	switch state {
-	case catalogStateHistory:
+func historicArg(history string) any {
+	switch history {
+	case catalogHistoryStored:
 		return true
-	case catalogStateLive, catalogStateUndecided, catalogStateOther:
+	case catalogHistoryLive, catalogHistoryUndecided:
 		return false
 	}
 	return nil
@@ -245,8 +252,8 @@ func (s *service) issueNames(ctx context.Context) (map[string][]string, error) {
 func scopeArgs(q catalogQuery, without string, issues map[string][]string) map[string]any {
 	args := map[string]any{
 		"filter":   filterArg(q.Filter, without),
-		"states":   catalogStates[q.State],
-		"historic": historicArg(q.State),
+		"states":   catalogHistories[q.History],
+		"historic": historicArg(q.History),
 	}
 	if missing := missingArg(q.Filter, without); len(missing) > 0 {
 		args["missing"] = missing
@@ -466,15 +473,15 @@ func nameComponentMatch(name, query string) bool {
 func lifecycleState(metadata map[string]any) string {
 	switch metadata["historic"] {
 	case true:
-		return catalogStateHistory
+		return lifecycleHistoric
 	case false:
-		return catalogStateLive
+		return lifecycleLive
 	}
-	return catalogStateUndecided
+	return lifecycleUndecided
 }
 
-func matchesState(metadata map[string]any, state string) bool {
-	for _, s := range catalogStates[state] {
+func matchesHistory(metadata map[string]any, history string) bool {
+	for _, s := range catalogHistories[history] {
 		if s == lifecycleState(metadata) {
 			return true
 		}
@@ -507,7 +514,7 @@ func truthyValue(v any) bool {
 // matchesQuery checks the state and flags locally; used when the metrics did
 // not come from a scoped manager request.
 func matchesQuery(metadata map[string]any, q catalogQuery) bool {
-	return matchesState(metadata, q.State) && matchesFlag(truthyValue(metadata["archived"]), q.Archived) && matchesFlag(truthyValue(metadata["hidden"]), q.Hidden)
+	return matchesHistory(metadata, q.History) && matchesFlag(truthyValue(metadata["archived"]), q.Archived) && matchesFlag(truthyValue(metadata["hidden"]), q.Hidden)
 }
 
 var errLegacyManager = errors.New("manager does not report totals")

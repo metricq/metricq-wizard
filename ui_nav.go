@@ -65,7 +65,7 @@ func (u *ui) overview(w http.ResponseWriter, r *http.Request) {
 	}()
 	go func() {
 		defer wg.Done()
-		result, err := u.service.catalog(ctx, parseCatalogQuery(url.Values{"state": {catalogStateUndecided}}), nil)
+		result, err := u.service.catalog(ctx, parseCatalogQuery(url.Values{"history": {catalogHistoryUndecided}}), nil)
 		if err == nil {
 			page.Undecided = result.Total
 		}

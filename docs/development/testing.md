@@ -13,7 +13,7 @@ The unit tests need no running services. They cover:
 
 | Test file | Covers |
 | --- | --- |
-| `catalog_test.go` | catalog query parsing and URLs, state, flag and name matching, manager arguments for facets, legacy manager answers, taxonomy tags |
+| `catalog_test.go` | catalog query parsing and URLs, history, flag and name matching, manager arguments for facets, legacy manager answers, taxonomy tags |
 | `changes_test.go` | diff, pending plans, applying with record and backup, conflicts, failing backup or record, lifecycle guards, rollback including CouchDB tombstones, client deletion, basic auth and user names (with an in-memory CouchDB) |
 | `health_test.go` | issue history, metadata and client checks (with a RabbitMQ API stub), combinator checks (with a gombinator stub), allowed age, issue filters, Prometheus output, codex links |
 | `taxonomy_test.go` | similar values, the no-value filter, taxonomy field names |

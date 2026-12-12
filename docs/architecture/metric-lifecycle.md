@@ -1,13 +1,16 @@
 # Metric lifecycle
 
-A metric's lifecycle state is stored in its `metadata` document. The wizard
-uses these terms:
+A metric's lifecycle state is stored in its `metadata` document. The UI
+calls it **History** (badges, tabs, filters; URL parameter `history=`):
 
-| State | `historic` field | Meaning |
-| --- | --- | --- |
-| undecided | missing | a source declared the metric; nobody decided whether it is stored |
-| live-only | `false` | deliberately not stored in any database |
-| historic | `true` | stored by a database; set by the manager when the database subscribes |
+| History | `history=` | `historic` field | Meaning |
+| --- | --- | --- | --- |
+| Undecided | `undecided` | missing | a source declared the metric; nobody decided whether it is stored |
+| Live only | `live` | `false` | deliberately not stored in any database |
+| Stored | `stored` | `true` | stored by a database; set by the manager when the database subscribes |
+
+The manager calls these states `undecided`, `live` and `historic`; the rest
+of this page uses its terms.
 
 Independently of that, a metric can be **archived** (`archived` timestamp:
 no new data is expected) and **hidden** (`hidden: true`: excluded from

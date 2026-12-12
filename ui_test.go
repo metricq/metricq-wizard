@@ -19,8 +19,8 @@ func TestUITemplatesRender(t *testing.T) {
 		name string
 		data any
 	}{
-		{"metrics", metricsPage{catalogQuery: catalogQuery{Mode: "name", State: "all"}, Metrics: []uiMetric{{Name: "x", Metadata: map[string]any{"historic": true}, Tags: []string{"site=a"}}}, Facets: []catalogFacet{{Field: "site", Selected: "b", Values: []facetValue{{Value: "a", Count: 2}}}}, Total: 1, Exact: true, First: 1, Last: 1, NextURL: "/metrics?offset=100"}},
-		{"catalog", metricsPage{catalogQuery: catalogQuery{Mode: "text", State: "other"}, Error: "manager unavailable"}},
+		{"metrics", metricsPage{catalogQuery: catalogQuery{Mode: "name", History: "all"}, Metrics: []uiMetric{{Name: "x", Metadata: map[string]any{"historic": true}, Tags: []string{"site=a"}}}, Facets: []catalogFacet{{Field: "site", Selected: "b", Values: []facetValue{{Value: "a", Count: 2}}}}, Total: 1, Exact: true, First: 1, Last: 1, NextURL: "/metrics?offset=100"}},
+		{"catalog", metricsPage{catalogQuery: catalogQuery{Mode: "text", History: "live"}, Error: "manager unavailable"}},
 		{"metric_detail", metricPage{Name: "x", Source: "source-x", Metadata: map[string]any{"unit": "W"}}},
 		{"metric_detail", metricPage{Name: "x", Metadata: map[string]any{"historic": true, "archived": "t"}, WebviewURL: "https://webview.example"}},
 		{"workshop", workshopPage{FromSelection: true, Databases: []map[string]any{{"id": "db-a"}}, Combinators: []map[string]any{{"id": "transformer-c"}}}},
@@ -49,8 +49,8 @@ func TestUITemplatesRender(t *testing.T) {
 		{"changes", changesPage{Changes: []*changeRecord{{ID: "change-1", Summary: "Edit x", Status: "applied", User: "alice"}}}},
 		{"change_panel", changesPage{Token: "x"}},
 		{"change_detail", changeResultPage{Change: &changeRecord{ID: "change-1", Summary: "Edit x", Status: "applied", Docs: []docChange{{DB: "config", ID: "x", Before: map[string]any{"a": 1.0}, Result: "ok"}}}}},
-		{"metadata", metadataPage{State: "all", Coverage: coverage{Total: 10, Fields: []fieldCoverage{{"site", 4, 2}, {"room", 10, 3}}}, Required: map[string]bool{"site": true}}},
-		{"metadata_field", metadataFieldPage{Field: "room", State: "all", Values: []facetValue{{"r1", 2}}, Similar: [][]facetValue{{{"Lab", 2}, {"lab", 1}}}}},
+		{"metadata", metadataPage{History: "all", Coverage: coverage{Total: 10, Fields: []fieldCoverage{{"site", 4, 2}, {"room", 10, 3}}}, Required: map[string]bool{"site": true}}},
+		{"metadata_field", metadataFieldPage{Field: "room", History: "all", Values: []facetValue{{"r1", 2}}, Similar: [][]facetValue{{{"Lab", 2}, {"lab", 1}}}}},
 		{"metric_detail", metricPage{Name: "m", Metadata: map[string]any{"site": "b"}}},
 		{"overview", overviewPage{Metrics: 10, Undecided: 2, Clients: 3, Answering: 2, Silent: 1, Errors: 1, Attention: []attentionItem{{Severity: "error", Title: "No recent data", Scope: "m", Href: "/metrics/m"}}, Changes: []*changeRecord{{ID: "c1", Summary: "s", Status: "failed", Time: "2026-10-05T10:00:00Z"}}}},
 		{"overview", overviewPage{MetricsError: true}},

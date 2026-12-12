@@ -10,7 +10,7 @@ The [search dialog](overview.md#search) (sidebar, `/` or `Ctrl K`) finds
 metrics from every page; its last entry opens the catalog with that text.
 
 The Library is a catalog of all metrics. Every combination of search and
-filters has its own URL (`/metrics?q=…&mode=…&state=…&archived=…&hidden=…&database=…&issue=…&f.<field>=…&offset=…`),
+filters has its own URL (`/metrics?q=…&mode=…&history=…&archived=…&hidden=…&database=…&issue=…&f.<field>=…&offset=…`),
 so a view can be bookmarked or shared.
 
 The table shows name, source, unit and lifecycle state. A red *error* or amber
@@ -22,13 +22,13 @@ not marked.
 | --- | --- |
 | **Search** (default: metric name) | The term must match the beginning of a dot-separated name component: `cpu` and `cpu.us` find `localhost.cpu.usage`, `pu` does not (it finds `….publish_in.rate`). Case-sensitive. |
 | **in descriptions** (`mode=text`) | All words must occur, in any order and ignoring case, in `description`, `display_name`, `location_code` or `asset_id` (manager RPC `metrics.search`). |
-| **state** (tabs) | *All* (default); *Undecided*: neither stored nor live-only, no `historic` field yet; *Stored*: `historic: true`, a database stores it; *Live only*: `historic: false`, deliberately not stored ([Metric lifecycle](../architecture/metric-lifecycle.md)) |
+| **History** (tabs) | *All* (default); *Undecided*: neither stored nor live-only, no `historic` field yet; *Stored*: `historic: true`, a database stores it; *Live only*: `historic: false`, deliberately not stored ([Metric lifecycle](../architecture/metric-lifecycle.md)) |
 | **archived**, **hidden** | metrics with or without the flag |
 | **taxonomy facets** | one value per [taxonomy field](../concept/vision.md#metadata-taxonomy) (site, room, rack, …, source); `__missing__` selects metrics without the field |
 | **database** | metrics listed in a `db-*` configuration |
 | **issue** | metrics with an issue of a type from the last [health scan](cluster-health.md), or with *any* issue |
 
-Search field, *in descriptions* and the state tabs form one bar above the
+Search field, *in descriptions* and the History tabs form one bar above the
 results; the search applies while typing (after a short pause), the other
 controls immediately. **More filters** expands the less frequent controls and
 loads value suggestions on demand; its text fields apply with *Apply filters*
@@ -37,7 +37,7 @@ individually; when nothing matches, a link resets search and filters.
 Suggestion counts account for other filters, but not search text or their own
 field. Results are sorted by name, 100 per page, with a total count.
 
-Clicking a metric opens details beside the results: description, state, unit,
+Clicking a metric opens details beside the results: description, history, unit,
 source and rate, with *Open metric* (the [metric page](#metric-page)) and
 *Trace*.
 The editor's return link preserves the catalog query and restores the recorded

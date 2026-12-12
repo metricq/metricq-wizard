@@ -367,8 +367,7 @@ func newUI(service *service, files fs.FS) (*ui, error) {
 			return v
 		},
 		// "undecided" is where new metrics wait to be stored or marked live-only
-		"stateOptions":      func() []selectOption { return stateOptions },
-		"stateTabs":         func() []selectOption { return stateOptions },
+		"historyOptions":    func() []selectOption { return historyOptions },
 		"join":              strings.Join,
 		"combineOperations": func() []selectOption { return combineOperations },
 		"worker": func(states map[string]combinatorStatus, name string) *combinatorStatus {

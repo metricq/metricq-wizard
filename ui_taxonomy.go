@@ -8,27 +8,26 @@ import (
 )
 
 type metadataPage struct {
-	State    string
+	History  string
 	Coverage coverage
 	Required map[string]bool
 	Error    string
 }
 
 type metadataFieldPage struct {
-	Field, State string
-	Values       []facetValue
-	Similar      [][]facetValue
-	Error        string
+	Field, History string
+	Values         []facetValue
+	Similar        [][]facetValue
+	Error          string
 }
 
-func stateQuery(r *http.Request) catalogQuery {
-	q := parseCatalogQuery(url.Values{"state": {r.URL.Query().Get("state")}})
-	return q
+func historyQuery(r *http.Request) catalogQuery {
+	return parseCatalogQuery(url.Values{"history": {r.URL.Query().Get("history")}})
 }
 
 func (u *ui) metadataOverview(w http.ResponseWriter, r *http.Request) {
-	q := stateQuery(r)
-	page := metadataPage{State: q.State, Required: map[string]bool{}}
+	q := historyQuery(r)
+	page := metadataPage{History: q.History, Required: map[string]bool{}}
 	for _, field := range u.service.cfg.RequiredFields {
 		page.Required[field] = true
 	}
@@ -44,8 +43,8 @@ func (u *ui) metadataField(w http.ResponseWriter, r *http.Request, field string)
 		http.NotFound(w, r)
 		return
 	}
-	q := stateQuery(r)
-	page := metadataFieldPage{Field: field, State: q.State}
+	q := historyQuery(r)
+	page := metadataFieldPage{Field: field, History: q.History}
 	values, err := u.service.fieldValues(r.Context(), q, field)
 	if err != nil {
 		page.Error = err.Error()

@@ -7,9 +7,9 @@ import (
 )
 
 func TestCatalogQueryRoundTrip(t *testing.T) {
-	values := url.Values{"q": {" cpu "}, "mode": {"text"}, "state": {"undecided"}, "archived": {"no"}, "hidden": {"yes"}, "database": {"db-a"}, "issue": {"stale"}, "f.site": {"a"}, "f.unknown": {"x"}, "offset": {"200"}}
+	values := url.Values{"q": {" cpu "}, "mode": {"text"}, "history": {"stored"}, "archived": {"no"}, "hidden": {"yes"}, "database": {"db-a"}, "issue": {"stale"}, "f.site": {"a"}, "f.unknown": {"x"}, "offset": {"200"}}
 	q := parseCatalogQuery(values)
-	want := catalogQuery{Query: "cpu", Mode: "text", State: "undecided", Archived: "no", Hidden: "yes", Database: "db-a", Issue: "stale", Filter: map[string]string{"site": "a"}, Offset: 200}
+	want := catalogQuery{Query: "cpu", Mode: "text", History: "stored", Archived: "no", Hidden: "yes", Database: "db-a", Issue: "stale", Filter: map[string]string{"site": "a"}, Offset: 200}
 	if !reflect.DeepEqual(q, want) {
 		t.Fatalf("parsed %+v, want %+v", q, want)
 	}
@@ -19,8 +19,8 @@ func TestCatalogQueryRoundTrip(t *testing.T) {
 }
 
 func TestCatalogQueryDefaults(t *testing.T) {
-	q := parseCatalogQuery(url.Values{"mode": {"bogus"}, "state": {"bogus"}, "archived": {"maybe"}, "database": {"config"}, "offset": {"-5"}})
-	if q.Mode != catalogModeName || q.State != catalogStateAll || q.Archived != "" || q.Database != "" || q.Offset != 0 {
+	q := parseCatalogQuery(url.Values{"mode": {"bogus"}, "history": {"other"}, "archived": {"maybe"}, "database": {"config"}, "offset": {"-5"}})
+	if q.Mode != catalogModeName || q.History != catalogHistoryAll || q.Archived != "" || q.Database != "" || q.Offset != 0 {
 		t.Fatalf("unexpected defaults %+v", q)
 	}
 	if encoded := q.values(0).Encode(); encoded != "" {
@@ -29,7 +29,7 @@ func TestCatalogQueryDefaults(t *testing.T) {
 }
 
 func TestHistoricArg(t *testing.T) {
-	if historicArg(catalogStateHistory) != true || historicArg(catalogStateOther) != false || historicArg(catalogStateUndecided) != false || historicArg(catalogStateAll) != nil {
+	if historicArg(catalogHistoryStored) != true || historicArg(catalogHistoryLive) != false || historicArg(catalogHistoryUndecided) != false || historicArg(catalogHistoryAll) != nil {
 		t.Fatal("unexpected historic arguments")
 	}
 }
@@ -50,19 +50,16 @@ func TestNameComponentMatch(t *testing.T) {
 	}
 }
 
-func TestMatchesState(t *testing.T) {
+func TestMatchesHistory(t *testing.T) {
 	historic, live, declared := map[string]any{"historic": true}, map[string]any{"historic": false}, map[string]any{}
-	if !matchesState(historic, catalogStateHistory) || matchesState(live, catalogStateHistory) {
-		t.Fatal("historic state")
+	if !matchesHistory(historic, catalogHistoryStored) || matchesHistory(live, catalogHistoryStored) {
+		t.Fatal("stored")
 	}
-	if matchesState(historic, catalogStateOther) || !matchesState(live, catalogStateOther) || !matchesState(declared, catalogStateOther) {
-		t.Fatal("other state")
+	if matchesHistory(live, catalogHistoryUndecided) || !matchesHistory(declared, catalogHistoryUndecided) || !matchesHistory(live, catalogHistoryLive) {
+		t.Fatal("live only and undecided")
 	}
-	if matchesState(live, catalogStateUndecided) || !matchesState(declared, catalogStateUndecided) || !matchesState(live, catalogStateLive) {
-		t.Fatal("live and undecided states")
-	}
-	if !matchesState(declared, catalogStateAll) {
-		t.Fatal("all state")
+	if !matchesHistory(declared, catalogHistoryAll) {
+		t.Fatal("all")
 	}
 }
 
@@ -93,18 +90,18 @@ func TestTaxonomyTags(t *testing.T) {
 func TestMatchesQueryFlags(t *testing.T) {
 	archived := map[string]any{"historic": true, "archived": "2026-01-01T00:00:00Z"}
 	hidden := map[string]any{"historic": true, "hidden": true}
-	q := catalogQuery{State: catalogStateAll, Archived: "yes"}
+	q := catalogQuery{History: catalogHistoryAll, Archived: "yes"}
 	if !matchesQuery(archived, q) || matchesQuery(hidden, q) {
 		t.Fatal("archived filter")
 	}
-	q = catalogQuery{State: catalogStateAll, Archived: "no", Hidden: "no"}
+	q = catalogQuery{History: catalogHistoryAll, Archived: "no", Hidden: "no"}
 	if matchesQuery(archived, q) || matchesQuery(hidden, q) || !matchesQuery(map[string]any{}, q) {
 		t.Fatal("negative filters")
 	}
 }
 
 func TestScopeArgs(t *testing.T) {
-	q := catalogQuery{State: catalogStateUndecided, Archived: "no", Database: "db-a", Issue: "stale", Filter: map[string]string{"site": "a", "room": "r"}}
+	q := catalogQuery{History: catalogHistoryUndecided, Archived: "no", Database: "db-a", Issue: "stale", Filter: map[string]string{"site": "a", "room": "r"}}
 	issues := map[string][]string{"stale": {"m.a"}}
 	got := scopeArgs(q, "", issues)
 	want := map[string]any{"filter": map[string]any{"site": "a", "room": "r"}, "states": []string{"undecided"}, "historic": false, "archived": false, "database": "db-a", "names": []string{"m.a"}}
@@ -115,7 +112,7 @@ func TestScopeArgs(t *testing.T) {
 	if _, ok := without["database"]; ok {
 		t.Fatal("database facet must ignore its own selection")
 	}
-	if names := scopeArgs(catalogQuery{State: catalogStateAll, Issue: "unknown"}, "", issues)["names"]; !reflect.DeepEqual(names, []string{}) {
+	if names := scopeArgs(catalogQuery{History: catalogHistoryAll, Issue: "unknown"}, "", issues)["names"]; !reflect.DeepEqual(names, []string{}) {
 		t.Fatalf("unknown issue type must match nothing, got %v", names)
 	}
 }

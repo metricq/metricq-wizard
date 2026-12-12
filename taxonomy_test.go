@@ -15,7 +15,7 @@ func TestSimilarGroups(t *testing.T) {
 }
 
 func TestMissingFilter(t *testing.T) {
-	q := catalogQuery{State: catalogStateAll, Filter: map[string]string{"site": missingValue, "room": "r1"}}
+	q := catalogQuery{History: catalogHistoryAll, Filter: map[string]string{"site": missingValue, "room": "r1"}}
 	args := scopeArgs(q, "", nil)
 	if !reflect.DeepEqual(args["missing"], []string{"site"}) || !reflect.DeepEqual(args["filter"], map[string]any{"room": "r1"}) {
 		t.Fatalf("args %v", args)

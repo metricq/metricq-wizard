@@ -8,7 +8,7 @@
   <a class="kpi {{if .Errors}}kpi-bad{{end}}" href="/problems" hx-get="/problems" hx-target="#content" hx-push-url="true">
     <span class="kpi-label">Problems</span><span class="kpi-value">{{.Errors}}<small> errors</small></span>
     <span class="kpi-sub">{{.Warnings}} warnings · {{.Infos}} info</span></a>
-  <a class="kpi {{if .Undecided}}kpi-warn{{end}}" href="/metrics?state=undecided" hx-get="/metrics?state=undecided" hx-target="#content" hx-push-url="true">
+  <a class="kpi {{if .Undecided}}kpi-warn{{end}}" href="/metrics?history=undecided" hx-get="/metrics?history=undecided" hx-target="#content" hx-push-url="true">
     <span class="kpi-label">Undecided metrics</span><span class="kpi-value">{{.Undecided}}</span>
     <span class="kpi-sub">neither stored nor live-only</span></a>
   <a class="kpi {{if .Silent}}kpi-bad{{end}}" href="/clients?show=silent" hx-get="/clients?show=silent" hx-target="#content" hx-push-url="true">

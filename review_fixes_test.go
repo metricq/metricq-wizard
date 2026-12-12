@@ -149,13 +149,13 @@ func TestAuthenticatorSpendsTimeForUnknownUsers(t *testing.T) {
 
 func TestFacetCache(t *testing.T) {
 	var c facetCache
-	q := catalogQuery{State: catalogStateAll, Filter: map[string]string{"site": "a"}, Query: "cpu", Offset: 200, Mode: catalogModeText}
-	same := catalogQuery{State: catalogStateAll, Filter: map[string]string{"site": "a"}}
+	q := catalogQuery{History: catalogHistoryAll, Filter: map[string]string{"site": "a"}, Query: "cpu", Offset: 200, Mode: catalogModeText}
+	same := catalogQuery{History: catalogHistoryAll, Filter: map[string]string{"site": "a"}}
 	if facetKey(q) != facetKey(same) {
 		t.Fatal("search text and page must not change the facet key")
 	}
-	if facetKey(same) == facetKey(catalogQuery{State: catalogStateHistory, Filter: map[string]string{"site": "a"}}) {
-		t.Fatal("state must change the facet key")
+	if facetKey(same) == facetKey(catalogQuery{History: catalogHistoryStored, Filter: map[string]string{"site": "a"}}) {
+		t.Fatal("history must change the facet key")
 	}
 	if _, ok := c.get("k"); ok {
 		t.Fatal("empty cache hit")
