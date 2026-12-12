@@ -110,6 +110,14 @@ The page is light grey and every box with content is white: panels, lists,
 tables, search and filter forms, alerts, dialogs, code blocks and the chart.
 Form fields are white too. Only the header, badges, buttons and hover states
 are coloured.
+One scrollbar only: nothing inside a page scrolls vertically. Lists and
+tables grow with the page (long ones are paged on the server instead of
+being put into a scroll box), side panels are not sticky with their own
+scrolling, and text areas grow with their content (`field-sizing: content`,
+with a fallback in `workbench.js`). Only very wide tables may scroll
+horizontally (`.table-scroll`), and an open dialog scrolls instead of the
+page behind it.
+
 Contrast rules: text reaches at least 4.5:1 against its background and is not
 smaller than 12 px; `theme.css` therefore darkens Bootstrap's secondary text,
 borders, outline buttons and light badges. Check new pages by scanning the

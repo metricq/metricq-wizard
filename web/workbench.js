@@ -45,6 +45,17 @@
     }
   });
 
+  // Text areas grow with their content (one scrollbar only). Browsers without
+  // CSS field-sizing get the height set here, also when a tab reveals them.
+  if (!(window.CSS && CSS.supports('field-sizing', 'content'))) {
+    const grow = (t) => { if (t.offsetParent) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; } };
+    const growAll = () => document.querySelectorAll('textarea.form-control').forEach(grow);
+    document.addEventListener('input', event => { if (event.target.matches?.('textarea.form-control')) grow(event.target); });
+    document.addEventListener('htmx:afterSettle', growAll);
+    document.addEventListener('click', event => { if (event.target.closest?.('[data-tab], summary')) setTimeout(growAll); });
+    document.addEventListener('DOMContentLoaded', growAll);
+  }
+
   // Marks the selected item of the workbench list.
   document.addEventListener('click', event => {
     const link = event.target.closest?.('[data-item-link]');
