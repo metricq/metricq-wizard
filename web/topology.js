@@ -91,16 +91,19 @@
       console.error('MetricQ topology:', error);
       return;
     }
-    const edges = graph.edges || [];
+    const allEdges = graph.edges || [];
     const byToken = new Map((graph.nodes || []).map(n => [n.token, {...n, weight: 0}]));
-    edges.forEach(e => {
+    allEdges.forEach(e => {
       [e.source, e.consumer].forEach(t => { if (!byToken.has(t)) byToken.set(t, {token: t, declared: 0, rate: 0, known: false, weight: 0}); });
       byToken.get(e.source).weight += e.count;
       byToken.get(e.consumer).weight += e.count;
     });
-    const nodes = [...byToken.values()];
+    const allNodes = [...byToken.values()];
+    // the kind comes from the whole graph, so a filtered transformer stays one
+    const outs = new Map(allNodes.map(n => [n.token, []])), ins = new Map(allNodes.map(n => [n.token, []]));
+    allEdges.forEach(e => { outs.get(e.source).push(e.consumer); ins.get(e.consumer).push(e.source); });
+    allNodes.forEach(n => { n.kind = kindOf(n.token, ins.get(n.token).length > 0, outs.get(n.token).length > 0); });
     const canvas = container.querySelector('.topology-canvas');
-    const size = layout(nodes, edges, (canvas.clientHeight || 600) / (canvas.clientWidth || 1200));
     const status = container.querySelector('.topology-status');
     const tooltip = document.createElement('div');
     tooltip.className = 'topology-tooltip';
@@ -112,8 +115,8 @@
     svg.append(view);
     canvas.replaceChildren(svg, tooltip);
 
-    // edges, widest first so thin ones stay visible on top
-    const edgeEls = edges.map(e => {
+    let nodes = [], edges = [], edgeEls = [], size = {width: 1, height: 1}, matched = new Set(), note = '';
+    const edgeElement = e => {
       const a = byToken.get(e.source), b = byToken.get(e.consumer);
       const x1 = a.outX, y1 = a.y + NODE_H / 2, x2 = b.inX, y2 = b.y + NODE_H / 2;
       const bend = Math.max(60, Math.abs(x2 - x1) / 2);
@@ -122,10 +125,10 @@
         : `M ${x1} ${y1} C ${x1 + 160} ${y1 + 80} ${x2 - 160} ${y2 + 80} ${x2} ${y2}`; // backwards: loop below
       const path = el('path', {d, class: `topology-edge kind-${a.kind}`});
       path.__edge = e;
+      bindEdge(path);
       return path;
-    });
-
-    const nodeEls = nodes.map(n => {
+    };
+    const nodeElement = n => {
       const group = el(n.known ? 'a' : 'g', {class: `topology-node kind-${n.kind}${n.known ? '' : ' unknown'}`, transform: `translate(${n.x} ${n.y})`});
       if (n.known) group.setAttribute('href', `/clients/${encodeURIComponent(n.token)}`);
       group.setAttribute('aria-label', n.known ? `${n.token}, open client` : `${n.token}, anonymous consumer`);
@@ -136,14 +139,33 @@
       const value = el('text', {class: 'node-value', x: NODE_W - 8, y: NODE_H / 2, 'dominant-baseline': 'central', 'text-anchor': 'end'});
       group.append(box, bar, label, value);
       group.__node = n;
+      group.classList.toggle('match', matched.has(n.token));
       n.el = group;
       n.valueEl = value;
+      bindNode(group);
       return group;
-    });
-    nodeLayer.append(...nodeEls);
+    };
+    // (re)draw a part of the graph: layout, elements, current measure, fit
+    function draw(subNodes, subEdges) {
+      nodes = subNodes;
+      edges = subEdges;
+      tooltip.hidden = true;
+      if (!nodes.length) {
+        edgeEls = [];
+        edgeLayer.replaceChildren();
+        nodeLayer.replaceChildren();
+        applyMeasure();
+        return;
+      }
+      size = layout(nodes, edges, (canvas.clientHeight || 600) / (canvas.clientWidth || 1200));
+      edgeEls = edges.map(edgeElement);
+      nodeLayer.replaceChildren(...nodes.map(nodeElement));
+      applyMeasure();
+      fit(true);
+    }
 
     // --- measure ---
-    let measure = 'count';
+    let measure = container.querySelector('input[name="topology-measure"]:checked')?.value || 'count';
     const valueOf = e => measure === 'rate' ? e.rate : e.count;
     const sums = n => {
       const ins = edges.filter(e => e.consumer === n.token), outs = edges.filter(e => e.source === n.token);
@@ -159,12 +181,13 @@
         n.valueEl.textContent = measure === 'rate' ? rateText(v) : compact.format(v);
       });
       const unrated = edges.reduce((s, e) => s + (e.unrated || 0), 0);
-      status.textContent = measure === 'rate' && unrated ? `${number.format(unrated)} bound metrics have no rate in their metadata and count as 0/s.` : '';
+      const parts = [note];
+      if (measure === 'rate' && unrated) parts.push(`${number.format(unrated)} bound metrics have no rate in their metadata and count as 0/s.`);
+      status.textContent = parts.filter(Boolean).join(' · ');
     }
     container.querySelectorAll('input[name="topology-measure"]').forEach(input => input.addEventListener('change', () => {
       if (input.checked) { measure = input.value; applyMeasure(); }
     }));
-    applyMeasure();
 
     // --- view: wheel scrolls, ctrl+wheel zooms, drag pans ---
     let scale = 1, tx = 0, ty = 0;
@@ -239,7 +262,7 @@
       });
       nodes.forEach(n => n.el.classList.toggle('on', !!token && related.has(n.token)));
     };
-    nodeEls.forEach(group => {
+    function bindNode(group) {
       const n = group.__node;
       group.addEventListener('pointerenter', event => {
         focus(n.token);
@@ -255,8 +278,8 @@
       group.addEventListener('pointerleave', () => { focus(null); tooltip.hidden = true; });
       group.addEventListener('focus', () => focus(n.token));
       group.addEventListener('blur', () => focus(null));
-    });
-    edgeEls.forEach(path => {
+    }
+    function bindEdge(path) {
       const e = path.__edge;
       path.addEventListener('pointerenter', event => {
         path.classList.add('hover');
@@ -265,27 +288,55 @@
       });
       path.addEventListener('pointermove', event => { if (!tooltip.hidden) show(event, tooltip.innerHTML); });
       path.addEventListener('pointerleave', () => { path.classList.remove('hover'); tooltip.hidden = true; });
-    });
+    }
 
-    // --- search: mark matches, Enter centres the first one ---
+    // --- filter: only the matching clients with their direct connections,
+    // or with everything upstream and downstream of them ---
     const search = container.querySelector('.topology-search');
-    search?.addEventListener('input', () => {
-      const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
-      svg.classList.toggle('searching', words.length > 0);
-      nodes.forEach(n => n.el.classList.toggle('match', words.length > 0 && words.every(w => n.token.toLowerCase().includes(w))));
-    });
-    search?.addEventListener('keydown', event => {
-      if (event.key !== 'Enter') return;
-      event.preventDefault();
-      const hit = nodes.find(n => n.el.classList.contains('match'));
-      if (!hit) return;
-      scale = Math.max(scale, 1);
-      tx = canvas.clientWidth / 2 - (hit.x + NODE_W / 2) * scale;
-      ty = canvas.clientHeight / 2 - (hit.y + NODE_H / 2) * scale;
-      apply();
-    });
-
-    fit(true);
+    const flow = container.querySelector('.topology-flow');
+    const reachable = (start, next) => {
+      const seen = new Set(start), queue = [...start];
+      while (queue.length) next.get(queue.pop()).forEach(t => { if (!seen.has(t)) { seen.add(t); queue.push(t); } });
+      return seen;
+    };
+    function filter() {
+      const words = (search?.value || '').toLowerCase().split(/\s+/).filter(Boolean);
+      const chain = flow?.value === 'chain';
+      const url = new URL(location.href);
+      url.searchParams.delete('client');
+      url.searchParams.delete('flow');
+      if (words.length) url.searchParams.set('client', search.value.trim());
+      if (words.length && chain) url.searchParams.set('flow', 'chain');
+      if (url.href !== location.href) history.replaceState(history.state, '', url);
+      if (!words.length) {
+        matched = new Set();
+        note = '';
+        draw(allNodes, allEdges);
+        return;
+      }
+      // an exact token (as linked from a client page) selects only that client
+      const exact = search.value.trim();
+      matched = byToken.has(exact) ? new Set([exact])
+        : new Set(allNodes.filter(n => words.every(w => n.token.toLowerCase().includes(w))).map(n => n.token));
+      let subEdges;
+      if (chain) {
+        const up = reachable(matched, ins), down = reachable(matched, outs);
+        subEdges = allEdges.filter(e => (up.has(e.source) && up.has(e.consumer)) || (down.has(e.source) && down.has(e.consumer)));
+      } else {
+        subEdges = allEdges.filter(e => matched.has(e.source) || matched.has(e.consumer));
+      }
+      const shown = new Set(matched);
+      subEdges.forEach(e => { shown.add(e.source); shown.add(e.consumer); });
+      note = matched.size
+        ? `${number.format(matched.size)} matching client${matched.size === 1 ? '' : 's'}, ${number.format(shown.size)} shown of ${number.format(allNodes.length)}`
+        : 'No client matches the filter.';
+      draw(allNodes.filter(n => shown.has(n.token)), subEdges);
+    }
+    let pending;
+    search?.addEventListener('input', () => { clearTimeout(pending); pending = setTimeout(filter, 150); });
+    search?.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); clearTimeout(pending); filter(); } });
+    flow?.addEventListener('change', filter);
+    filter();
   }
 
   const scan = scope => {

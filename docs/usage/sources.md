@@ -9,6 +9,8 @@
 The header shows whether the source answers discovery, its type, host and
 version, and a link to its metrics in the catalog. *Store its metrics…* opens
 [Store & combine](metric-workshop.md) with all its metrics loaded;
+*Show in topology* opens the [topology](clients.md#dependency-topology)
+filtered to the source and everything downstream of it;
 *Reconfigure* sends the stored configuration to the running source.
 
 The page is one view without tabs. On the left are the source's items

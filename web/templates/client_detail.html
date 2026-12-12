@@ -11,6 +11,7 @@
     </div>
   </div>
   <div class="page-actions">
+    <a class="btn btn-outline-secondary" href="/clients/dependencies?client={{urlquery .Token}}&amp;flow=chain" hx-get="/clients/dependencies?client={{urlquery .Token}}&amp;flow=chain" hx-target="#content" hx-push-url="true">Show in topology</a>
     {{if hasPrefix .Token "transformer-"}}<a class="btn btn-outline-secondary" href="/combined" hx-get="/combined" hx-target="#content" hx-push-url="true">Combined metrics</a>{{end}}
     {{if .Missing}}<form hx-put="/clients"><input type="hidden" name="token" value="{{.Token}}"><button class="btn btn-primary">Create configuration</button></form>
     {{else}}<button class="btn btn-outline-secondary" hx-post="/clients/{{path .Token}}/reconfigure" hx-target="#client-message" hx-disabled-elt="this">Reconfigure</button>{{end}}

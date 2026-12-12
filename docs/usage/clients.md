@@ -54,7 +54,13 @@ queues) are drawn dashed.
   receives; hovering an edge shows its metrics and values per second.
 - **Move** by dragging or scrolling, **zoom** with Ctrl + scroll or the
   buttons; *Fit* shows the whole graph. Names are hidden when zoomed far out.
-- **Find a client** marks the matching clients; Enter centres the first.
+- **Filter by client** shows only the clients whose token contains all typed
+  words (an exact token selects just that client), outlined in orange, with
+  either their *direct connections* or *the whole data flow*: everything
+  upstream and downstream of them, e.g. source → combinator → database. The
+  layout is recomputed for the filtered part. The filter is kept in the URL
+  (`?client=…&flow=chain`), so a view can be linked; *Show in topology* on a
+  client page or source workbench opens the whole data flow of that client.
 
 *Show dependency table* lists the same edges with both measures, also without
 JavaScript.
@@ -71,7 +77,8 @@ with folds for the rarely needed parts. Sources open their
 [workbench](sources.md#workbench) instead.
 
 The header shows whether the client answered the last discovery, its type,
-host and version, and the actions: *Reconfigure*, for transformers *Combined metrics*.
+host and version, and the actions: *Show in topology* (its whole data flow),
+*Reconfigure*, for transformers *Combined metrics*.
 
 - **Declares**: the metrics whose metadata names the client as `source`
   (catalog query, so the count is exact), the first 50 with a link to all of

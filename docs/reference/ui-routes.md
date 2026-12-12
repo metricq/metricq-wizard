@@ -64,7 +64,7 @@ scan answer with `202 Accepted` and a job placeholder.
 | GET | `/clients?q=&show=&kind=` | Client Overview, filtered by token substring and kind (`source`, `db`, `transformer`, `sink`); `show` is `silent` (configured, not answering) or `unconfigured` |
 | PUT | `/clients` | create empty configuration; form `token` |
 | POST | `/clients/discover` | discovery job |
-| GET | `/clients/dependencies` | topology graph and dependency table |
+| GET | `/clients/dependencies` | topology graph and dependency table; `client` presets the filter, `flow=chain` shows the whole data flow |
 | GET | `/clients/<token>` | client page (also for discovered clients without configuration) |
 | DELETE | `/clients/<token>` | delete configuration and discovery document; form `config_hash` |
 | GET | `/clients/<token>/metrics` | fragment: the first 50 declared metrics (with total) and consumed metrics (with count) |
