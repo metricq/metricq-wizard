@@ -92,7 +92,8 @@ removed when the metric is removed from the configuration.
 ## Issues
 
 The page shows the open issues **grouped by type and
-severity**: one box per group with its title and count, what it means and what
+severity**: one row per group with a status dot, its title and count (the
+issue type is the row's tooltip); opened, it shows what it means and what
 to do — stated once for all affected metrics or clients — and below it the
 affected ones, each with what the check found (with the concrete values, e.g.
 the age of the newest value or the missing fields) and since when. Error groups
@@ -101,12 +102,13 @@ that type. Every entry links to the metric or client and offers *Trace*
 (metrics), *Re-check* (see below) and *Dismiss*, which deletes the issue; the
 next scan recreates it if the problem persists.
 
-The tabs *All / Error / Warning / Info* filter by severity and show the counts;
-the selects narrow the page to one issue type, to metrics or clients, or to
-one client. *By client* on the right lists the clients by their errors,
-warnings and info issues — the source of a metric, or the client itself — and
-filters the page when clicked. The page considers at most 500 issues, errors
-first.
+The tabs *All / Error / Warning / Info* filter by severity and show the counts.
+*By client* on the right lists the clients by their errors, warnings and info
+issues — the source of a metric, or the client itself — and filters the page
+when clicked; clicking the active client again clears it. An active client or
+type filter is shown next to the tabs with × to clear it. The URL parameters
+`type`, `scope` (`metric` or `client`) and `owner` still work for links. The
+page considers at most 500 issues, errors first.
 
 The explanations live in `issue_explain.go`; an issue type without an entry
 shows its type name and raw details. The metric page shows the same

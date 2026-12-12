@@ -8,57 +8,49 @@
       · {{if .Scan.Interval}}every {{.Scan.Interval}}{{else}}scheduled scans disabled{{end}}
     </div>
   </div>
-  <div class="page-actions"><span id="health-job" class="align-self-center small"></span><button class="btn btn-primary" hx-post="/cluster/health/scan" hx-target="#health-job" hx-disabled-elt="this">Scan now</button></div>
+  <div class="page-actions"><span id="health-job" class="align-self-center small"></span><button class="btn btn-outline-secondary" hx-post="/cluster/health/scan" hx-target="#health-job" hx-disabled-elt="this">Scan now</button></div>
 </div>
 {{if .Scan.Error}}<div class="alert alert-danger">Last scan failed: {{.Scan.Error}}</div>{{end}}
 {{if .Scan.HistoryUnavailable}}<div class="alert alert-warning">The history service is unavailable; history checks were skipped.</div>{{end}}
 {{if .Error}}<div class="alert alert-danger">{{.Error}}</div>{{end}}
-
-<div class="severity-tabs" role="tablist">{{$p := .}}
+{{$p := .}}
+<div class="severity-tabs" role="tablist">
   {{range $s := severityList}}<a role="tab" class="sev-tab sev-{{if $s}}{{$s}}{{else}}all{{end}}" {{if eq $s $p.Severity}}aria-selected="true"{{end}} href="{{healthURL $s $p.Type $p.Scope $p.Owner}}" hx-get="{{healthURL $s $p.Type $p.Scope $p.Owner}}" hx-target="#content" hx-push-url="true">
     {{if $s}}{{title $s}}{{else}}All{{end}} <span class="sev-count">{{index $p.SeverityCount $s}}</span></a>{{end}}
-  <form class="health-filters" hx-get="/problems" hx-target="#content" hx-push-url="true" hx-trigger="change">
-    <input type="hidden" name="severity" value="{{.Severity}}">
-    <select class="form-select form-select-sm" name="type" aria-label="Issue type"><option value="">all types</option>{{$t := .Type}}{{range .Types}}<option value="{{.Value}}" {{if eq .Value $t}}selected{{end}}>{{.Value}} ({{.Count}})</option>{{end}}</select>
-    <select class="form-select form-select-sm" name="scope" aria-label="Scope"><option value="">metrics and clients</option><option value="metric" {{if eq .Scope "metric"}}selected{{end}}>metrics</option><option value="client" {{if eq .Scope "client"}}selected{{end}}>clients</option></select>
-    <select class="form-select form-select-sm" name="owner" aria-label="Client"><option value="">all clients</option>{{$o := .Owner}}{{range .Owners}}<option value="{{.Name}}" {{if eq .Name $o}}selected{{end}}>{{.Name}}</option>{{end}}</select>
-    {{if or .Type .Scope .Owner}}<a class="small" href="{{healthURL .Severity "" "" ""}}" hx-get="{{healthURL .Severity "" "" ""}}" hx-target="#content" hx-push-url="true">clear</a>{{end}}
-  </form>
+  {{if or .Type .Scope .Owner}}<span class="active-filter">only {{with .Owner}}<b>{{.}}</b>{{end}}{{with .Type}} <b>{{.}}</b>{{end}}{{with .Scope}} <b>{{.}}s</b>{{end}}
+    <a href="{{healthURL .Severity "" "" ""}}" hx-get="{{healthURL .Severity "" "" ""}}" hx-target="#content" hx-push-url="true" aria-label="Clear filter" title="Clear filter">×</a></span>{{end}}
 </div>
 
 <div class="health-grid">
-  <div>
-    {{range .Groups}}{{$g := .}}<section class="panel issue-group sev-border-{{.Severity}}">
-      <details {{if or (eq .Severity "error") $p.Type}}open{{end}}>
-        <summary class="issue-group-head">
-          <span class="badge {{if eq .Severity "error"}}text-bg-danger{{else if eq .Severity "warning"}}text-bg-warning{{else}}text-bg-light border{{end}}">{{.Severity}}</span>
-          <b>{{.Title}}</b><span class="issue-group-count">{{.Count}}</span>
-          <span class="issue-group-type">{{.Type}}</span>
-        </summary>
-        <div class="issue-group-explain">{{with .Meaning}}<div>{{.}}</div>{{end}}{{with .Action}}<div><b>What to do:</b> {{.}}</div>{{end}}</div>
-        <ul class="issue-rows">{{range .Items}}<li>
-          <div class="issue-row-main">
-            {{if .Client}}<a class="metric-name" href="{{clientURL .Scope}}" hx-get="{{clientURL .Scope}}" hx-target="#content" hx-push-url="true">{{.Scope}}</a> <span class="badge text-bg-light border">client</span>
-            {{else}}<a class="metric-name" href="/metrics/{{path .Scope}}" hx-get="/metrics/{{path .Scope}}" hx-target="#content" hx-push-url="true">{{breakable .Scope}}</a>{{if ne .Owner "(no source)"}} <span class="text-secondary small">{{.Owner}}</span>{{end}}{{end}}
-            <div class="issue-finding small">{{.Finding}}{{with .Since}} <span class="text-secondary">· since {{.}}</span>{{end}}</div>
-          </div>
-          <div class="issue-row-actions">
-            {{if not .Client}}<a class="btn btn-sm btn-outline-secondary" href="/metrics/{{path .Scope}}/trace" hx-get="/metrics/{{path .Scope}}/trace" hx-target="#content" hx-push-url="true">Trace</a>
-            <button class="btn btn-sm btn-outline-secondary" hx-post="/metrics/{{path .Scope}}/scan" hx-swap="none" hx-disabled-elt="this" title="Run the health checks for this metric again">Re-check</button>{{end}}
-            <button class="btn btn-sm btn-link" hx-delete="/cluster/issues/{{path .ID}}" hx-target="closest li" hx-swap="outerHTML" title="Delete the issue; the next scan recreates it if the problem persists">Dismiss</button>
-          </div>
-        </li>{{end}}</ul>
-        {{if .More}}<a class="issue-more" href="{{healthURL $p.Severity .Type $p.Scope $p.Owner}}" hx-get="{{healthURL $p.Severity .Type $p.Scope $p.Owner}}" hx-target="#content" hx-push-url="true">Show all {{.Count}} →</a>{{end}}
-      </details>
-    </section>{{else}}<section class="panel empty-state"><b>No issues{{if or .Severity .Type .Scope .Owner}} match these filters{{end}}.</b></section>{{end}}
-    {{if gt .Shown (len .Issues)}}<p class="text-secondary small mt-2">Showing the first {{len .Issues}} of {{.Shown}} issues; narrow the filters to see the rest.</p>{{end}}
+  <div class="issue-groups">
+    {{range .Groups}}<details class="issue-group" {{if or (eq .Severity "error") $p.Type}}open{{end}}>
+      <summary class="issue-group-head" title="{{.Type}}">
+        <span class="attention-dot {{.Severity}}" aria-label="{{.Severity}}"></span>
+        <b>{{.Title}}</b><span class="issue-group-count">{{.Count}}</span>
+      </summary>
+      <div class="issue-group-explain">{{with .Meaning}}<p>{{.}}</p>{{end}}{{with .Action}}<p><b>What to do:</b> {{.}}</p>{{end}}</div>
+      <ul class="issue-rows">{{range .Items}}<li>
+        <div class="issue-row-main">
+          {{if .Client}}<a class="metric-name" href="{{clientURL .Scope}}" hx-get="{{clientURL .Scope}}" hx-target="#content" hx-push-url="true">{{.Scope}}</a> <span class="text-secondary small">client</span>
+          {{else}}<a class="metric-name" href="/metrics/{{path .Scope}}" hx-get="/metrics/{{path .Scope}}" hx-target="#content" hx-push-url="true">{{breakable .Scope}}</a>{{if ne .Owner "(no source)"}} <span class="text-secondary small">{{.Owner}}</span>{{end}}{{end}}
+          <div class="issue-finding">{{.Finding}}{{with .Since}} · since {{.}}{{end}}</div>
+        </div>
+        <div class="issue-row-actions">
+          {{if not .Client}}<a href="/metrics/{{path .Scope}}/trace" hx-get="/metrics/{{path .Scope}}/trace" hx-target="#content" hx-push-url="true">Trace</a>
+          <button type="button" hx-post="/metrics/{{path .Scope}}/scan" hx-swap="none" hx-disabled-elt="this" title="Run the health checks for this metric again">Re-check</button>{{end}}
+          <button type="button" hx-delete="/cluster/issues/{{path .ID}}" hx-target="closest li" hx-swap="outerHTML" title="Delete the issue; the next scan recreates it if the problem persists">Dismiss</button>
+        </div>
+      </li>{{end}}</ul>
+      {{if .More}}<a class="issue-more" href="{{healthURL $p.Severity .Type $p.Scope $p.Owner}}" hx-get="{{healthURL $p.Severity .Type $p.Scope $p.Owner}}" hx-target="#content" hx-push-url="true">Show all {{.Count}} →</a>{{end}}
+    </details>{{else}}<p class="empty-line">No problems{{if or .Severity .Type .Scope .Owner}} match this filter{{end}}.</p>{{end}}
+    {{if gt .Shown (len .Issues)}}<p class="text-secondary small mt-2">Showing the first {{len .Issues}} of {{.Shown}} problems; narrow the filter to see the rest.</p>{{end}}
   </div>
-  <aside class="panel by-client">
-    <div class="panel-title"><b>By client</b><span class="small text-secondary">source of a metric, or the client</span></div>
-    {{range .Owners}}<a class="by-client-row {{if eq .Name $p.Owner}}active{{end}}" href="{{healthURL $p.Severity $p.Type $p.Scope .Name}}" hx-get="{{healthURL $p.Severity $p.Type $p.Scope .Name}}" hx-target="#content" hx-push-url="true">
+  <aside class="by-client">
+    <h2 class="section-title">By client</h2>
+    {{range .Owners}}<a class="by-client-row {{if eq .Name $p.Owner}}active{{end}}" href="{{if eq .Name $p.Owner}}{{healthURL $p.Severity $p.Type $p.Scope ""}}{{else}}{{healthURL $p.Severity $p.Type $p.Scope .Name}}{{end}}" hx-get="{{if eq .Name $p.Owner}}{{healthURL $p.Severity $p.Type $p.Scope ""}}{{else}}{{healthURL $p.Severity $p.Type $p.Scope .Name}}{{end}}" hx-target="#content" hx-push-url="true">
       <span class="by-client-name">{{.Name}}</span>
-      {{if .Errors}}<span class="badge text-bg-danger">{{.Errors}}</span>{{end}}{{if .Warnings}}<span class="badge text-bg-warning">{{.Warnings}}</span>{{end}}{{if .Info}}<span class="badge text-bg-light border">{{.Info}}</span>{{end}}
-    </a>{{else}}<div class="empty-state small">No issues.</div>{{end}}
+      <span class="by-client-counts">{{if .Errors}}<span class="n-error">{{.Errors}}</span>{{end}}{{if .Warnings}}<span class="n-warning">{{.Warnings}}</span>{{end}}{{if .Info}}<span class="n-info">{{.Info}}</span>{{end}}</span>
+    </a>{{else}}<p class="empty-line small">No problems.</p>{{end}}
   </aside>
 </div>
 {{end}}

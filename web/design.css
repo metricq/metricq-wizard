@@ -139,7 +139,7 @@ td, th, .kpi-value, .item-count, .sev-count, .issue-group-count { font-variant-n
 .tab-links button[aria-selected=true] { color: var(--ink); border-bottom-color: var(--ink); }
 .sev-tab { border-radius: 6px; padding: 5px 12px; font-weight: 500; font-size: 13px; background: var(--surface); border-color: var(--line-strong); }
 .sev-tab[aria-selected=true], .btn-check:checked + .sev-tab { background: var(--ink); border-color: var(--ink); color: #fff; }
-.sev-count, .sev-error .sev-count, .sev-warning .sev-count { background: none; color: inherit; padding: 0; opacity: .7; }
+.sev-count, .sev-error .sev-count, .sev-warning .sev-count, .sev-tab[aria-selected="true"] .sev-count { background: none; color: inherit; padding: 0 0 0 2px; opacity: .7; }
 .issue-group-count, .item-count { background: none; color: var(--ink-3); padding: 0; font-weight: 500; }
 
 /* Steps: number as quiet text, not a dark disc */
@@ -159,6 +159,45 @@ td, th, .kpi-value, .item-count, .sev-count, .issue-group-count { font-variant-n
 .side-link[aria-current=page] { background: rgba(255, 255, 255, .1); color: #fff; font-weight: 600; box-shadow: inset 2px 0 0 #7fd3e8; }
 .side-group { text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 500; color: #8794a0; }
 .side-search .form-control { background: rgba(255, 255, 255, .07); border-color: rgba(255, 255, 255, .12); }
+
+/* Problems: groups as rows on the page, findings and actions as quiet text */
+.attention-dot { background: var(--warn); }
+.attention-dot.error { background: var(--bad); }
+.attention-dot.info { background: var(--idle); }
+.severity-tabs { margin-bottom: 24px; gap: 6px; }
+.active-filter { margin-left: 12px; font-size: 13px; color: var(--ink-3); display: inline-flex; gap: 6px; align-items: baseline; }
+.active-filter b { color: var(--ink); font-weight: 500; }
+.active-filter a { font-size: 16px; line-height: 1; padding: 0 4px; color: var(--ink-3); text-decoration: none; }
+.active-filter a:hover { color: var(--bad); }
+.health-grid { grid-template-columns: minmax(0, 1fr) 240px; gap: 48px; }
+.issue-groups { border-top: 1px solid var(--line); }
+.issue-groups .issue-group { border: 0 !important; border-bottom: 1px solid var(--line) !important; border-radius: 0; background: none; margin: 0; }
+.issue-group-head { padding: 12px 0; gap: 10px; }
+.issue-group-head::before { content: "›"; width: 10px; color: var(--ink-3); transition: transform .15s; }
+details[open] > .issue-group-head::before { content: "›"; transform: rotate(90deg); }
+.issue-group-head .attention-dot { margin-top: 0; }
+.issue-group-head b { font-weight: 600; }
+.issue-group-explain { padding: 0 0 12px 37px; max-width: 760px; color: var(--ink-2); }
+.issue-group-explain p { margin: 0 0 4px; }
+.issue-rows { border-top: 0; margin-left: 37px; margin-bottom: 8px; }
+.issue-rows li { padding: 8px 0; border-bottom: 0; border-top: 1px solid var(--line); align-items: baseline; }
+.issue-rows li:hover { background: none; }
+.issue-finding { font-size: 13px; color: var(--ink-3); }
+.issue-row-actions { gap: 14px; font-size: 13px; }
+.issue-row-actions a, .issue-row-actions button { background: none; border: 0; padding: 0; color: var(--ink-3); text-decoration: none; font: inherit; }
+.issue-rows li:hover .issue-row-actions a, .issue-rows li:hover .issue-row-actions button, .issue-row-actions :focus-visible { color: var(--accent); }
+.issue-row-actions button:hover, .issue-row-actions a:hover { text-decoration: underline; }
+.issue-more { padding: 4px 0 12px 37px; font-weight: 500; }
+.empty-line { color: var(--ink-3); padding: 16px 0; margin: 0; }
+.by-client .section-title { margin-top: 0; }
+.by-client-row { padding: 6px 8px; margin: 0 -8px; border-bottom: 0; border-radius: 6px; font-size: 13px; }
+.by-client-row:hover { background: #eef1f4; }
+.by-client-row.active { background: #e4ebf0; box-shadow: none; font-weight: 600; }
+.by-client-counts { display: inline-flex; gap: 10px; font-variant-numeric: tabular-nums; }
+.by-client-counts span::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; }
+.n-error { color: var(--bad); } .n-error::before { background: var(--bad); }
+.n-warning { color: var(--ink-2); } .n-warning::before { background: var(--warn); }
+.n-info { color: var(--ink-3); } .n-info::before { background: var(--idle); }
 
 /* Folds: secondary content as quiet disclosure rows, not as boxes */
 .fold { border-top: 1px solid var(--line); }
