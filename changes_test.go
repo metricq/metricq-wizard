@@ -179,6 +179,23 @@ func TestDiffValues(t *testing.T) {
 	}
 }
 
+func TestReadableJSON(t *testing.T) {
+	cases := map[string]string{
+		`"old"`:                              "old",
+		`""`:                                 `""`,
+		`10`:                                 "10",
+		`{"mode":"RW","interval_factor":10}`: "interval_factor 10 · mode RW",
+		`{"a":{"b":1}}`:                      `{"a":{"b":1}}`,
+		`[1,2]`:                              `[1,2]`,
+		`not json`:                           "not json",
+	}
+	for in, want := range cases {
+		if got := readableJSON(in); got != want {
+			t.Errorf("readableJSON(%s) = %q, want %q", in, got, want)
+		}
+	}
+}
+
 func TestDocChangeOperation(t *testing.T) {
 	doc := map[string]any{"a": 1.0}
 	if (docChange{After: doc}).Operation() != "create" || (docChange{Before: doc}).Operation() != "delete" || (docChange{Before: doc, After: doc}).Operation() != "update" {

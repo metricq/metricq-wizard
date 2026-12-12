@@ -161,6 +161,48 @@ func jsonText(v any) string {
 	return string(b)
 }
 
+// BeforeText and AfterText are the values for people: strings without
+// quotes, flat objects as "key value · key value", everything else as JSON.
+func (f fieldDiff) BeforeText() string { return readableJSON(f.Before) }
+func (f fieldDiff) AfterText() string  { return readableJSON(f.After) }
+
+func readableJSON(text string) string {
+	var v any
+	if err := json.Unmarshal([]byte(text), &v); err != nil {
+		return text
+	}
+	switch x := v.(type) {
+	case string:
+		if x == "" {
+			return `""`
+		}
+		return x
+	case map[string]any:
+		keys := make([]string, 0, len(x))
+		for k, val := range x {
+			switch val.(type) {
+			case map[string]any, []any:
+				return text
+			}
+			keys = append(keys, k)
+		}
+		if len(keys) == 0 || len(keys) > 8 {
+			return text
+		}
+		sort.Strings(keys)
+		parts := make([]string, len(keys))
+		for i, k := range keys {
+			val := jsonText(x[k])
+			if s, ok := x[k].(string); ok {
+				val = s
+			}
+			parts[i] = k + " " + val
+		}
+		return strings.Join(parts, " · ")
+	}
+	return text
+}
+
 // diffValues lists the changed leaves between two JSON values. Objects are
 // compared key by key, arrays of equal length element by element; anything
 // else is reported as a whole.

@@ -239,6 +239,31 @@ details[open] > .issue-group-head::before { content: "›"; transform: rotate(90
 .factor-input { width: 4.5rem; }
 .save-row { padding: 0; }
 
+/* Review dialog: head, content, and a foot that stays at the bottom.
+   The dialog is the only scroller while it is open. */
+dialog.dlg { border: 0; border-radius: 8px; box-shadow: 0 16px 48px rgba(15, 30, 45, .28); width: min(820px, calc(100% - 24px)); }
+.review-head { position: relative; padding: 20px 56px 12px 24px; border-bottom: 1px solid var(--line); }
+.review-head h2 { font-size: 17px; font-weight: 600; margin: 0 0 2px; overflow-wrap: anywhere; }
+.review-head p { margin: 0; font-size: 13px; color: var(--ink-3); }
+.review-head .btn-close { position: absolute; top: 20px; right: 20px; }
+.review-body { padding: 16px 24px 8px; }
+.review-note { margin: 0 0 12px; padding: 10px 14px; border-radius: 6px; background: #f8fafb; color: var(--ink-2); }
+.review-note.warning { background: #fdf6f5; color: #8a2414; }
+.review-docs { margin: 0 0 12px; padding-left: 18px; }
+.change-doc-title { margin: 4px 0 8px; font-size: 13px; }
+.diff-list { list-style: none; margin: 0 0 16px; padding: 0; }
+.diff-list li { padding: 8px 0; border-top: 1px solid var(--line); }
+.diff-path { font: 12.5px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink-2); overflow-wrap: anywhere; }
+.diff-values { margin-top: 2px; font-size: 13px; overflow-wrap: anywhere; }
+.diff-add, .diff-new { color: #14652f; }
+.diff-del, .diff-old { color: #8a2414; }
+.diff-old { text-decoration: line-through; text-decoration-color: rgba(138, 36, 20, .45); }
+.diff-arrow { color: var(--ink-3); padding: 0 4px; }
+.review-foot { position: sticky; bottom: 0; background: var(--surface); border-top: 1px solid var(--line); padding: 14px 24px; display: grid; gap: 10px; }
+.review-foot .reconfigure-choice { padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.review-actions { display: flex; justify-content: flex-end; align-items: center; gap: 10px; }
+.review-actions .htmx-indicator { margin-right: auto; }
+
 /* Folds: secondary content as quiet disclosure rows, not as boxes */
 .fold { border-top: 1px solid var(--line); }
 .fold:last-child { border-bottom: 1px solid var(--line); }

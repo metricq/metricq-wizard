@@ -1,20 +1,26 @@
 {{define "change_preview"}}
 <dialog class="dlg panel">
 {{if .Error}}
-  <div class="panel-title"><b>Change not possible</b></div>
-  <div class="list-item error">{{.Error}}</div>
-  <div class="actions modal-actions"><button type="button" class="btn btn-outline-secondary" data-close-modal>Close</button></div>
+  <header class="review-head"><h2>Change not possible</h2><button type="button" class="btn-close" data-close-modal aria-label="Close"></button></header>
+  <div class="review-body"><p class="review-note warning">{{.Error}}</p></div>
+  <div class="review-foot"><div class="review-actions"><button type="button" class="btn btn-outline-secondary" data-close-modal>Close</button></div></div>
 {{else}}
-  <div class="panel-title"><b>{{.Plan.Summary}}</b><span>Review before applying</span></div>
-  {{range .Plan.Warnings}}<div class="list-item warning">{{.}}</div>{{end}}
-  {{range .Plan.Notes}}<div class="list-item note">{{.}}</div>{{end}}
-  {{if .Plan.Skipped}}<details class="skipped" open><summary>{{len .Plan.Skipped}} skipped</summary><table class="meta">{{range $name, $reason := .Plan.Skipped}}<tr><td>{{$name}}</td><td>{{$reason}}</td></tr>{{end}}</table></details>{{end}}
-  <div class="review-summary"><p>{{if eq (len .Plan.Docs) 1}}1 document changes{{else}}{{len .Plan.Docs}} documents change{{end}}:</p><ul>{{range .Plan.Docs}}<li>{{.Operation}} <b>{{.ID}}</b>{{if eq .DB "config"}} configuration{{end}}</li>{{end}}</ul></div>
-  <details class="advanced" {{if le (len .Plan.Docs) 3}}open{{end}}><summary>Field changes</summary>{{template "change_documents" .Plan.Docs}}</details>
-  <form class="form" hx-post="/changes/pending/{{.ID}}" hx-target="#modal" hx-indicator="#apply-indicator" hx-disabled-elt="find button">
-    <label>Reason <small>(optional, stored with the change)</small><input class="form-control" name="reason" maxlength="500" placeholder="Why is this changed?"></label>
-    {{if .Plan.Reconfigure}}<div class="reconfigure-choice">{{$checked := .ReconfigureChecked}}{{range .Plan.Reconfigure}}<label class="check"><input class="form-check-input" type="checkbox" name="reconfigure_token" value="{{.}}" {{if $checked}}checked{{end}}> Reconfigure <b>{{.}}</b> afterwards</label>{{end}}</div>{{end}}
-    <div class="actions modal-actions"><button class="btn btn-primary">Apply</button><button type="button" class="btn btn-outline-secondary" data-close-modal>Cancel</button><span id="apply-indicator" class="htmx-indicator loading">Applying…</span></div>
+  <header class="review-head">
+    <h2>{{.Plan.Summary}}</h2>
+    <p>Review before applying · {{if eq (len .Plan.Docs) 1}}{{with index .Plan.Docs 0}}{{.Operation}} <b>{{.ID}}</b>{{if eq .DB "config"}} configuration{{else}} ({{.DB}}){{end}}{{end}}{{else}}{{len .Plan.Docs}} documents change{{end}}</p>
+    <button type="button" class="btn-close" data-close-modal aria-label="Cancel"></button>
+  </header>
+  <div class="review-body">
+    {{range .Plan.Warnings}}<p class="review-note warning">{{.}}</p>{{end}}
+    {{range .Plan.Notes}}<p class="review-note">{{.}}</p>{{end}}
+    {{if .Plan.Skipped}}<details class="fold"><summary>{{len .Plan.Skipped}} skipped</summary><table class="meta">{{range $name, $reason := .Plan.Skipped}}<tr><td>{{$name}}</td><td>{{$reason}}</td></tr>{{end}}</table></details>{{end}}
+    {{if gt (len .Plan.Docs) 1}}<ul class="review-docs">{{range .Plan.Docs}}<li>{{.Operation}} <b>{{.ID}}</b>{{if eq .DB "config"}} configuration{{else}} <span class="text-secondary">({{.DB}})</span>{{end}}</li>{{end}}</ul>{{end}}
+    {{if le (len .Plan.Docs) 3}}{{template "change_documents" .Plan.Docs}}{{else}}<details class="fold"><summary>Field changes</summary>{{template "change_documents" .Plan.Docs}}</details>{{end}}
+  </div>
+  <form class="review-foot" hx-post="/changes/pending/{{.ID}}" hx-target="#modal" hx-indicator="#apply-indicator" hx-disabled-elt="find button">
+    <input class="form-control" name="reason" maxlength="500" placeholder="Reason (optional, stored with the change)" aria-label="Reason">
+    {{if .Plan.Reconfigure}}<div class="reconfigure-choice">{{$checked := .ReconfigureChecked}}{{range .Plan.Reconfigure}}<label class="form-check mb-0"><input class="form-check-input" type="checkbox" name="reconfigure_token" value="{{.}}" {{if $checked}}checked{{end}}> <span class="form-check-label">Reconfigure <b>{{.}}</b> afterwards</span></label>{{end}}</div>{{end}}
+    <div class="review-actions"><span id="apply-indicator" class="htmx-indicator text-secondary">Applying…</span><button type="button" class="btn btn-outline-secondary" data-close-modal>Cancel</button><button class="btn btn-primary">Apply</button></div>
   </form>
 {{end}}
 </dialog>
@@ -22,9 +28,12 @@
 
 {{define "change_documents"}}
 {{range .}}{{$diff := .Diff}}<div class="change-doc">
-  <div class="change-doc-title"><span class="badge text-bg-light border">{{.Operation}}</span> <b>{{.DB}}/{{.ID}}</b>{{if and .Result (ne .Result "ok")}} <span class="badge text-bg-danger">{{.Result}}</span>{{end}}</div>
-  {{if $diff}}<table class="meta diff"><thead><tr><th>Field</th><th>Before</th><th>After</th></tr></thead><tbody>{{range $diff}}<tr><td><code>{{if .Path}}{{.Path}}{{else}}(document){{end}}</code></td><td class="before">{{if .Added}}<span class="text-secondary">not set</span>{{else}}<code>{{.Before}}</code>{{end}}</td><td class="after">{{if .Removed}}<span class="text-secondary">removed</span>{{else}}<code>{{.After}}</code>{{end}}</td></tr>{{end}}</tbody></table>{{else}}<div class="list-item">No differences.</div>{{end}}
-</div>{{else}}<div class="list-item">No documents are changed.</div>{{end}}
+  <div class="change-doc-title">{{.Operation}} <b>{{.DB}}/{{.ID}}</b> <span class="text-secondary">· {{len $diff}} {{if eq (len $diff) 1}}field{{else}}fields{{end}}</span>{{if and .Result (ne .Result "ok")}} <span class="badge text-bg-danger">{{.Result}}</span>{{end}}</div>
+  {{if $diff}}<ul class="diff-list">{{range $diff}}<li>
+    <div class="diff-path">{{if .Path}}{{breakable .Path}}{{else}}(document){{end}}</div>
+    <div class="diff-values">{{if .Added}}<span class="diff-add">+ {{.AfterText}}</span>{{else if .Removed}}<span class="diff-del">− {{.BeforeText}}</span>{{else}}<span class="diff-old">{{.BeforeText}}</span> <span class="diff-arrow">→</span> <span class="diff-new">{{.AfterText}}</span>{{end}}</div>
+  </li>{{end}}</ul>{{else}}<p class="text-secondary">No differences.</p>{{end}}
+</div>{{else}}<p class="text-secondary">No documents are changed.</p>{{end}}
 {{end}}
 
 {{define "change_result"}}
