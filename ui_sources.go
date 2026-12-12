@@ -90,8 +90,8 @@ func (u *ui) pluginEnv(ctx context.Context, token string) pluginEnv {
 			return answer, nil
 		}
 	}
-	env.fetchJSON = func(ctx context.Context, baseURL, path string, login httpLogin) (map[string]any, error) {
-		return fetchHTTPJSON(ctx, u.service.cfg.RequestTimeout, baseURL, path, login)
+	env.fetchHTTP = func(ctx context.Context, baseURL, path string, login httpLogin) ([]byte, error) {
+		return fetchHTTPBody(ctx, u.service.cfg.RequestTimeout, baseURL, path, login)
 	}
 	return env
 }

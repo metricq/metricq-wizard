@@ -42,9 +42,11 @@ type pluginItem struct {
 
 type pluginColumn struct {
 	Key, Label string
-	// Editable columns become inputs of the given Type (number or text).
+	// Editable columns become inputs of the given Type (number, text or
+	// select with Options).
 	Editable bool
 	Type     string
+	Options  []string
 }
 
 type pluginMetric struct {
@@ -69,9 +71,9 @@ type pluginEnv struct {
 	token string
 	// rpc calls a function of the running source and decodes its answer.
 	rpc func(ctx context.Context, function string, payload map[string]any) (map[string]any, error)
-	// fetchJSON reads a JSON object from path below baseURL (scheme and
-	// host), logging in as the HTTP source does (HTTP discovery).
-	fetchJSON func(ctx context.Context, baseURL, path string, login httpLogin) (map[string]any, error)
+	// fetchHTTP reads the page at path below baseURL (scheme and host),
+	// logging in as the HTTP source does (HTTP discovery).
+	fetchHTTP func(ctx context.Context, baseURL, path string, login httpLogin) ([]byte, error)
 }
 
 var errPluginUnsupported = errors.New("not supported for this source type")

@@ -206,7 +206,7 @@ func configItemURL(token string, config map[string]any, hit configHit) string {
 			if i, err := strconv.Atoi(hit.Key); err == nil {
 				if host, err := httpHostAt(config, i); err == nil {
 					if m, ok := mapAt(host, "metrics")[hit.Path[3]].(map[string]any); ok {
-						return sourceItemURL(token, httpItemID(i, fmt.Sprint(m["path"])))
+						return sourceItemURL(token, httpItemID(i, httpItemPath(m)))
 					}
 				}
 			}

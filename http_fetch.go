@@ -25,10 +25,11 @@ type httpLogin struct {
 
 const redfishSessions = "/redfish/v1/SessionService/Sessions"
 
-// fetchHTTPJSON reads a JSON object as the HTTP source would, for
-// discovery. A Redfish session is closed again afterwards: BMCs allow only
-// a few sessions at a time.
-func fetchHTTPJSON(ctx context.Context, timeout time.Duration, baseURL, path string, login httpLogin) (map[string]any, error) {
+// fetchHTTPBody reads a page as the HTTP source would, for discovery: a
+// JSON object (json, openbmc) or an HTML page (sidecooler). A Redfish
+// session is closed again afterwards: BMCs allow only a few sessions at a
+// time.
+func fetchHTTPBody(ctx context.Context, timeout time.Duration, baseURL, path string, login httpLogin) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	transport := http.DefaultTransport.(*http.Transport).Clone()
@@ -101,15 +102,7 @@ func fetchHTTPJSON(ctx context.Context, timeout time.Duration, baseURL, path str
 	if response.StatusCode < 200 || response.StatusCode >= 300 {
 		return nil, fmt.Errorf("%s answered %s", baseURL+path, response.Status)
 	}
-	body, err := io.ReadAll(io.LimitReader(response.Body, 4<<20))
-	if err != nil {
-		return nil, err
-	}
-	object := map[string]any{}
-	if err := decodeJSONBytes(body, &object); err != nil {
-		return nil, fmt.Errorf("the answer is not a JSON object")
-	}
-	return object, nil
+	return io.ReadAll(io.LimitReader(response.Body, 4<<20))
 }
 
 func postJSON(ctx context.Context, client *http.Client, rawURL string, payload any) (*http.Response, error) {

@@ -128,7 +128,7 @@
       <td class="select-column"><input class="form-check-input" type="checkbox" name="metric" value="{{.ID}}" {{if .Active}}checked{{end}} aria-label="Activate {{.ID}}"></td>
       <td>{{if .Name}}<a class="metric-name" href="/metrics/{{path .Name}}" target="_blank" rel="noopener">{{.Name}}</a>{{if not (hasSuffix .Name .ID)}}<span class="metric-description">{{.ID}}</span>{{end}}{{else}}<span class="metric-name">{{.ID}}</span>{{end}}
         {{if .Missing}}<span class="badge text-bg-warning" title="configured, but no longer offered">not offered</span>{{end}}</td>
-      {{range $cols}}<td>{{if .Editable}}<input class="form-control form-control-sm" name="{{.Key}}.{{$m.ID}}" value="{{index $m.Values .Key}}" {{if eq .Type "number"}}type="number" min="1" style="width:6rem"{{end}}>{{else}}{{index $m.Values .Key}}{{end}}</td>{{end}}
+      {{range $c := $cols}}<td>{{if and .Editable (eq .Type "select")}}{{$v := index $m.Values .Key}}<select class="form-select form-select-sm" name="{{.Key}}.{{$m.ID}}" aria-label="{{.Label}} of {{$m.ID}}">{{range .Options}}<option {{if eq . $v}}selected{{end}}>{{.}}</option>{{end}}</select>{{else if .Editable}}<input class="form-control form-control-sm" name="{{.Key}}.{{$m.ID}}" value="{{index $m.Values .Key}}" {{if eq .Type "number"}}type="number" min="1" style="width:6rem"{{end}}>{{else}}{{index $m.Values .Key}}{{end}}</td>{{end}}
     </tr>{{end}}</tbody></table></div>
   {{else if not .Error}}<div class="empty-state">Nothing offered here.</div>{{end}}
   </form>

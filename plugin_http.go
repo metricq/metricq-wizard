@@ -5,14 +5,17 @@ import (
 	"fmt"
 	"net/url"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
 )
 
 // httpPlugin edits metricq-source-http configurations: hosts with a name
-// prefix and credentials, and per metric (key = name suffix) the path and a
-// JSON path into the response. An item is one host and path.
+// prefix and credentials, and per metric (key = name suffix) the path and
+// how to read the value from the answer (plugin_http_readers.go). An item is
+// one host and path; the openbmc metrics of a host, one path per sensor,
+// form one item.
 type httpPlugin struct{}
 
 func (httpPlugin) Name() string     { return "HTTP" }
@@ -50,14 +53,68 @@ func parseHTTPItemID(cfg map[string]any, id string) (int, map[string]any, string
 	return i, host, path, nil
 }
 
+// The source reads a value from a page with one of its parse plugins:
+// json (a JSON path into the answer), openbmc (one sensor per path, the
+// answer is {"data": {"Value", "Scale"}}) or sidecooler (key=value; pairs
+// in the text of an HTML page).
+const (
+	httpReadJSON       = "json"
+	httpReadOpenBMC    = "openbmc"
+	httpReadSidecooler = "sidecooler"
+)
+
+// openbmcSensors lists all sensors of an OpenBMC with their values; the
+// openbmc metrics of a host are chosen from it, so they form one item.
+const openbmcSensors = "/xyz/openbmc_project/sensors/enumerate"
+
+const openbmcSensorPrefix = "/xyz/openbmc_project/sensors/"
+
+// httpItemPath is the item a metric belongs to: its path, for openbmc
+// metrics the sensor list.
+func httpItemPath(m map[string]any) string {
+	if valueText(m["plugin"]) == httpReadOpenBMC {
+		return openbmcSensors
+	}
+	return fmt.Sprint(m["path"])
+}
+
+// httpPathMetrics returns the configured metrics of an item by key.
+func httpPathMetrics(host map[string]any, path string) map[string]map[string]any {
+	out := map[string]map[string]any{}
+	for key, raw := range mapAt(host, "metrics") {
+		if m, ok := raw.(map[string]any); ok && httpItemPath(m) == path {
+			out[key] = m
+		}
+	}
+	return out
+}
+
+// httpConfiguredReader is the parse plugin the metrics of an item use, ""
+// if it has none yet.
+func httpConfiguredReader(path string, configured map[string]map[string]any) string {
+	if path == openbmcSensors {
+		return httpReadOpenBMC
+	}
+	for _, m := range configured {
+		if r := valueText(m["plugin"]); r != "" {
+			return r
+		}
+	}
+	return ""
+}
+
 func (httpPlugin) Items(_ context.Context, _ pluginEnv, cfg map[string]any) ([]pluginItem, error) {
 	items := []pluginItem{}
 	for i, raw := range httpHosts(cfg) {
 		host, _ := raw.(map[string]any)
 		counts := map[string]int{}
+		readers := map[string]string{}
 		for _, m := range mapAt(host, "metrics") {
 			if metric, ok := m.(map[string]any); ok {
-				counts[fmt.Sprint(metric["path"])]++
+				counts[httpItemPath(metric)]++
+				if r := valueText(metric["plugin"]); r != "" && r != httpReadJSON {
+					readers[httpItemPath(metric)] = r
+				}
 			}
 		}
 		paths := make([]string, 0, len(counts))
@@ -69,7 +126,11 @@ func (httpPlugin) Items(_ context.Context, _ pluginEnv, cfg map[string]any) ([]p
 			items = append(items, pluginItem{ID: httpItemID(i, ""), Name: fmt.Sprint(host["names"]), Description: fmt.Sprint(host["hosts"]) + " (no metrics yet)", Metrics: 0})
 		}
 		for _, p := range paths {
-			items = append(items, pluginItem{ID: httpItemID(i, p), Name: fmt.Sprint(host["names"]), Description: fmt.Sprint(host["hosts"]) + p, Metrics: counts[p]})
+			description := fmt.Sprint(host["hosts"]) + p
+			if r := readers[p]; r != "" {
+				description += " · " + r
+			}
+			items = append(items, pluginItem{ID: httpItemID(i, p), Name: fmt.Sprint(host["names"]), Description: description, Metrics: counts[p]})
 		}
 	}
 	return items, nil
@@ -170,7 +231,7 @@ func (httpPlugin) ItemFields(cfg map[string]any, id string) ([]fieldSpec, error)
 		}
 		fields := []fieldSpec{
 			{Key: "host_choice", Label: "Host", Type: "select", Options: options, Value: "new"},
-			{Key: "path", Label: "Path", Help: "URL path that answers with a JSON object, e.g. /api/sensors", Type: "text", Required: true, Placeholder: "/api/…"},
+			{Key: "path", Label: "Path", Help: "URL path that answers with a JSON object (e.g. /redfish/v1/Chassis/1/Power) or an HTML page of key=value; pairs (sidecooler); " + openbmcSensors + " for the sensors of an OpenBMC", Type: "text", Required: true, Placeholder: "/api/…"},
 		}
 		newHost := httpHostFields(map[string]any{})
 		for i := range newHost {
@@ -186,7 +247,7 @@ func (httpPlugin) ItemFields(cfg map[string]any, id string) ([]fieldSpec, error)
 	paths := map[string]bool{}
 	for _, raw := range mapAt(host, "metrics") {
 		if m, ok := raw.(map[string]any); ok {
-			paths[fmt.Sprint(m["path"])] = true
+			paths[httpItemPath(m)] = true
 		}
 	}
 	fields := []fieldSpec{{Key: "path", Label: "Path", Type: "label", Value: path}}
@@ -236,10 +297,8 @@ func (httpPlugin) DeleteItem(cfg map[string]any, id string) error {
 		return err
 	}
 	metrics := mapAt(host, "metrics")
-	for key, raw := range metrics {
-		if m, ok := raw.(map[string]any); ok && fmt.Sprint(m["path"]) == path {
-			delete(metrics, key)
-		}
+	for key := range httpPathMetrics(host, path) {
+		delete(metrics, key)
 	}
 	if len(metrics) == 0 {
 		hosts := httpHosts(cfg)
@@ -283,12 +342,6 @@ func flattenJSON(prefix string, v any, out map[string]any) {
 	}
 }
 
-// httpMetricKey turns a JSON path into the metric key (the name suffix):
-// list indices become name parts, dashes underscores.
-func httpMetricKey(jp string) string {
-	return strings.NewReplacer("[", ".", "]", "", "-", "_").Replace(jp)
-}
-
 // httpFirstName is the metric name prefix of the first host of an entry.
 func httpFirstName(host map[string]any) string {
 	if names, err := hostlistValue(host["names"]); err == nil && len(names) > 0 {
@@ -302,63 +355,66 @@ func (httpPlugin) Metrics(ctx context.Context, env pluginEnv, cfg map[string]any
 	if err != nil {
 		return pluginMetricList{}, err
 	}
-	list := pluginMetricList{Columns: []pluginColumn{{Key: "value", Label: "Current value"}, {Key: "unit", Label: "Unit", Editable: true, Type: "text"}, {Key: "description", Label: "Description", Editable: true, Type: "text"}}}
 	prefix := httpFirstName(host)
-	configured := map[string]map[string]any{} // key -> metric config of this path
-	for key, raw := range mapAt(host, "metrics") {
-		if m, ok := raw.(map[string]any); ok && fmt.Sprint(m["path"]) == path {
-			configured[key] = m
-		}
-	}
-	offered := map[string]any{}
+	configured := httpPathMetrics(host, path) // key -> metric config of this item
+	reader := httpConfiguredReader(path, configured)
+	var body []byte
+	var fetchErr error
 	if path != "" {
 		base, login, err := httpBase(host)
 		if err == nil {
-			var object map[string]any
-			if object, err = env.fetchJSON(ctx, base, path, login); err == nil {
-				flattenJSON("", object, offered)
-				if hosts, _ := hostlistValue(host["hosts"]); len(hosts) > 1 {
-					list.Note = fmt.Sprintf("Values and names are those of the first of %d hosts.", len(hosts))
-				}
-			}
+			body, err = env.fetchHTTP(ctx, base, path, login)
 		}
-		if err != nil {
-			list.Note = "The endpoint could not be read (" + err.Error() + "); only configured metrics are shown."
+		fetchErr = err
+	}
+	if reader == "" && fetchErr == nil {
+		reader = httpDetectReader(body)
+	}
+	if reader == "" {
+		reader = httpReadJSON
+	}
+	list := pluginMetricList{Columns: httpColumns(reader)}
+	offered := map[string]map[string]string{} // metric id -> column values
+	if path != "" && fetchErr == nil {
+		offered, fetchErr = httpOffers(reader, body)
+	}
+	switch {
+	case fetchErr != nil:
+		list.Note = "The endpoint could not be read (" + fetchErr.Error() + "); only configured metrics are shown."
+	case path != "":
+		if hosts, _ := hostlistValue(host["hosts"]); len(hosts) > 1 {
+			list.Note = fmt.Sprintf("Values and names are those of the first of %d hosts.", len(hosts))
 		}
 	}
-	// configured metrics are matched by their JSON path
-	byJSONPath := map[string]string{}
+	// configured metrics are matched by what they read (JSON path, sensor
+	// path, key); the values of selected metrics are their configuration
+	byID := map[string]string{}
 	for key, m := range configured {
-		jp := valueText(mapAt(m, "plugin_params")["json_path"])
-		byJSONPath[strings.TrimPrefix(jp, "$.")] = key
+		byID[httpConfiguredID(reader, m)] = key
 	}
-	seen := map[string]bool{}
-	for jp, value := range offered {
-		key, active := byJSONPath[jp]
+	for id, values := range offered {
+		key, active := byID[id]
 		if !active {
-			key = httpMetricKey(jp)
+			key = httpNewKey(reader, id)
+		} else {
+			values = httpConfiguredValues(reader, configured[key], values["value"])
 		}
-		seen[key] = true
-		m := configured[key]
-		list.Metrics = append(list.Metrics, pluginMetric{ID: jp, Name: prefix + "." + key, Active: active,
-			Values: map[string]string{"value": valueText(value), "unit": valueText(m["unit"]), "description": valueText(m["description"])}})
+		list.Metrics = append(list.Metrics, pluginMetric{ID: id, Name: prefix + "." + key, Active: active, Values: values})
 	}
-	for key, m := range configured {
-		if seen[key] {
-			continue
+	for id, key := range byID {
+		if _, ok := offered[id]; !ok {
+			list.Metrics = append(list.Metrics, pluginMetric{ID: id, Name: prefix + "." + key, Active: true, Missing: len(offered) > 0,
+				Values: httpConfiguredValues(reader, configured[key], "")})
 		}
-		jp := strings.TrimPrefix(valueText(mapAt(m, "plugin_params")["json_path"]), "$.")
-		list.Metrics = append(list.Metrics, pluginMetric{ID: jp, Name: prefix + "." + key, Active: true, Missing: len(offered) > 0,
-			Values: map[string]string{"unit": valueText(m["unit"]), "description": valueText(m["description"])}})
 	}
 	sort.Slice(list.Metrics, func(i, j int) bool { return list.Metrics[i].ID < list.Metrics[j].ID })
 	return list, nil
 }
 
 // SaveMetrics keeps the configuration of metrics that stay selected (unit,
-// description, interval, plugin parameters) and adds new ones with the json
-// plugin; the metric key is derived from the JSON path, so the source
-// declares <prefix>.<json path with list indices as name parts>.
+// description, interval, plugin parameters) and adds new ones with the
+// item's parse plugin; the metric key is derived from what it reads (JSON
+// path with list indices as name parts, sensor path, sidecooler key).
 func (httpPlugin) SaveMetrics(cfg map[string]any, id string, active []string, values url.Values) error {
 	_, host, path, err := parseHTTPItemID(cfg, id)
 	if err != nil {
@@ -372,35 +428,59 @@ func (httpPlugin) SaveMetrics(cfg map[string]any, id string, active []string, va
 		metrics = map[string]any{}
 		host["metrics"] = metrics
 	}
-	existing := map[string]string{} // json path -> key
-	for key, raw := range metrics {
-		if m, ok := raw.(map[string]any); ok && fmt.Sprint(m["path"]) == path {
-			existing[strings.TrimPrefix(valueText(mapAt(m, "plugin_params")["json_path"]), "$.")] = key
+	configured := httpPathMetrics(host, path)
+	reader := httpConfiguredReader(path, configured)
+	if reader == "" {
+		// a new path: only the sidecooler table has a data type column
+		reader = httpReadJSON
+		for k := range values {
+			if strings.HasPrefix(k, "data_type.") {
+				reader = httpReadSidecooler
+				break
+			}
 		}
 	}
+	existing := map[string]string{} // metric id -> key
+	for key, m := range configured {
+		existing[httpConfiguredID(reader, m)] = key
+	}
 	keep := map[string]bool{}
-	for _, jp := range active {
-		if jp == "" || strings.ContainsAny(jp, "\r\n") {
-			return fmt.Errorf("invalid JSON path %q", jp)
+	for _, id := range active {
+		if id == "" || strings.ContainsAny(id, "\r\n") || reader == httpReadOpenBMC && !strings.HasPrefix(id, openbmcSensorPrefix) {
+			return fmt.Errorf("invalid metric %q", id)
 		}
-		key, ok := existing[jp]
+		key, ok := existing[id]
 		if !ok {
-			key = httpMetricKey(jp)
-			if other, taken := metrics[key].(map[string]any); taken {
-				return fmt.Errorf("metric %s.%s is already read from %v %v", host["names"], key, other["path"], mapAt(other, "plugin_params")["json_path"])
+			key = httpNewKey(reader, id)
+			if err := checkMetricSuffix(key); err != nil {
+				return err
 			}
-			metrics[key] = map[string]any{"path": path, "plugin": "json", "plugin_params": map[string]any{"json_path": "$." + jp}}
+			if other, taken := metrics[key].(map[string]any); taken {
+				return fmt.Errorf("metric %s.%s is already read from %v %v", host["names"], key, other["path"], valueText(other["plugin_params"]))
+			}
+			metrics[key] = httpNewEntry(reader, path, id)
 		}
 		keep[key] = true
 		m := metrics[key].(map[string]any)
 		for _, column := range []string{"unit", "description"} {
-			if v, ok := values[column+"."+jp]; ok {
+			if v, ok := values[column+"."+id]; ok {
 				if text := strings.TrimSpace(v[0]); text != "" {
 					m[column] = text
 				} else {
 					delete(m, column)
 				}
 			}
+		}
+		if v, ok := values["data_type."+id]; ok && reader == httpReadSidecooler {
+			if !slices.Contains(sidecoolerDataTypes, v[0]) {
+				return fmt.Errorf("unknown data type %q", v[0])
+			}
+			params := mapAt(m, "plugin_params")
+			if params == nil {
+				params = map[string]any{}
+				m["plugin_params"] = params
+			}
+			params["data_type"] = v[0]
 		}
 	}
 	for _, key := range existing {

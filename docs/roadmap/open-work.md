@@ -100,8 +100,7 @@ Depend on manager extensions; see the
   source keeps the configuration format of the BACnet plugin, and sysinfo,
   watchport and rabbitmq have only a few settings the generic editor covers.
   Open: listing what an IPMI BMC or a Modbus device offers (the wizard
-  cannot reach them; a source RPC could), and the HTTP source's other
-  plugins (`openbmc`, `sidecooler`) in discovery, which offers only `json`.
+  cannot reach them; a source RPC could).
   Each plugin is a Go type implementing `sourcePlugin`. An optional
   client RPC that describes the configuration would make plugins unnecessary —
   decided per client.

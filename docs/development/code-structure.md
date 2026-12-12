@@ -11,7 +11,8 @@ handlers.go          JSON API: metrics, clients, backups, live WebSocket
 admin_handlers.go    JSON API: sources, issues
 expression.go        combinator expression validation, evaluation and construction
 plugins.go           source plugin interface, form fields, generic plugin
-plugin_http.go       source-http plugin (hosts, paths, JSON discovery)
+plugin_http.go       source-http plugin (hosts, paths, discovery)
+plugin_http_readers.go  the source's parse plugins json, openbmc, sidecooler
 plugin_bacnet.go     source-bacnet plugin (devices, object groups, RPC discovery)
 plugin_lmgd.go       source-lmgd plugin (channels, measurement modes)
 plugin_snmp.go       source-snmp plugin (hosts and object collections as items)

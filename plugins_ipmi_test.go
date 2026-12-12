@@ -115,7 +115,7 @@ func TestFlattenJSONListsAndRedfishKeys(t *testing.T) {
 	if len(out) != 2 || out["PowerControl[0].PowerConsumedWatts"] != 230.0 || out["Fan-1"] != 3.0 {
 		t.Fatalf("flattened = %v", out)
 	}
-	if got := httpMetricKey("PowerControl[0].PowerConsumedWatts"); got != "PowerControl.0.PowerConsumedWatts" {
+	if got := httpNewKey(httpReadJSON, "PowerControl[0].Fan-1"); got != "PowerControl.0.Fan_1" {
 		t.Fatalf("key = %s", got)
 	}
 	cfg := cfgFrom(t, `{"hosts":[{"hosts":"h","names":"p","metrics":{}}]}`)
@@ -161,17 +161,17 @@ func TestFetchHTTPJSONLogins(t *testing.T) {
 	defer server.Close()
 	ctx := context.Background()
 	for _, login := range []httpLogin{{Type: "redfish", User: "u", Password: "pw"}, {Type: "basic", User: "u", Password: "pw"}, {Type: "cookie", User: "u", Password: "pw", LoginPath: "/login"}} {
-		if object, err := fetchHTTPJSON(ctx, 5*time.Second, server.URL, "/data", login); err != nil || object["v"] == nil {
-			t.Errorf("%s: %v, %v", login.Type, object, err)
+		if body, err := fetchHTTPBody(ctx, 5*time.Second, server.URL, "/data", login); err != nil || string(body) != `{"v": 1}` {
+			t.Errorf("%s: %s, %v", login.Type, body, err)
 		}
 	}
 	if !deleted.Load() {
 		t.Error("the Redfish session must be closed again")
 	}
-	if _, err := fetchHTTPJSON(ctx, 5*time.Second, server.URL, "/data", httpLogin{Type: "redfish", User: "u", Password: "wrong"}); err == nil || !strings.Contains(err.Error(), "Redfish login failed") {
+	if _, err := fetchHTTPBody(ctx, 5*time.Second, server.URL, "/data", httpLogin{Type: "redfish", User: "u", Password: "wrong"}); err == nil || !strings.Contains(err.Error(), "Redfish login failed") {
 		t.Errorf("wrong password: %v", err)
 	}
-	if _, err := fetchHTTPJSON(ctx, 5*time.Second, server.URL, "/data", httpLogin{}); err == nil {
+	if _, err := fetchHTTPBody(ctx, 5*time.Second, server.URL, "/data", httpLogin{}); err == nil {
 		t.Error("no login must fail")
 	}
 }
