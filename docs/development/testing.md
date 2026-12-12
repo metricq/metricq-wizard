@@ -31,7 +31,7 @@ The unit tests need no running services. They cover:
 | `database_view_test.go` | readable database view and its paging |
 | `issue_explain_test.go` | an explanation for every checked issue type, stale and missing sources |
 | `rate_test.go` | rate text, declared rate, rate mismatch and its explanation, round-robin rate check set |
-| `review_fixes_test.go` | database assignment (list-form configs, stored metrics), same-site check for writes, rollback keeping concurrent updates and other fields, safe return URLs, constant-time auth for unknown users, facet cache |
+| `review_fixes_test.go` | database assignment (list-form configs, stored metrics), same-site check for writes, rollback keeping concurrent updates and other fields, safe return URLs, constant-time auth for unknown users, facet cache key (search text and mode), restricting facet counts to search results |
 | `source_locate_test.go` | locating a metric in a generic source configuration |
 | `trace_test.go` | dependency trace: missing inputs upstream, running workers, recursion downstream, cycles, folded causes |
 | `ui_search_test.go` | search dialog: client matching, kind and scope, template |
@@ -73,6 +73,7 @@ change records, so the development environment stays as it was.
 | `TestBrowserSourceWorkbench` | an LMGD source: open a channel, activate a metric (active count updates), review shows `channels[0].metrics`, apply; then change the voltage range in the channel settings, review, apply; the stored configuration has both |
 | `TestBrowserTopology` | after a health scan: filter by a source (fewer clients, the source marked, `client=` in the URL), whole data flow (`flow=chain`), values per second (every value ends in `/s`), a click on the source opens its page, *Show in topology* leads back with the source marked and the whole data flow; skipped if the environment has no topology |
 | `TestBrowserCatalogSelection` | select two metrics in the catalog, the selection bar counts them and keeps them after navigating to Sources, *Combine…* counts two inputs, review names the metric and both inputs, apply stores them, *Clear* hides the bar |
+| `TestBrowserCatalogFacetsFollowSearch` | *More filters* suggests values counting several metrics; searching one metric's full name reloads them so that no value counts more than one |
 | `TestBrowserReconfigureSilentClientAsks` | *Reconfigure* of a client that does not answer asks first; declining records nothing |
 | `TestBrowserSessionExpired` | the test server answers like a proxy whose login expired (redirect to an identity provider on another origin); a click shows the *Your login has expired* banner once, no error toast |
 

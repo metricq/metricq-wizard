@@ -541,14 +541,77 @@ func matchesQuery(metadata map[string]any, q catalogQuery) bool {
 
 var errLegacyManager = errors.New("manager does not report totals")
 
+// catalogSearchNames returns the names of the metrics that match the search
+// text, regardless of the filters (facets apply those themselves), at most
+// catalogNameLimit; exact is false when there may be more. Without search
+// text it returns nil: no restriction.
+func (s *service) catalogSearchNames(ctx context.Context, q catalogQuery) (names []string, exact bool, err error) {
+	if q.Query == "" {
+		return nil, true, nil
+	}
+	if q.Mode != catalogModeText {
+		found, err := s.metrics(ctx, q.Query, "", catalogNameLimit)
+		if err != nil {
+			return nil, false, err
+		}
+		names = make([]string, 0, len(found))
+		for name := range found {
+			names = append(names, name)
+		}
+		sort.Strings(names)
+		return names, len(found) < catalogNameLimit, nil
+	}
+	unfiltered := catalogQuery{History: q.History, Archived: q.Archived, Hidden: q.Hidden}
+	var list managerMetricList
+	if err := s.managerRPC(ctx, "metrics.search", withArgs(scopeArgs(unfiltered, "", nil), map[string]any{
+		"query": q.Query, "mode": "words", "fields": searchableFields, "limit": catalogNameLimit,
+	}), &list); err != nil {
+		return nil, false, err
+	}
+	names = make([]string, 0, len(list.Metrics))
+	for _, m := range list.Metrics {
+		names = append(names, m.Name)
+	}
+	return names, list.Total != nil && *list.Total <= len(names), nil
+}
+
+// restrictNames limits the scope arguments to names (nil: no limit), keeping
+// a names restriction that is already there (issues).
+func restrictNames(args map[string]any, names []string) map[string]any {
+	if names == nil {
+		return args
+	}
+	have, ok := args["names"].([]string)
+	if !ok {
+		args["names"] = names
+		return args
+	}
+	allowed := map[string]bool{}
+	for _, name := range have {
+		allowed[name] = true
+	}
+	both := []string{}
+	for _, name := range names {
+		if allowed[name] {
+			both = append(both, name)
+		}
+	}
+	args["names"] = both
+	return args
+}
+
 // catalogFacets returns the values of every taxonomy field with counts, and
 // the database and issue facets. The counts of a facet ignore the facet's own
-// selection, so other values stay selectable. Facets without values are left
-// out unless selected; database and issue facets need a manager that reports
-// totals.
-func (s *service) catalogFacets(ctx context.Context, q catalogQuery, issues map[string][]string, databases []string) ([]catalogFacet, error) {
+// selection, so other values stay selectable. names (from
+// catalogSearchNames) limits the counts to the metrics matching the search
+// text; nil counts all. Facets without values are left out unless selected;
+// database and issue facets need a manager that reports totals.
+func (s *service) catalogFacets(ctx context.Context, q catalogQuery, issues map[string][]string, databases, names []string) ([]catalogFacet, error) {
 	facets := []*catalogFacet{}
 	jobs := []func() error{}
+	scope := func(without string) map[string]any {
+		return restrictNames(scopeArgs(q, without, issues), names)
+	}
 	for _, field := range taxonomyFields {
 		facet := &catalogFacet{Field: "f." + field, Label: field, Selected: q.Filter[field]}
 		facets = append(facets, facet)
@@ -556,7 +619,7 @@ func (s *service) catalogFacets(ctx context.Context, q catalogQuery, issues map[
 			var answer struct {
 				Values []facetValue `json:"values"`
 			}
-			err := s.managerRPC(ctx, "metrics.suggest", withArgs(scopeArgs(q, facet.Field, issues), map[string]any{"field": field, "limit": catalogFacetLimit}), &answer)
+			err := s.managerRPC(ctx, "metrics.suggest", withArgs(scope(facet.Field), map[string]any{"field": field, "limit": catalogFacetLimit}), &answer)
 			facet.Values = answer.Values
 			return err
 		})
@@ -568,7 +631,16 @@ func (s *service) catalogFacets(ctx context.Context, q catalogQuery, issues map[
 			facet.Values[i].Value = value
 			jobs = append(jobs, func() error {
 				var list managerMetricList
-				err := s.managerRPC(ctx, "metrics.resolve", withArgs(scopeArgs(q, name, issues), withArgs(extra(value), map[string]any{"limit": 0})), &list)
+				args := scope(name)
+				for k, v := range extra(value) {
+					args[k] = v
+				}
+				if issueNames, ok := args["names"].([]string); ok && name == "issue" {
+					// the issue's metrics, still limited to the search results
+					args["names"] = restrictNames(map[string]any{"names": issueNames}, names)["names"]
+				}
+				args["limit"] = 0
+				err := s.managerRPC(ctx, "metrics.resolve", args, &list)
 				if err != nil {
 					return err
 				}
@@ -642,15 +714,18 @@ func taxonomyTags(metadata map[string]any) []string {
 }
 
 // facetCache keeps computed facets for a short time. Facets depend on the
-// filters but not on the search text or the page, so typing a search or
-// paging reuses them instead of repeating one manager request per facet.
+// filters and the search text but not on the page, so paging reuses them
+// instead of repeating one manager request per facet.
 type facetCache struct {
 	mu      sync.Mutex
 	entries map[string]cachedFacets
 }
 
 type cachedFacets struct {
-	facets  []catalogFacet
+	facets []catalogFacet
+	// partial: the search text matched more than catalogNameLimit metrics
+	// and the counts cover only those
+	partial bool
 	expires time.Time
 }
 
@@ -659,27 +734,30 @@ const (
 	facetCacheEntries = 64
 )
 
-// facetKey identifies the filters facets depend on.
+// facetKey identifies the filters and search text facets depend on.
 func facetKey(q catalogQuery) string {
-	q.Query, q.Mode, q.Offset = "", catalogModeName, 0
+	q.Offset = 0
+	if q.Query == "" {
+		q.Mode = catalogModeName
+	}
 	return q.values(0).Encode()
 }
 
-func (c *facetCache) get(key string) ([]catalogFacet, bool) {
+func (c *facetCache) get(key string) ([]catalogFacet, bool, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	entry, ok := c.entries[key]
 	if !ok || time.Now().After(entry.expires) {
-		return nil, false
+		return nil, false, false
 	}
-	return entry.facets, true
+	return entry.facets, entry.partial, true
 }
 
-func (c *facetCache) put(key string, facets []catalogFacet) {
+func (c *facetCache) put(key string, facets []catalogFacet, partial bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.entries == nil || len(c.entries) >= facetCacheEntries {
 		c.entries = map[string]cachedFacets{}
 	}
-	c.entries[key] = cachedFacets{facets, time.Now().Add(facetCacheTTL)}
+	c.entries[key] = cachedFacets{facets, partial, time.Now().Add(facetCacheTTL)}
 }

@@ -554,6 +554,51 @@ func TestBrowserCatalogSelection(t *testing.T) {
 	e.noErrors(page)
 }
 
+// TestBrowserCatalogFacetsFollowSearch opens "More filters" and searches for
+// one metric: the suggested counts must then count only that metric.
+func TestBrowserCatalogFacetsFollowSearch(t *testing.T) {
+	e := newBrowserEnv(t)
+	page := e.open("/metrics")
+	boxes := page.MustElements("[data-select-metric]")
+	if len(boxes) < 2 {
+		skipUnlessRequired(t, "the development environment has %d metrics; 2 are needed", len(boxes))
+	}
+	metric := *boxes[0].MustAttribute("data-select-metric")
+	// the largest count of any suggested value, and the number of values
+	counts := func() (largest, values int) {
+		r := page.MustEval(`() => {
+			let largest = 0, values = 0;
+			document.querySelectorAll('#catalog-suggestions datalist option').forEach(o => {
+				const m = o.textContent.match(/\((\d+)\)$/);
+				if (m) { values++; largest = Math.max(largest, +m[1]); }
+			});
+			return [largest, values];
+		}`).Arr()
+		return r[0].Int(), r[1].Int()
+	}
+	e.click(page, "[data-catalog-filters] > summary")
+	if _, values := counts(); values == 0 {
+		t.Fatal("no suggested filter values")
+	}
+	largest, _ := counts()
+	if largest < 2 {
+		skipUnlessRequired(t, "no filter value with more than one metric")
+	}
+
+	page.MustElement("#metric-search").MustInput(metric)
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		e.settle(page)
+		if largest, values := counts(); largest <= 1 && values > 0 {
+			break
+		} else if time.Now().After(deadline) {
+			t.Fatalf("after searching %s the suggestions still count up to %d metrics (%d values)", metric, largest, values)
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	e.noErrors(page)
+}
+
 // TestBrowserSessionExpired simulates the expired login of an
 // authenticating proxy such as Shibboleth: every request is redirected to an
 // identity provider on another origin. Clicking on must then say that the

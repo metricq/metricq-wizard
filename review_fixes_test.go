@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -147,21 +148,47 @@ func TestAuthenticatorSpendsTimeForUnknownUsers(t *testing.T) {
 	}
 }
 
+func TestRestrictNames(t *testing.T) {
+	if args := restrictNames(map[string]any{"filter": 1}, nil); args["names"] != nil {
+		t.Fatalf("nil names restricted: %v", args)
+	}
+	if got := restrictNames(map[string]any{}, []string{"a", "b"})["names"]; fmt.Sprint(got) != "[a b]" {
+		t.Fatalf("search names not set: %v", got)
+	}
+	// an issue filter already limits the names: both apply
+	if got := restrictNames(map[string]any{"names": []string{"b", "c"}}, []string{"a", "b"})["names"]; fmt.Sprint(got) != "[b]" {
+		t.Fatalf("intersection: %v", got)
+	}
+	// nothing matches the search: an empty list, not "no restriction"
+	if got, ok := restrictNames(map[string]any{}, []string{})["names"].([]string); !ok || len(got) != 0 {
+		t.Fatalf("empty search result: %#v", got)
+	}
+}
+
 func TestFacetCache(t *testing.T) {
 	var c facetCache
 	q := catalogQuery{History: catalogHistoryAll, Filter: map[string]string{"site": "a"}, Query: "cpu", Offset: 200, Mode: catalogModeText}
-	same := catalogQuery{History: catalogHistoryAll, Filter: map[string]string{"site": "a"}}
+	same := catalogQuery{History: catalogHistoryAll, Filter: map[string]string{"site": "a"}, Query: "cpu", Mode: catalogModeText}
 	if facetKey(q) != facetKey(same) {
-		t.Fatal("search text and page must not change the facet key")
+		t.Fatal("the page must not change the facet key")
 	}
-	if facetKey(same) == facetKey(catalogQuery{History: catalogHistoryStored, Filter: map[string]string{"site": "a"}}) {
+	if facetKey(same) == facetKey(catalogQuery{History: catalogHistoryAll, Filter: map[string]string{"site": "a"}, Query: "mem", Mode: catalogModeText}) {
+		t.Fatal("the search text must change the facet key")
+	}
+	if facetKey(same) == facetKey(catalogQuery{History: catalogHistoryAll, Filter: map[string]string{"site": "a"}, Query: "cpu"}) {
+		t.Fatal("the search mode must change the facet key")
+	}
+	if facetKey(catalogQuery{History: catalogHistoryAll, Mode: catalogModeText}) != facetKey(catalogQuery{History: catalogHistoryAll}) {
+		t.Fatal("the mode without search text must not change the facet key")
+	}
+	if facetKey(same) == facetKey(catalogQuery{History: catalogHistoryStored, Filter: map[string]string{"site": "a"}, Query: "cpu", Mode: catalogModeText}) {
 		t.Fatal("history must change the facet key")
 	}
-	if _, ok := c.get("k"); ok {
+	if _, _, ok := c.get("k"); ok {
 		t.Fatal("empty cache hit")
 	}
-	c.put("k", []catalogFacet{{Field: "f.site"}})
-	if got, ok := c.get("k"); !ok || len(got) != 1 {
+	c.put("k", []catalogFacet{{Field: "f.site"}}, true)
+	if got, partial, ok := c.get("k"); !ok || len(got) != 1 || !partial {
 		t.Fatal("cache miss")
 	}
 }

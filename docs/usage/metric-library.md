@@ -34,8 +34,11 @@ controls immediately. **More filters** expands the less frequent controls and
 loads value suggestions on demand; its text fields apply with *Apply filters*
 or Enter. Active filters appear next to the result count and can be removed
 individually; when nothing matches, a link resets search and filters.
-Suggestion counts account for other filters, but not search text or their own
-field. Results are sorted by name, 100 per page, with a total count.
+Suggestion counts account for the search text and the other filters, but not
+their own field, so other values stay selectable; they are fetched again when
+the search or a filter changes. With search text they count at most the first
+5,000 matching metrics (a note says so when there are more). Results are
+sorted by name, 100 per page, with a total count.
 
 Clicking a metric opens details beside the results: description, history, unit,
 source and rate, with *Open metric* (the [metric page](#metric-page)) and

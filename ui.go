@@ -58,6 +58,9 @@ type metricsPage struct {
 	// IssueLevels maps metric names to their worst open health issue
 	// ("error" or "warning").
 	IssueLevels map[string]string
+	// FacetsPartial: the search text matched more metrics than the facet
+	// counts cover (catalogNameLimit).
+	FacetsPartial bool
 }
 type metricPage struct {
 	Back                   string
@@ -1399,7 +1402,7 @@ func clientURL(token string) string { return "/clients/" + url.PathEscape(token)
 func (u *ui) metricFilters(w http.ResponseWriter, r *http.Request) {
 	q := parseCatalogQuery(r.URL.Query())
 	key := facetKey(q)
-	facets, cached := u.service.facets.get(key)
+	facets, partial, cached := u.service.facets.get(key)
 	var err error
 	if !cached {
 		issues, _ := u.service.issueNames(r.Context())
@@ -1407,8 +1410,13 @@ func (u *ui) metricFilters(w http.ResponseWriter, r *http.Request) {
 		if ids, e := u.service.couch.ids(r.Context(), "config", "db-"); e == nil {
 			databases = ids
 		}
-		if facets, err = u.service.catalogFacets(r.Context(), q, issues, databases); err == nil {
-			u.service.facets.put(key, facets)
+		var names []string
+		exact := true
+		if names, exact, err = u.service.catalogSearchNames(r.Context(), q); err == nil {
+			partial = !exact
+			if facets, err = u.service.catalogFacets(r.Context(), q, issues, databases, names); err == nil {
+				u.service.facets.put(key, facets, partial)
+			}
 		}
 	}
 	facets = append([]catalogFacet(nil), facets...) // the cached slice is shared
@@ -1421,7 +1429,7 @@ func (u *ui) metricFilters(w http.ResponseWriter, r *http.Request) {
 			facets = append(facets, catalogFacet{Field: "f." + field})
 		}
 	}
-	page := metricsPage{catalogQuery: q, Facets: facets}
+	page := metricsPage{catalogQuery: q, Facets: facets, FacetsPartial: partial}
 	if err != nil {
 		page.Error = err.Error()
 	}

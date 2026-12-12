@@ -25,7 +25,6 @@ discovery state ([Metric Library](../usage/metric-library.md),
 
 - The selection lives in the browser; it is not shared between browsers or
   users.
-- Facet counts ignore the search text.
 - Issue facets reflect the last health scan, not the current state
   ([Phase 5](#phase-5-health-done)).
 
