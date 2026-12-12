@@ -31,6 +31,17 @@ func parseDurationNS(v string) (int64, error) {
 	}
 	return int64(d), nil
 }
+
+// durationText reads a Go duration such as "111h6m40s" for people ("4.63
+// days"); invalid input gives "invalid".
+func durationText(v string) string {
+	ns, err := parseDurationNS(v)
+	if err != nil {
+		return "invalid"
+	}
+	return readableNS(ns)
+}
+
 func validateDatabaseIntervals(min, max int64, factor int64) error {
 	if factor <= 1 {
 		return fmt.Errorf("interval factor must be an integer greater than 1")

@@ -17,6 +17,14 @@ func TestParseDurationNS(t *testing.T) {
 	}
 }
 
+func TestDurationText(t *testing.T) {
+	for in, want := range map[string]string{"111h6m40s": "4.63 days", "6m40s": "6.67 min", "40ms": "40 ms", "1d": "invalid", "0s": "invalid"} {
+		if got := durationText(in); got != want {
+			t.Errorf("durationText(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
 func TestValidateDatabaseIntervals(t *testing.T) {
 	if err := validateDatabaseIntervals(100, 1000, 10); err != nil {
 		t.Fatal(err)

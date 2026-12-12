@@ -74,7 +74,10 @@ func periodText(seconds float64) string {
 	case seconds < 86400:
 		return trim(seconds/3600) + " h"
 	}
-	return trim(seconds/86400) + " days"
+	if days := trim(seconds / 86400); days != "1" {
+		return days + " days"
+	}
+	return "1 day"
 }
 
 // roundSig rounds to the given number of significant digits.

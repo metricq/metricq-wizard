@@ -383,6 +383,7 @@ func newUI(service *service, files fs.FS) (*ui, error) {
 		"issueDetails": issueDetails,
 		"explainIssue": explainIssue,
 		"rateText":     metadataRateText,
+		"durationText": durationText,
 		"sourceItem":   sourceItemURL,
 		"navItem":      navItem,
 		"exprSummary":  expressionSummary,
