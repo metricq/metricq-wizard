@@ -57,7 +57,7 @@ The defaults point to the local development environment of MetricQ
 | `COUCHDB_URL` | `http://admin:admin@localhost:5984` | CouchDB for configurations, metadata, backups and change records |
 | `RABBITMQ_API_URL` | `http://admin:admin@localhost:15672/api` | RabbitMQ management API, for bindings and queues |
 | `RABBITMQ_DATA_VHOST` | `/` | vhost of the `metricq.data` exchange |
-| `WIZARD_DATA_DIR` | empty (`/data` in the image) | Directory of `wizard.db` (SQLite) with health issues and discovery answers; empty keeps them in memory |
+| `WIZARD_DATA_DIR` | empty (`/data` in the image) | Directory of `wizard.db` (SQLite) with health issues, discovery answers and changes waiting for review; empty keeps them in memory |
 | `WIZARD_HTPASSWD` | empty | htpasswd file (bcrypt, `htpasswd -B`); enables basic auth |
 | `WIZARD_USERS` | empty | `user:bcrypt-hash,…`; enables basic auth |
 | `WIZARD_USER_HEADER` | empty | Header with the user name set by an authenticating proxy |

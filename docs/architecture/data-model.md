@@ -1,11 +1,11 @@
 # Data model
 
 Everything the wizard shows or changes lives in the CouchDB databases of the
-MetricQ manager, plus its own change log `wizard_changes`. Runtime state the
-wizard regenerates itself — the open issues of the health scan and the
-discovery answers of the clients — lives in a local SQLite file
-([Wizard database](#wizard-database)). In memory it keeps only background jobs,
-the health scan state and changes waiting for review (plus caches).
+MetricQ manager, plus its own change log `wizard_changes`. Its own runtime
+state — the open issues of the health scan, the discovery answers of the
+clients and the changes waiting for review — lives in a local SQLite file
+([Wizard database](#wizard-database)). In memory it keeps only background jobs
+and the health scan state (plus caches).
 
 | Database | Owner | Document id | Wizard reads | Wizard writes |
 | --- | --- | --- | --- | --- |
@@ -79,8 +79,9 @@ be deleted.
 
 The SQLite file `wizard.db` in `WIZARD_DATA_DIR`
 ([Configuration](../operations/configuration.md)) holds state that the wizard
-produces itself and can regenerate at any time. Without `WIZARD_DATA_DIR` it
-is kept in memory and lost on restart. It needs no backup and no migration:
+produces itself: what it can regenerate at any time, and the changes waiting
+for review. Without `WIZARD_DATA_DIR` it is kept in memory and lost on
+restart. It needs no backup and no migration:
 missing tables are created at startup.
 
 ### Issues
@@ -108,6 +109,20 @@ scan and by *Refresh discovery*); deleting a client removes its row. They are
 read by the client list, client and source pages, the client checks of the
 health scan, `/api/clients` and the topology (mapping queues to clients).
 Deleting the file loses only clients that do not answer anymore.
+
+### Pending changes
+
+Table `pending_changes (id TEXT PRIMARY KEY, created TEXT, plan TEXT)`: every
+[change](../usage/changes.md) shown for review, until it is applied (`POST
+/changes/pending/<id>` removes and reads the row in one statement, so a change
+is applied at most once) or one hour after `created` (RFC 3339). `plan` is the
+JSON of the plan (kind, summary, documents before and after, reconfigure
+candidates, …) plus what applying needs: the CouchDB revisions the documents
+had when the change was planned (the revision check), whether reconfiguring is
+preselected and the page to return to. A review that is open while the wizard
+restarts can still be applied. Expired rows are removed when the next change is
+planned. Deleting the file loses only the open reviews; they can be started
+again.
 
 ### Legacy wizard
 

@@ -38,9 +38,10 @@ The image is `FROM scratch` and contains only the binary; it listens on port
 8080 and runs as root inside the container unless you pass `--user` (then the
 volume must be writable for that user). It sets `WIZARD_DATA_DIR=/data` and
 declares `/data` as a volume for `wizard.db`. The file holds only the open
-issues and the discovery answers and needs no backup: without it, the next
-health scan and discovery recreate them; only the time since when issues exist
-and clients that no longer answer are lost.
+issues, the discovery answers and the changes waiting for review, and needs no
+backup: without it, the next health scan and discovery recreate them; only the
+time since when issues exist, clients that no longer answer and open reviews
+are lost.
 
 ## Binary
 

@@ -35,7 +35,6 @@ type service struct {
 	dbConfigs    dbConfigCache
 	topology     topologyState
 	jobs         jobStore
-	pending      pendingStore
 	facets       facetCache
 	// issues holds the open issues; see issueDBOrMemory.
 	issues      *issueDB

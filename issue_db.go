@@ -9,15 +9,17 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"time"
 
 	_ "modernc.org/sqlite"
 )
 
 // issueDB is the wizard's SQLite database: a file in WIZARD_DATA_DIR, or
 // memory when no directory is configured. It holds the wizard's own runtime
-// state, which a health scan or discovery regenerates: the open issues (only
-// first_seen would be lost) and the discovery answers of the clients with the
-// last discovery round. See docs/architecture/data-model.md#wizard-database.
+// state: the open issues (only first_seen would be lost) and the discovery
+// answers of the clients with the last discovery round, which a health scan
+// or discovery regenerates, and the changes waiting for review, which survive
+// a restart this way. See docs/architecture/data-model.md#wizard-database.
 type issueDB struct {
 	db   *sql.DB
 	path string
@@ -43,7 +45,8 @@ func openIssueDB(dir string) (*issueDB, error) {
 	db.SetMaxOpenConns(1)
 	_, err = db.Exec(`CREATE TABLE IF NOT EXISTS issues (id TEXT PRIMARY KEY, doc TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS discovered (token TEXT PRIMARY KEY, doc TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS discovery_round (id INTEGER PRIMARY KEY CHECK (id = 1), time TEXT NOT NULL, answered TEXT NOT NULL)`)
+CREATE TABLE IF NOT EXISTS discovery_round (id INTEGER PRIMARY KEY CHECK (id = 1), time TEXT NOT NULL, answered TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS pending_changes (id TEXT PRIMARY KEY, created TEXT NOT NULL, plan TEXT NOT NULL)`)
 	if err != nil {
 		_ = db.Close()
 		if path != "" {
@@ -194,6 +197,32 @@ func (d *issueDB) lastRound(ctx context.Context) (*discoveryRound, error) {
 		return nil, err
 	}
 	return &round, json.Unmarshal([]byte(answered), &round.Answered)
+}
+
+// addPending stores a planned change waiting for review and drops the ones
+// planned before expired.
+func (d *issueDB) addPending(ctx context.Context, id string, created time.Time, plan []byte, expired time.Time) error {
+	if _, err := d.db.ExecContext(ctx, `DELETE FROM pending_changes WHERE created < ?`, expired.UTC().Format(time.RFC3339Nano)); err != nil {
+		return err
+	}
+	_, err := d.db.ExecContext(ctx, `INSERT INTO pending_changes (id, created, plan) VALUES (?, ?, ?)`, id, created.UTC().Format(time.RFC3339Nano), string(plan))
+	return err
+}
+
+// takePending removes a pending change and returns it, nil if it is not
+// pending (any more). Removing and reading in one statement makes sure a
+// change is applied at most once.
+func (d *issueDB) takePending(ctx context.Context, id string) (plan []byte, created time.Time, err error) {
+	var raw, when string
+	err = d.db.QueryRowContext(ctx, `DELETE FROM pending_changes WHERE id = ? RETURNING created, plan`, id).Scan(&when, &raw)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, time.Time{}, nil
+	}
+	if err != nil {
+		return nil, time.Time{}, err
+	}
+	created, err = time.Parse(time.RFC3339Nano, when)
+	return []byte(raw), created, err
 }
 
 // remove deletes an issue and reports whether it was open.

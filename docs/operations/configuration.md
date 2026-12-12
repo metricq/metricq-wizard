@@ -12,7 +12,7 @@ back to the default.
 | `RABBITMQ_API_URL` | `http://admin:admin@localhost:15672/api` | RabbitMQ management API including `/api`, with credentials |
 | `RABBITMQ_DATA_VHOST` | `/` | vhost of the `metricq.data` exchange |
 | `WEB_DIR` | empty | Serve `web/` from this directory instead of the embedded copy (development) |
-| `WIZARD_DATA_DIR` | empty (`/data` in the container image) | Directory of the wizard's SQLite file `wizard.db` with the open [issues](../architecture/data-model.md#issues) and the [discovery answers](../architecture/data-model.md#discovery); created if missing. Empty keeps both in memory until the next restart |
+| `WIZARD_DATA_DIR` | empty (`/data` in the container image) | Directory of the wizard's SQLite file `wizard.db` with the open [issues](../architecture/data-model.md#issues), the [discovery answers](../architecture/data-model.md#discovery) and the [changes waiting for review](../architecture/data-model.md#pending-changes); created if missing. Empty keeps them in memory until the next restart |
 | `WIZARD_HTPASSWD` | empty | htpasswd file with bcrypt hashes; enables basic auth ([Security](security.md)) |
 | `WIZARD_USERS` | empty | `user:bcrypt-hash,…`; enables basic auth, in addition to `WIZARD_HTPASSWD` |
 | `WIZARD_WEBVIEW_URL` | empty | Base URL of MetricQ WebView; enables *Open in WebView* (`<url>#.now-1h*now*<metric>*…`) |

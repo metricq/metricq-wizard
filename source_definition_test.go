@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -147,10 +148,12 @@ func TestSourceEditorHTTPFlow(t *testing.T) {
 	if fake.count(changesDB) != 0 {
 		t.Fatal("preview applied a change")
 	}
-	for _, pending := range s.pending.plans {
-		if pending.plan.Return != "/metrics?inspect=elab.rack12.power&q=power" {
-			t.Fatalf("lost catalog context: %s", pending.plan.Return)
-		}
+	id := regexp.MustCompile(`/changes/pending/([0-9a-f]+)`).FindStringSubmatch(w.Body.String())
+	if id == nil {
+		t.Fatalf("no pending change in the preview: %s", w.Body.String())
+	}
+	if plan, err := s.takePending(context.Background(), id[1]); err != nil || plan == nil || plan.Return != "/metrics?inspect=elab.rack12.power&q=power" {
+		t.Fatalf("lost catalog context: %+v, %v", plan, err)
 	}
 }
 func TestMetricBackRejectsExternalAndNonCatalogPaths(t *testing.T) {

@@ -14,7 +14,6 @@ Left over:
 - Discovery answers, health-scan issues and dismissing issues are not
   recorded as changes (runtime data in the wizard's SQLite file, by design); revisit if dismissing issues
   needs an audit trail.
-- Planned changes waiting for review live in memory and are lost on restart.
 
 ## Phase 2: Catalog — done
 

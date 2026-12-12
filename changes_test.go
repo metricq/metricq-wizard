@@ -248,19 +248,65 @@ func TestDocChangeOperation(t *testing.T) {
 	}
 }
 
-func TestPendingStoreTakesOnce(t *testing.T) {
-	var p pendingStore
-	id := p.add(&changePlan{Summary: "x"})
-	if plan, ok := p.take(id); !ok || plan.Summary != "x" {
-		t.Fatal("pending plan missing")
+func TestPendingPlanTakenOnce(t *testing.T) {
+	ctx := context.Background()
+	s := &service{}
+	id, err := s.addPending(ctx, &changePlan{Summary: "x"})
+	if err != nil {
+		t.Fatal(err)
 	}
-	if _, ok := p.take(id); ok {
+	if plan, err := s.takePending(ctx, id); err != nil || plan == nil || plan.Summary != "x" {
+		t.Fatalf("pending plan missing: %v", err)
+	}
+	if plan, err := s.takePending(ctx, id); err != nil || plan != nil {
 		t.Fatal("pending plan applied twice")
 	}
-	id = p.add(&changePlan{})
-	p.plans[id] = pendingPlan{p.plans[id].plan, time.Now().Add(-2 * pendingLifetime)}
-	if _, ok := p.take(id); ok {
+	db, _ := s.issueDBOrMemory()
+	old := time.Now().Add(-2 * pendingLifetime)
+	if err := db.addPending(ctx, "old", old, []byte(`{"plan":{"documents":[]},"revs":[]}`), old.Add(-time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if plan, err := s.takePending(ctx, "old"); err != nil || plan != nil {
 		t.Fatal("expired plan accepted")
+	}
+}
+
+// A plan waiting for review survives a restart with everything applying
+// needs: the planned revisions, preselection, return page, exact numbers.
+func TestPendingPlanSurvivesRestart(t *testing.T) {
+	ctx := context.Background()
+	dir := t.TempDir()
+	db, err := openIssueDB(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var after map[string]any
+	if err := decodeJSONBytes([]byte(`{"big": 9007199254740993, "rate": 0.5}`), &after); err != nil {
+		t.Fatal(err)
+	}
+	plan := &changePlan{Kind: "edit-config", Summary: "s", Docs: []docChange{{DB: "config", ID: "a", Before: map[string]any{"x": 1.0}, After: after, rev: "3-abc"}},
+		ReconfigureDefault: true, Return: "/sources/a", Reconfigure: []string{"a"}}
+	id, err := (&service{issues: db}).addPending(ctx, plan)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = db.Close()
+
+	db, err = openIssueDB(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	got, err := (&service{issues: db}).takePending(ctx, id)
+	if err != nil || got == nil {
+		t.Fatalf("plan lost on restart: %v", err)
+	}
+	d := got.Docs[0]
+	if d.rev != "3-abc" || !got.ReconfigureDefault || got.Return != "/sources/a" || got.Reconfigure[0] != "a" {
+		t.Fatalf("plan = %+v, doc = %+v", got, d)
+	}
+	if !sameContent(d.After, after) || fmt.Sprint(d.After["big"]) != "9007199254740993" {
+		t.Fatalf("documents changed: %v", d.After)
 	}
 }
 

@@ -83,7 +83,12 @@ func (u *ui) preview(w http.ResponseWriter, r *http.Request, plan *changePlan, e
 			}
 		}
 	}
-	u.render(w, r, "change_preview", "Change", previewPage{ID: u.service.pending.add(plan), Plan: plan, ReconfigureChecked: reconfigure, Silent: silent})
+	id, err := u.service.addPending(r.Context(), plan)
+	if err != nil {
+		u.render(w, r, "change_result", "Change", changeResultPage{Error: "The change could not be kept for review: " + err.Error()})
+		return
+	}
+	u.render(w, r, "change_preview", "Change", previewPage{ID: id, Plan: plan, ReconfigureChecked: reconfigure, Silent: silent})
 }
 
 // returnURL is the page the change was started from.
@@ -98,8 +103,12 @@ func returnURL(r *http.Request) string {
 
 func (u *ui) applyPending(w http.ResponseWriter, r *http.Request, id string) {
 	modal(w, r)
-	plan, ok := u.service.pending.take(id)
-	if !ok {
+	plan, err := u.service.takePending(r.Context(), id)
+	if err != nil {
+		u.render(w, r, "change_result", "Change", changeResultPage{Error: err.Error()})
+		return
+	}
+	if plan == nil {
 		u.render(w, r, "change_result", "Change", changeResultPage{Error: "This change is no longer pending (applied, cancelled or expired). Start it again."})
 		return
 	}

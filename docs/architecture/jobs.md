@@ -29,5 +29,6 @@ Reconfiguring is not a job: it runs while a change is applied, in parallel for
 all selected clients with a timeout of 20 s each, and its answers are part of
 the [change record](../usage/changes.md#change-records).
 
-Planned changes waiting for review are kept in memory for one hour; they are
-lost on restart.
+Planned changes waiting for review are kept for one hour in the wizard's
+SQLite file and survive a restart
+([Pending changes](data-model.md#pending-changes)).

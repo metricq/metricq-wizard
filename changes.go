@@ -348,14 +348,18 @@ func (d docChange) Operation() string {
 
 // --- pending plans ---
 
-type pendingPlan struct {
-	plan    *changePlan
-	created time.Time
-}
+// Changes shown for review wait in the wizard's SQLite database
+// (pending_changes), so a restart between review and Apply loses nothing.
+// They expire after pendingLifetime and are applied at most once.
 
-type pendingStore struct {
-	mu    sync.Mutex
-	plans map[string]pendingPlan
+// storedPlan is a pending plan as stored, with what the plan's JSON leaves
+// out: the planned revisions (the conflict check when applying), the
+// reconfigure preselection and the page to return to.
+type storedPlan struct {
+	Plan               *changePlan `json:"plan"`
+	Revs               []string    `json:"revs"`
+	ReconfigureDefault bool        `json:"reconfigure_default,omitempty"`
+	Return             string      `json:"return,omitempty"`
 }
 
 func randomID() string {
@@ -364,31 +368,49 @@ func randomID() string {
 	return hex.EncodeToString(b)
 }
 
-func (p *pendingStore) add(plan *changePlan) string {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	if p.plans == nil {
-		p.plans = map[string]pendingPlan{}
+// addPending stores a plan for review and returns its id.
+func (s *service) addPending(ctx context.Context, plan *changePlan) (string, error) {
+	db, err := s.issueDBOrMemory()
+	if err != nil {
+		return "", err
 	}
-	for id, pending := range p.plans {
-		if time.Since(pending.created) > pendingLifetime {
-			delete(p.plans, id)
-		}
+	stored := storedPlan{Plan: plan, Revs: make([]string, len(plan.Docs)), ReconfigureDefault: plan.ReconfigureDefault, Return: plan.Return}
+	for i, d := range plan.Docs {
+		stored.Revs[i] = d.rev
+	}
+	raw, err := json.Marshal(stored)
+	if err != nil {
+		return "", err
 	}
 	id := randomID()
-	p.plans[id] = pendingPlan{plan, time.Now()}
-	return id
+	now := time.Now()
+	return id, db.addPending(ctx, id, now, raw, now.Add(-pendingLifetime))
 }
 
-func (p *pendingStore) take(id string) (*changePlan, bool) {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	pending, ok := p.plans[id]
-	delete(p.plans, id)
-	if !ok || time.Since(pending.created) > pendingLifetime {
-		return nil, false
+// takePending returns a pending plan and removes it; nil if it is not
+// pending (applied, cancelled, expired or unknown).
+func (s *service) takePending(ctx context.Context, id string) (*changePlan, error) {
+	db, err := s.issueDBOrMemory()
+	if err != nil {
+		return nil, err
 	}
-	return pending.plan, true
+	raw, created, err := db.takePending(ctx, id)
+	if err != nil || raw == nil || time.Since(created) > pendingLifetime {
+		return nil, err
+	}
+	var stored storedPlan
+	if err := decodeJSONBytes(raw, &stored); err != nil {
+		return nil, fmt.Errorf("pending change %s: %w", id, err)
+	}
+	plan := stored.Plan
+	if plan == nil || len(stored.Revs) != len(plan.Docs) {
+		return nil, fmt.Errorf("pending change %s is damaged", id)
+	}
+	for i := range plan.Docs {
+		plan.Docs[i].rev = stored.Revs[i]
+	}
+	plan.ReconfigureDefault, plan.Return = stored.ReconfigureDefault, stored.Return
+	return plan, nil
 }
 
 // --- applying ---
