@@ -51,9 +51,10 @@ scroll position within the browser tab.
     page says so, only historic metrics are found, the database and issue
     facets are missing, and totals are shown as lower bounds (`21+`).
 
-A name search with a filter resolves all metrics of the filter and matches the
-names in the wizard. A name search without a filter returns at most 5,000
-metrics.
+A name search looks up at most 5,000 matching names; with filters, only those
+names are then checked against the filters (instead of transferring every
+metric a filter like *Stored* matches). If a name matches more than 5,000
+metrics, the total is a lower bound (`5000+`): make the term longer.
 
 ## Selection
 

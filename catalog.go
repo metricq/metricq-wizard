@@ -401,13 +401,35 @@ func (s *service) catalogByName(ctx context.Context, q catalogQuery, issues map[
 		}
 		exact = len(found) < catalogNameLimit
 	} else {
-		var list managerMetricList
-		if err := s.managerRPC(ctx, "metrics.resolve", withArgs(scopeArgs(q, "", issues), map[string]any{"limit": nil}), &list); err != nil {
+		// The name matches first (bounded), then the filters on just those
+		// names: resolving the filters first would transfer every metric
+		// they match, e.g. all stored metrics, with metadata.
+		byName, err := s.metrics(ctx, q.Query, "", catalogNameLimit)
+		if err != nil {
 			return catalogResult{}, err
 		}
+		exact = len(byName) < catalogNameLimit
+		args := scopeArgs(q, "", issues)
+		names := make([]string, 0, len(byName))
+		allowed, restricted := args["names"].([]string)
+		allowedSet := map[string]bool{}
+		for _, name := range allowed {
+			allowedSet[name] = true
+		}
+		for name := range byName {
+			if !restricted || allowedSet[name] {
+				names = append(names, name)
+			}
+		}
+		sort.Strings(names)
 		found = map[string]map[string]any{}
-		for _, m := range list.Metrics {
-			if nameComponentMatch(m.Name, q.Query) {
+		if len(names) > 0 {
+			args["names"] = names
+			var list managerMetricList
+			if err := s.managerRPC(ctx, "metrics.resolve", withArgs(args, map[string]any{"limit": nil}), &list); err != nil {
+				return catalogResult{}, err
+			}
+			for _, m := range list.Metrics {
 				found[m.Name] = m.Metadata
 			}
 		}
