@@ -45,7 +45,7 @@ ported
 | --- | --- | --- |
 | Client list with discovery data | ✅ | |
 | Discover | ✅ | |
-| Dependency wheel | ✅ | Replaced by a layered topology graph: edge weight switchable between metrics and values per second, clients open on click, zoom and search; the table works without JavaScript. |
+| Dependency wheel | ✅ | Replaced by a layered topology graph: edge weight switchable between metrics and values per second, clients open on click, zoom, search, and a filter by client with its direct connections or the whole data flow; the table works without JavaScript. |
 | Create, delete client | ✅ | |
 | Raw JSON configuration editor | ✅ | |
 | Reconfigure | ✅ | |

@@ -3,7 +3,7 @@
 The wizard is a single static binary that serves its own frontend. It needs
 network access to the MetricQ RabbitMQ (AMQP and management API) and to the
 manager's CouchDB, and a small writable directory for its SQLite file with the
-open health issues. Run one wizard instance per directory.
+open health issues and the discovery answers. Run one wizard instance per directory.
 
 ## Container
 

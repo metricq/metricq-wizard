@@ -65,7 +65,7 @@ before closing. The server pings every 15 s.
 | POST | `/api/clients/discover` | `{"clients": [token…], "count"}` after 3 s |
 | GET | `/api/clients/<token>` | configuration |
 | PUT | `/api/clients/<token>` | configuration; creates or replaces (change) |
-| DELETE | `/api/clients/<token>` | deletes configuration and discovery document (change) |
+| DELETE | `/api/clients/<token>` | deletes the configuration (change) and forgets the discovery answer |
 | POST | `/api/clients/<token>/reconfigure` | sends the configuration (change without documents) |
 | GET | `/api/clients/<token>/produced` | metric names |
 | GET | `/api/clients/<token>/consumed` | metric names |
@@ -75,7 +75,8 @@ before closing. The server pings every 15 s.
 
 ## Sources
 
-Same as clients for tokens starting with `source-`: `GET /api/sources`,
+Same as clients for tokens starting with `source-`, except that
+`GET /api/sources` returns `[{"id", "type"}]` without the discovery state;
 `GET|PUT /api/sources/<token>` (PUT requires an existing configuration),
 `POST /api/sources/<token>/reconfigure`, `/api/sources/<token>/backups[/<id>]`.
 

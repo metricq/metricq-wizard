@@ -1,11 +1,13 @@
 # UX review and redesign direction
 
-> Implementation update: the first pass now uses four navigation areas,
-> compact catalog search with lazy suggestions, a metric inspector, client
-> tabs, inline apply results and a source-definition workflow for supported
-> HTTP metrics. Direct taxonomy writes are disabled. The findings below
-> describe the original audit; browser-based visual verification and broader
-> source mappings remain outstanding.
+> Implementation update (2026-12): the UI now has five sidebar entries
+> (Problems, Metrics, Sources, Databases, Combined) plus More, compact catalog
+> search with lazy suggestions, a metric inspector, client and source pages
+> without tabs, inline apply results, a source-definition workflow for
+> supported HTTP metrics, a layered topology instead of the dependency wheel
+> and go-rod browser tests. Rules and the Inbox were removed; direct taxonomy
+> writes are disabled. The findings below describe the original audit;
+> broader source mappings remain outstanding.
 
 Review date: 2026-10-06. This assessment follows the rendered-template
 structure, CSS, client-side behaviour and Go handlers. No browser was

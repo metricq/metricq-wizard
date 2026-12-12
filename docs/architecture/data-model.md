@@ -4,8 +4,8 @@ Everything the wizard shows or changes lives in the CouchDB databases of the
 MetricQ manager, plus its own change log `wizard_changes`. Runtime state the
 wizard regenerates itself — the open issues of the health scan and the
 discovery answers of the clients — lives in a local SQLite file
-([Wizard database](#wizard-database)). In memory it keeps only background jobs
-and changes waiting for review.
+([Wizard database](#wizard-database)). In memory it keeps only background jobs,
+the health scan state and changes waiting for review (plus caches).
 
 | Database | Owner | Document id | Wizard reads | Wizard writes |
 | --- | --- | --- | --- | --- |
@@ -29,7 +29,7 @@ conventions:
 | `transformer-` | listed in the Workshop as a combinator; `metrics` maps metric names to `{expression: …}` |
 
 The document `type` field is shown in lists and selects the
-[source helpers](../usage/sources.md#source-specific-helpers).
+[source plugin](../usage/sources.md#plugins).
 
 The CouchDB database `clients` belongs to the legacy wizard, which stores its
 discovery answers there. This wizard neither reads nor writes it

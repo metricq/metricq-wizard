@@ -3,7 +3,7 @@
 ```bash
 go test ./...
 go vet ./...
-for script in web/live.js web/combinator.js web/topology.js web/ui.js web/workspace.js; do node --check "$script"; done
+for script in web/live.js web/combinator.js web/topology.js web/ui.js web/workspace.js web/workbench.js; do node --check "$script"; done
 node tests/combinator.test.cjs
 node tests/workspace.test.cjs
 scripts/update-vendor.sh --verify   # vendored libraries match SHA256SUMS
@@ -27,6 +27,14 @@ The unit tests need no running services. They cover:
 | `source_definition_test.go` | HTTP mapping, grouped/ambiguous rejection, source and config conflicts, config-only writes and backups, declaration status, editor/review route and safe catalog return URLs |
 | `source_workflow_test.go` | LMGD metric choices for `cycle` and `gapless` |
 | `plugins_test.go`, `plugins_more_test.go` | plugin choice, BACnet/HTTP/generic items and metrics, SNMP hosts and collections (objects, rename with references, removal in use), Modbus registers and group checks, locating SNMP hosts |
+| `combined_view_test.go` | Combined page: filters and paging per combinator |
+| `database_view_test.go` | readable database view and its paging |
+| `issue_explain_test.go` | an explanation for every checked issue type, stale and missing sources |
+| `rate_test.go` | rate text, declared rate, rate mismatch and its explanation, round-robin rate check set |
+| `review_fixes_test.go` | database assignment (list-form configs, stored metrics), same-site check for writes, rollback keeping concurrent updates and other fields, safe return URLs, constant-time auth for unknown users, facet cache |
+| `source_locate_test.go` | locating a metric in a generic source configuration |
+| `trace_test.go` | dependency trace: missing inputs upstream, running workers, recursion downstream, cycles, folded causes |
+| `ui_search_test.go` | search dialog: client matching, kind and scope, template |
 | `plugin_http_readers_test.go` | OpenBMC sensors as one item (discovery, units, save, removal), sidecooler pages (pairs, detection, data types) |
 | `plugins_ipmi_test.go` | host list expansion, IPMI host groups and sensor checks, HTTP host lists and login checks, JSON lists and Redfish keys, discovery logins (basic, cookie, Redfish with session close) against a test server |
 

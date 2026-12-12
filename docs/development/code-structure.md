@@ -20,8 +20,9 @@ plugin_ipmi.go       source-ipmi plugin (host groups, sensors, source-side plugi
 issue_db.go          SQLite file (or memory): open health issues, discovery answers and round
 hostlist.go          host list expansion (node[01-10]) as the HTTP, IPMI and Modbus sources do it
 http_fetch.go        HTTP discovery with the source's logins (basic, cookie, Redfish)
-plugin_modbus.go     source-modbus plugin (hosts, query groups, registers)ui_sources.go        UI: source workbench (items, settings, metrics) driven by the plugins
-ui_nav.go            UI: sidebar links and badges
+plugin_modbus.go     source-modbus plugin (hosts, query groups, registers)
+ui_sources.go        UI: source workbench (items, settings, metrics) driven by the plugins
+ui_nav.go            UI: start page (counts, attention, latest changes), sidebar links and badges
 ui_search.go         UI: search dialog findings (clients and metrics, grouped by kind)
 database_view.go     readable view of a db-* configuration (settings, stored metrics, intervals)
 combined_view.go     Combined page: combinator sections, paged combined metrics with worker state
@@ -38,7 +39,7 @@ api_changes.go       JSON API: applying plans, dry runs, /api/changes
 ui_changes.go        UI: review dialog, apply, change list and pages, rollback
 auth.go              basic auth, user of a request
 catalog.go           Metric Library catalog: metrics.resolve/search/suggest, facets, paging
-health.go            health scan (metadata, history, clients), issue store, scheduler, issue filters, /prometheus
+health.go            health scan (metadata, history, clients), issue cache, scheduler, issue filters, /prometheus
 taxonomy.go          metadata quality: coverage, values, similar values
 ui_taxonomy.go       UI: metadata quality pages, Combine dialog
 source_definition.go HTTP metric-to-source mapping, config edit plan and declaration checks
@@ -51,9 +52,9 @@ web/*.js             live chart (uPlot), expression editor, topology graph (laye
 web/theme.css        MetricQ theme on top of Bootstrap (variables, sidebar shell, dialog)
 web/app.css          page structure and components
 web/design.css       visual rules, loaded last (type, colour, surfaces, status dots)
-web/vendor/          vendored Bootstrap, HTMX and idiomorph with licences and SHA256SUMS
+web/vendor/          vendored Bootstrap, HTMX, idiomorph and uPlot with licences and SHA256SUMS
 scripts/             update-vendor.sh: pinned versions, --verify, --record
-tests/               Node regression tests for the expression editor
+tests/               Node regression tests for the expression editor and workspace.js (DOM stubs)
 docs/                this documentation (MkDocs, published by GitHub Pages)
 ```
 

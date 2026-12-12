@@ -100,7 +100,7 @@ the before/after diff of every document.
 
 | Field | Content |
 | --- | --- |
-| `kind` | `edit-config`, `create-client`, `delete-client`, `restore`, `reconfigure`, `lifecycle`, `metadata` (historical), `source-metadata`, `database`, `combinator`, `rule`, `rollback` |
+| `kind` | `edit-config`, `create-client`, `delete-client`, `restore`, `reconfigure`, `lifecycle`, `metadata` (historical), `source-metadata`, `database`, `combinator`, `rule` (historical, rules were removed), `rollback` |
 | `summary`, `reason` | what and why |
 | `user` | see [Security](../operations/security.md#users) |
 | `time` | RFC 3339 with nanoseconds |

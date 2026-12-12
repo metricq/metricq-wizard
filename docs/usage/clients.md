@@ -128,8 +128,8 @@ For every client:
 - **Reconfigure** sends the stored configuration to the client: an RPC
   `config` with the document as body to the routing key `<token>-rpc` on the
   default exchange. The client's answer is shown and recorded as a change.
-- **Delete this client** deletes the configuration (after a backup) and the
-  discovery document.
+- **Delete this client** deletes the configuration (after a backup) and
+  forgets the client's discovery answer.
 - **History and backups** lists the recorded changes of this client, with
   links to their details and rollback, and the configuration backups.
 

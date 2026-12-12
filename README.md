@@ -82,7 +82,7 @@ at startup; changes to them and to Go code need a restart.
 
 ```bash
 go test ./... && go vet ./...
-node --check web/live.js web/combinator.js web/topology.js web/ui.js web/workspace.js
+node --check web/live.js web/combinator.js web/topology.js web/ui.js web/workspace.js web/workbench.js
 node tests/workspace.test.cjs && node tests/combinator.test.cjs
 scripts/update-vendor.sh --verify
 ```

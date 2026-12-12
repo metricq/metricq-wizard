@@ -2,7 +2,9 @@
 
 The wizard is one process with three external dependencies: the MetricQ
 RabbitMQ (AMQP), the CouchDB used by the MetricQ manager, and the RabbitMQ
-management HTTP API.
+management HTTP API. Its own runtime data (health issues and discovery
+answers) is kept in a local SQLite file `wizard.db` in `WIZARD_DATA_DIR`
+([Data model](data-model.md)).
 
 ```mermaid
 flowchart TB
@@ -20,6 +22,7 @@ flowchart TB
   svc -->|metricq.HistoryClient: last value, aggregate| amqp
   live -->|metricq.Sink per connection| amqp
   svc -->|HTTP| couch[(CouchDB)]
+  svc -->|issues, discovery answers| sqlite[(wizard.db)]
   svc -->|HTTP: bindings of metricq.data| mgmt[RabbitMQ management API]
 ```
 
@@ -45,8 +48,10 @@ closed with the WebSocket.
 
 The wizard talks to CouchDB directly over HTTP, with the credentials in
 `COUCHDB_URL`. It reads and writes the databases described in the
-[data model](data-model.md). Listing a database always reads all documents
-(`_all_docs?include_docs=true`); design documents are skipped.
+[data model](data-model.md). Requests read only what they need (ids, a
+token prefix, selected fields, or pages of 2,000 documents for the health
+scan); only small databases are read in full, without design documents
+([Code structure](../development/code-structure.md#conventions)).
 
 ## RabbitMQ management API
 
@@ -69,10 +74,10 @@ directory, or from `WEB_DIR` during development.
 
 Every write is planned, reviewed and applied as a
 [change](../usage/changes.md) (`changes.go`, `operations.go`). Long-running
-actions (discovery, health scan, source discovery) return `202 Accepted` with
+actions (client discovery, health scan) return `202 Accepted` with
 a placeholder that polls `/jobs/<id>`; see [Background jobs](jobs.md).
 
 The JSON API under `/api/` exposes the same operations for scripts and uses
 the same plans ([JSON API](../reference/json-api.md)). All routes except
-`/api/health` pass the [authentication](../operations/security.md), which
+`/api/health` and `/prometheus` pass the [authentication](../operations/security.md), which
 determines the user recorded with each change.

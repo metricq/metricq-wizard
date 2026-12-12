@@ -6,14 +6,13 @@ background jobs:
 | Job | Timeout |
 | --- | --- |
 | Client discovery | 5 s |
-| BACnet discovery | 15 s |
-| HTTP metric discovery | 20 s |
 | Health scan (*Scan now*) | 2 h |
 
 Starting a job returns `202 Accepted` and an HTML placeholder that polls
-`GET /jobs/<id>` once per second until the job is `done` or `failed`. Finished
-discovery jobs render their results (device, object or key selection) in place
-of the placeholder. When a *Health scan* or *Client discovery* finishes while
+`GET /jobs/<id>` once per second until the job is `done` or `failed`.
+Discovering what a source item offers is not a job: the source workbench
+loads it as a fragment when an item is opened (source RPCs time out after
+12 s, HTTP fetches after 20 s). When a *Health scan* or *Client discovery* finishes while
 the page that started it (`HX-Current-URL`) is still open, the answer also
 reloads the issue list or the client table with the page's current filters.
 Polling is enough here: jobs report only `running`, `done` or `failed`, so a

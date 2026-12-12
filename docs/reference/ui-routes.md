@@ -66,7 +66,7 @@ scan answer with `202 Accepted` and a job placeholder.
 | POST | `/clients/discover` | discovery job |
 | GET | `/clients/dependencies` | topology graph and dependency table; `client` presets the filter, `flow=chain` shows the whole data flow |
 | GET | `/clients/<token>` | client page (also for discovered clients without configuration) |
-| DELETE | `/clients/<token>` | delete configuration and discovery document; form `config_hash` |
+| DELETE | `/clients/<token>` | delete the configuration and forget the discovery answer; form `config_hash` |
 | GET | `/clients/<token>/metrics` | fragment: the first 50 declared metrics (with total) and consumed metrics (with count) |
 | GET | `/clients/<token>/config?form=source` | fragment: raw configuration editor, loaded when its fold opens; `form=source` saves through `/sources/<token>/config` |
 | PUT | `/clients/<token>/config` | save raw configuration; form `config`, `config_hash`, `reconfigure` (preselects reconfiguring) |

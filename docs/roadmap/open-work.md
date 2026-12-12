@@ -11,8 +11,8 @@ implementation for UI and API, health check
 ([Changes and rollback](../usage/changes.md), [Security](../operations/security.md)).
 Left over:
 
-- Discovery documents, health-scan issues and dismissing issues are not
-  recorded as changes (runtime data, by design); revisit if dismissing issues
+- Discovery answers, health-scan issues and dismissing issues are not
+  recorded as changes (runtime data in the wizard's SQLite file, by design); revisit if dismissing issues
   needs an audit trail.
 - Planned changes waiting for review live in memory and are lost on restart.
 
