@@ -1,3 +1,6 @@
 /public/
 /.venv-docs/
 /metricq-wizard
+/.ci/
+/go.work
+/go.work.sum

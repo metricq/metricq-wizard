@@ -59,8 +59,11 @@ docs/                this documentation (MkDocs, published by GitHub Pages)
 ```
 
 The MetricQ client is [`metricq-go`](https://github.com/metricq/metricq-go),
-used through `replace … => ../metricq-go` in `go.mod`; the sibling checkout
-must exist to build.
+an ordinary module dependency pinned in `go.mod` (a pseudo-version of a
+commit on its `master`). To update it:
+`go get github.com/metricq/metricq-go@master && go mod tidy`. To develop
+against a local checkout without committing that, use a `go.work`
+(`go work init . ../metricq-go`), which is not checked in.
 
 ## Request flow
 

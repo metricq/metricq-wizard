@@ -83,16 +83,13 @@ JavaScript errors and failed HTMX requests for `noErrors`.
 ## Continuous integration
 
 `.github/workflows/tests.yml` runs on every push to `main`, every version
-tag `v*` and every pull request. `go.mod` replaces `github.com/metricq/metricq-go` with
-`../metricq-go`, so all jobs check out the wizard to `metricq-wizard/` and
-[metricq-go](https://github.com/metricq/metricq-go) next to it at the commit
-pinned in `METRICQ_GO_REF`; update that when the wizard needs a newer
-metricq-go.
+tag `v*` and every pull request.
 
 - **unit:** `gofmt`, `go vet` (also with the `browser` tag), `go test`, a
   static build (`CGO_ENABLED=0`, as in the image), the Node checks and tests,
   and `scripts/update-vendor.sh --verify`.
-- **browser:** checks out [metricq](https://github.com/metricq/metricq) and
+- **browser:** checks out [metricq](https://github.com/metricq/metricq) to
+  `.ci/metricq` (ignored by `go ./...` like every dot directory) and
   starts from its `docker-compose-development.yml` only RabbitMQ, CouchDB
   (with `couchdb-setup`), the manager, `metricq-source-rabbitmq` and
   `db-hta-dummy`: a fresh MetricQ whose catalog has metrics and whose

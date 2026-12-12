@@ -1,9 +1,8 @@
 FROM golang:1.26-alpine AS build
 WORKDIR /src
-COPY metricq-go /metricq-go
-COPY metricq-wizard/go.mod metricq-wizard/go.sum ./
+COPY go.mod go.sum ./
 RUN go mod download
-COPY metricq-wizard/ ./
+COPY . ./
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /metricq-wizard .
 
 FROM scratch

@@ -4,7 +4,7 @@ go 1.26.0
 
 require (
 	github.com/go-rod/rod v0.116.2
-	github.com/metricq/metricq-go v0.0.0
+	github.com/metricq/metricq-go v0.0.0-20261012160807-1556896d14b6
 	golang.org/x/crypto v0.33.0
 	modernc.org/sqlite v1.64.0
 )
@@ -27,5 +27,3 @@ require (
 	modernc.org/mathutil v1.7.1 // indirect
 	modernc.org/memory v1.12.1 // indirect
 )
-
-replace github.com/metricq/metricq-go => ../metricq-go

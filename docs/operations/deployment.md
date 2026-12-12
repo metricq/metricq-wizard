@@ -19,12 +19,10 @@ browser tests pass ([Continuous integration](../development/testing.md#continuou
 The repository is private, so the package is too: pulling needs
 `docker login ghcr.io` with a token that has `read:packages`.
 
-To build it yourself: the `Dockerfile` builds from the parent directory, because `go.mod` replaces
-`github.com/metricq/metricq-go` with the sibling checkout `../metricq-go`:
+To build it yourself, in the repository:
 
 ```bash
-cd ..   # directory containing metricq-wizard/ and metricq-go/
-docker build -f metricq-wizard/Dockerfile -t metricq-wizard .
+docker build -t metricq-wizard .
 ```
 
 ```bash
