@@ -30,7 +30,7 @@ that still finds it.
 | Issue | Severity | Condition |
 | --- | --- | --- |
 | `missing_historic` | warning | `historic` is not a boolean (undecided metric) |
-| `missing_metadata` | error if `source` is missing, otherwise info | missing positive `rate`, or missing/empty `description`, `unit` or `source`; the fields are listed in `missing_metadata` |
+| `missing_metadata` | error if `source` is missing, otherwise info | missing positive `rate`, or missing/empty `description`, `unit` or `source`; the fields are listed in `missing_metadata`. Not raised (nor `missing_taxonomy`) for names a `db-*` configuration stores under a name of its own (`"input"` differs from the name): the manager declares those, no source can fix them |
 | `invalid_name` | info | the name does not match `([a-zA-Z][a-zA-Z0-9_]*\.)+[a-zA-Z][a-zA-Z0-9_]*` |
 | `missing_taxonomy` | info | a field of `WIZARD_REQUIRED_FIELDS` has no value; listed in `missing_fields` ([Metadata](metadata.md#coverage)) |
 

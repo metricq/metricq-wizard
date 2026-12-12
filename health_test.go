@@ -49,6 +49,28 @@ func TestCheckMetadata(t *testing.T) {
 	}
 }
 
+func TestDatabaseAliasHasNoMetadataIssue(t *testing.T) {
+	s, fake := testService(t)
+	s.cfg.RequiredFields = []string{"site"}
+	fake.put("config", "db-s3", map[string]any{"metrics": map[string]any{
+		"a.copy": map[string]any{"input": "a", "interval_min": 1.0},
+		"b":      map[string]any{"interval_min": 1.0},
+	}})
+	fake.put("config", "db-list", map[string]any{"metrics": []any{"c", map[string]any{"name": "d.copy", "input": "d"}}})
+	aliases := s.databaseAliases(context.Background())
+	if len(aliases) != 2 || aliases["a.copy"] != "db-s3" || aliases["d.copy"] != "db-list" {
+		t.Fatalf("aliases %v", aliases)
+	}
+	store, _ := s.loadIssues(context.Background())
+	c := &issueChecker{store: store, aliases: aliases}
+	s.checkMetadata(context.Background(), c, "a.copy", map[string]any{"historic": true})
+	for _, id := range []string{"missing_metadata-metric-a.copy", "missing_taxonomy-metric-a.copy"} {
+		if fake.get("issues", id) != nil {
+			t.Errorf("database alias got issue %s", id)
+		}
+	}
+}
+
 func TestAllowedAge(t *testing.T) {
 	if got := allowedAge(map[string]any{"rate": 0.1}); got != time.Minute+10*time.Second {
 		t.Fatalf("rate: %v", got)

@@ -131,6 +131,54 @@ type issueChecker struct {
 	// rate holds the metrics whose sampling rate is measured in this scan;
 	// the others keep their last result.
 	rate map[string]bool
+	// aliases maps names that a database stores under a name of its own
+	// ("input" in a db-* configuration) to that database. They are declared
+	// by the manager, not by a source, so their metadata is not checked.
+	aliases map[string]string
+}
+
+// databaseAliases lists the stored names that db-* configurations derive
+// from another metric with "input", mapped to the database.
+func (s *service) databaseAliases(ctx context.Context) map[string]string {
+	aliases := map[string]string{}
+	configs, err := s.couch.list(ctx, "config")
+	if err != nil {
+		log.Printf("health scan: database aliases: %v", err)
+		return aliases
+	}
+	for _, cfg := range configs {
+		db := fmt.Sprint(cfg["id"])
+		if !strings.HasPrefix(db, "db-") {
+			continue
+		}
+		for name, input := range databaseInputs(cfg) {
+			if input != "" && input != name {
+				aliases[name] = db
+			}
+		}
+	}
+	return aliases
+}
+
+// databaseInputs reads name → input of a database configuration, from the
+// keyed form ({"name": {"input": …}}) and the list form ([{"name", "input"}]).
+func databaseInputs(cfg map[string]any) map[string]string {
+	out := map[string]string{}
+	switch metrics := cfg["metrics"].(type) {
+	case map[string]any:
+		for name, raw := range metrics {
+			if entry, ok := raw.(map[string]any); ok {
+				out[name] = valueText(entry["input"])
+			}
+		}
+	case []any:
+		for _, raw := range metrics {
+			if entry, ok := raw.(map[string]any); ok {
+				out[valueText(entry["name"])] = valueText(entry["input"])
+			}
+		}
+	}
+	return out
 }
 
 func (c *issueChecker) set(ctx context.Context, active bool, issueType, severity, scopeType, scope string, _ map[string]any, extra map[string]any) {
@@ -244,6 +292,7 @@ func (s *service) scanMetric(ctx context.Context, name string) error {
 	}
 	m["id"] = name
 	checker.rate = map[string]bool{name: true}
+	checker.aliases = s.databaseAliases(ctx)
 	s.checkMetadata(ctx, checker, name, m)
 	if value, ok := m["historic"].(bool); ok && value && s.history != nil {
 		s.checkHistory(ctx, checker, m)
@@ -270,6 +319,7 @@ func (s *service) healthScan(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	checker.aliases = s.databaseAliases(ctx)
 	exists := map[string]bool{}
 	historic := []map[string]any{}
 	for _, m := range metadata {
@@ -322,6 +372,13 @@ func (s *service) checkMetadata(ctx context.Context, c *issueChecker, name strin
 	_, hasHistoric := m["historic"].(bool)
 	c.set(ctx, !hasHistoric, "missing_historic", "warning", "metric", name, m, map[string]any{"source": source})
 	missing := []string{}
+	if _, alias := c.aliases[name]; alias {
+		// a database's own name for another metric: no source to fix it
+		c.set(ctx, false, "missing_metadata", "info", "metric", name, m, nil)
+		c.set(ctx, false, "missing_taxonomy", "info", "metric", name, m, nil)
+		c.set(ctx, !validMetricName.MatchString(name), "invalid_name", "info", "metric", name, m, map[string]any{"source": source})
+		return
+	}
 	if !positiveNumber(m["rate"]) {
 		missing = append(missing, "rate")
 	}
