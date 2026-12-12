@@ -9,15 +9,35 @@ on:
 permissions:
   contents: read
 
+# go.mod replaces github.com/metricq/metricq-go with ../metricq-go, so the
+# wizard is checked out next to that library, both below the workspace.
+# METRICQ_GO_REF pins the library to the commit the wizard is developed
+# against; update it together with the local checkout.
+env:
+  METRICQ_GO_REF: 1556896d14b68144af3bd7ca86fe1d387637d289
+
+defaults:
+  run:
+    working-directory: metricq-wizard
+
 jobs:
   unit:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          path: metricq-wizard
+
+      - uses: actions/checkout@v7
+        with:
+          repository: metricq/metricq-go
+          ref: ${{ env.METRICQ_GO_REF }}
+          path: metricq-go
 
       - uses: actions/setup-go@v7
         with:
-          go-version-file: go.mod
+          go-version-file: metricq-wizard/go.mod
+          cache-dependency-path: metricq-wizard/go.sum
 
       - uses: actions/setup-node@v7
         with:
@@ -48,6 +68,14 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+        with:
+          path: metricq-wizard
+
+      - uses: actions/checkout@v7
+        with:
+          repository: metricq/metricq-go
+          ref: ${{ env.METRICQ_GO_REF }}
+          path: metricq-go
 
       - uses: actions/checkout@v7
         with:
@@ -56,13 +84,14 @@ jobs:
 
       - uses: actions/setup-go@v7
         with:
-          go-version-file: go.mod
+          go-version-file: metricq-wizard/go.mod
+          cache-dependency-path: metricq-wizard/go.sum
 
       - name: Cache Chromium for go-rod
         uses: actions/cache@v6
         with:
           path: ~/.cache/rod
-          key: rod-${{ runner.os }}-${{ hashFiles('go.sum') }}
+          key: rod-${{ runner.os }}-${{ hashFiles('metricq-wizard/go.sum') }}
 
       - name: Start MetricQ
         working-directory: metricq

@@ -83,7 +83,11 @@ JavaScript errors and failed HTMX requests for `noErrors`.
 ## Continuous integration
 
 `.github/workflows/tests.yml` runs on every push to `main` and every pull
-request:
+request. `go.mod` replaces `github.com/metricq/metricq-go` with
+`../metricq-go`, so both jobs check out the wizard to `metricq-wizard/` and
+[metricq-go](https://github.com/metricq/metricq-go) next to it at the commit
+pinned in `METRICQ_GO_REF`; update that when the wizard needs a newer
+metricq-go.
 
 - **unit:** `gofmt`, `go vet` (also with the `browser` tag), `go test`, the
   Node checks and tests, and `scripts/update-vendor.sh --verify`.
