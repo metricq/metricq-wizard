@@ -1,15 +1,9 @@
 {{define "workshop"}}
 <div class="page-head">
-  <div><h1>Store &amp; combine</h1><div class="page-meta">Store metrics in a database, and define metrics combined from others.</div></div>
+  <div><a class="crumb" href="/metrics" hx-get="/metrics" hx-target="#content" hx-push-url="true">Metrics</a><h1>Store metrics</h1><div class="page-meta">Store metrics in a database: choose them, check the intervals, pick the database.</div></div>
 </div>
 
-<div data-tabs>
-<div class="tab-links" role="tablist">
-  <button role="tab" type="button" data-tab="overview" aria-selected="true">Store in a database</button>
-  <button role="tab" type="button" data-tab="combined" aria-selected="false">Combined metrics</button>
-</div>
-
-<div data-tab-panel="overview">
+<div>
   <section class="panel step">
     <div class="step-head"><span class="step-no">1</span><b>Choose the metrics</b></div>
     <div class="load-options">
@@ -24,11 +18,6 @@
         <select id="load-source" class="form-select" name="load_id" onchange="this.form.requestSubmit()"><option value="">Choose a source…</option>{{range .Sources}}<option value="{{index . "id"}}" {{if and (eq $.Load "source") (eq (index . "id") $.LoadID)}}selected{{end}}>{{index . "id"}}</option>{{end}}</select>
       </form>
       <form class="load-option" action="/workshop" hx-get="/workshop/metrics" hx-target="#workshop-metrics" hx-indicator="#workshop-loading">
-        <input type="hidden" name="load" value="database">
-        <label class="load-label" for="load-db">Metrics stored in a database</label>
-        <select id="load-db" class="form-select" name="load_id" onchange="this.form.requestSubmit()"><option value="">Choose a database…</option>{{range .Databases}}<option value="{{index . "id"}}" {{if and (eq $.Load "database") (eq (index . "id") $.LoadID)}}selected{{end}}>{{index . "id"}}</option>{{end}}</select>
-      </form>
-      <form class="load-option" action="/workshop" hx-get="/workshop/metrics" hx-target="#workshop-metrics" hx-indicator="#workshop-loading">
         <input type="hidden" name="load" value="transformer">
         <label class="load-label" for="load-tr">Metrics of a combinator</label>
         <select id="load-tr" class="form-select" name="load_id" onchange="this.form.requestSubmit()"><option value="">Choose a combinator…</option>{{range .Combinators}}<option value="{{index . "id"}}" {{if and (eq $.Load "transformer") (eq (index . "id") $.LoadID)}}selected{{end}}>{{index . "id"}}</option>{{end}}</select>
@@ -40,8 +29,13 @@
     {{if or .Query .Source .Load}}<section class="panel step p-4 text-secondary"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Loading metrics…</section>{{end}}
   </div>
 </div>
+{{end}}
 
-<div data-tab-panel="combined" hidden>
+{{define "combined"}}
+<div class="page-head">
+  <div><h1>Combined metrics</h1><div class="page-meta">Metrics computed from other metrics by a combinator. To create one from a selection, select the inputs under Metrics and choose <b>Combine…</b>.</div></div>
+</div>
+<div>
   {{range .Combinators}}{{$token := index . "id"}}{{$states := index $.States $token}}
   <section class="panel combinator-panel">
     <div class="panel-title"><span><b>{{$token}}</b> <a class="small ms-2" href="{{clientURL $token}}" hx-get="{{clientURL $token}}" hx-target="#content" hx-push-url="true">client</a></span>
@@ -59,8 +53,6 @@
       </tr>{{end}}</tbody></table></div>
     {{else}}<div class="empty-state">No combined metrics configured.</div>{{end}}
   </section>{{else}}<section class="panel empty-state">No combinator configuration (<code>transformer-…</code>) exists. Create one under <a href="/clients" hx-get="/clients" hx-target="#content" hx-push-url="true">All clients</a>.</section>{{end}}
-  <p class="text-secondary small mt-2">Tip: select the inputs in the catalog and choose <b>Combine…</b> in the selection bar.</p>
-</div>
 </div>
 {{end}}
 

@@ -52,10 +52,6 @@ func newService(ctx context.Context, cfg config) (*service, error) {
 		a.Close()
 		return nil, fmt.Errorf("CouchDB database %s for change records: %w", changesDB, err)
 	}
-	if err = (&service{couch: db}).ensureDB(ctx, rulesDB); err != nil {
-		a.Close()
-		return nil, fmt.Errorf("CouchDB database %s for rules: %w", rulesDB, err)
-	}
 	history, historyErr := metricq.NewHistoryClient(ctx, a)
 	if historyErr != nil {
 		log.Printf("history health checks disabled: %v", historyErr)

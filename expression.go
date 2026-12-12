@@ -200,3 +200,26 @@ func combineExpression(operation string, inputs []string) (any, error) {
 func formatValue(v float64) string {
 	return strconv.FormatFloat(v, 'g', 6, 64)
 }
+
+// expressionInputs lists the metric names in a combinator expression.
+func expressionInputs(expression any) []string {
+	switch e := expression.(type) {
+	case string:
+		return []string{e}
+	case map[string]any:
+		out := []string{}
+		for _, key := range []string{"inputs", "left", "right", "input"} {
+			switch v := e[key].(type) {
+			case []any:
+				for _, input := range v {
+					out = append(out, expressionInputs(input)...)
+				}
+			case nil:
+			default:
+				out = append(out, expressionInputs(v)...)
+			}
+		}
+		return out
+	}
+	return nil
+}

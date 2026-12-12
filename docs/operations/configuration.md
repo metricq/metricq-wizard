@@ -32,11 +32,11 @@ read timeout 15 s, write timeout 60 s, idle timeout 60 s.
 | --- | --- |
 | RabbitMQ (AMQP) | the permissions of a regular MetricQ client: RPCs to `metricq.management`, publish to `metricq.broadcast` and the default exchange, declare its own queues, bind sink queues to `metricq.data` |
 | RabbitMQ management API | read bindings of `metricq.data` and queues in `RABBITMQ_DATA_VHOST` (the `monitoring` tag is sufficient) |
-| CouchDB | read and write `config`, `clients`, `metadata`, `config_backup`, `issues`, `wizard_changes` and `wizard_rules`; create `wizard_changes`, its design document and `wizard_rules` once |
+| CouchDB | read and write `config`, `clients`, `metadata`, `config_backup`, `issues` and `wizard_changes`; create `wizard_changes` and its design document once |
 
 The databases `config_backup` and `issues` must exist. At startup the wizard
 creates `wizard_changes` (change records) with its design document `changes`
-and `wizard_rules` (rules) if they are missing, and exits if it cannot: changes are not applied without a
+if they are missing, and exits if it cannot: changes are not applied without a
 record.
 
 The Metric Library needs a `metricq-manager` that answers `get_metrics` with

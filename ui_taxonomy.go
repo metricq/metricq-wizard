@@ -91,7 +91,7 @@ func (u *ui) combine(w http.ResponseWriter, r *http.Request) {
 	plan, err := u.service.planCombinatorMetric(r.Context(), token, strings.TrimSpace(r.FormValue("name")), expression, metadata, "", true)
 	if err == nil {
 		plan.ReconfigureDefault = r.FormValue("reconfigure") == "true"
-		plan.Return = "/workshop"
+		plan.Return = "/combined"
 	}
 	u.preview(w, r, plan, err)
 }

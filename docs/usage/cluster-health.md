@@ -1,7 +1,7 @@
-# Cluster Health
+# Problems
 
-Cluster Health (`/cluster/health`) shows what needs attention in metrics and
-clients. The findings of the **health scan** are stored as issue documents in
+**Problems** (`/`, the start page; `/cluster/health` still works) shows what
+needs attention in metrics and clients. The findings of the **health scan** are stored as issue documents in
 the CouchDB database `issues`.
 
 ## Health scan
@@ -89,17 +89,9 @@ For transformers listed in `WIZARD_COMBINATOR_STATE` ([worker status](metric-wor
 These issues are kept for configured metrics that are not declared yet and
 removed when the metric is removed from the configuration.
 
-## Ignoring issues
-
-Rules with the proposal *ignore health issues* ([Inbox and rules](inbox.md#rules))
-suppress issues: their pattern is matched against metric names and client
-tokens, and their issue types (comma-separated; empty means all) are not
-reported for matching metrics and clients. Existing issues of these types are
-removed by the next scan.
-
 ## Issues
 
-**Health** (`/cluster/health`) shows the open issues **grouped by type and
+The page shows the open issues **grouped by type and
 severity**: one box per group with its title and count, what it means and what
 to do — stated once for all affected metrics or clients — and below it the
 affected ones, each with what the check found (with the concrete values, e.g.

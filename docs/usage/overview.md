@@ -1,42 +1,24 @@
-# Overview and navigation
+# Navigation
 
-## Navigation
+The wizard is built around the five things an operator actually does:
 
-The sidebar on the left is the only navigation. It groups the pages by what
-they are about:
-
-| Group | Pages |
+| Task | Sidebar entry |
 | --- | --- |
-| — | **Overview** (start page) |
-| Metrics | **Catalog** ([Metric Library](metric-library.md)), **Metadata quality** ([Metadata](metadata.md)), **Store & combine** ([Metric Workshop](metric-workshop.md)) |
-| Clients | **Sources** ([workbench per source](sources.md)), **Databases**, **All clients** ([Clients](clients.md)), **Topology** |
-| Operations | **Health** ([Cluster Health](cluster-health.md)), **Proposals** and **Rules** ([Inbox and rules](inbox.md)), **Changes** ([Changes and rollback](changes.md)) |
+| Find out what is broken and why data is missing | **Problems** (start page, [Cluster Health](cluster-health.md)) |
+| Find and check a metric; decide about new metrics (store or live-only) | **Metrics** ([Metric Library](metric-library.md)) |
+| Set up a source: its devices, paths or channels and their metrics | **Sources** ([Sources](sources.md)) |
+| See what a database stores and what it does not receive | **Databases** ([Clients](clients.md#databases)) |
+| Define metrics computed from others | **Combined** ([Combined metrics](metric-workshop.md#combined-metrics)) |
+
+Everything else is under **More** (collapsed; it opens by itself when one of
+its pages is shown): **Changes** ([Changes and rollback](changes.md)), **All
+clients**, **Topology** and **Metadata quality** ([Metadata](metadata.md)).
 
 The search field at the top of the sidebar searches metrics from every page;
-`/` focuses it. Red badges show open health errors (*Health*) and configured
-clients that do not answer (*All clients*); they refresh every minute. On
-narrow screens the sidebar opens with the ☰ button.
+`/` focuses it. A red badge at *Problems* counts the open errors; it
+refreshes every minute. On narrow screens the sidebar opens with the ☰ button.
 
 While metrics are selected, a dark bar floats at the bottom of the window with
-the actions for the selection ([Selection](metric-library.md#selection)).
-
-## Overview
-
-The start page (`/`) answers whether everything is fine and, if not, where to
-look:
-
-- **Metrics**: all declared metrics.
-- **Undecided**: metrics that are neither stored nor live-only; opens the
-  catalog filtered to them.
-- **Clients**: answering of all known clients; the number of configured
-  clients that did not answer the last discovery.
-- **Health**: open errors, warnings and info issues of the last scan.
-
-The coloured edge of a tile is green when nothing needs doing, amber for
-undecided metrics or warnings, and red for errors or silent clients.
-
-**Needs attention** lists the configured clients that do not answer and the
-error issues of the last health scan, each with its
-[explanation](cluster-health.md#issues) and a link to the metric or client;
-the first twelve are shown. **Latest changes** lists the last six changes.
-*Scan now* starts a health scan.
+the actions for the selection ([Selection](metric-library.md#selection)):
+*Store in database…*, *Combine…* and under *More* mark live-only, archive,
+hide or delete metadata.

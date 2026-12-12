@@ -45,16 +45,15 @@ nav:
       - Vision: concept/vision.md
       - UX review: concept/ux-review.md
   - Usage:
+      - Navigation: usage/overview.md
       - Typical tasks: usage/tasks.md
-      - Overview and navigation: usage/overview.md
-      - Inbox and rules: usage/inbox.md
-      - Metric Library: usage/metric-library.md
-      - Metric Workshop: usage/metric-workshop.md
-      - Metadata: usage/metadata.md
-      - Clients: usage/clients.md
+      - Problems: usage/cluster-health.md
+      - Metrics: usage/metric-library.md
       - Sources: usage/sources.md
-      - Cluster Health: usage/cluster-health.md
+      - Databases and clients: usage/clients.md
+      - Storing and combined metrics: usage/metric-workshop.md
       - Changes and rollback: usage/changes.md
+      - Metadata quality: usage/metadata.md
   - Architecture:
       - Components: architecture/overview.md
       - Data model: architecture/data-model.md

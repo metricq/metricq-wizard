@@ -83,7 +83,7 @@ func explainIssueAt(doc map[string]any, now time.Time) issueExplanation {
 			Title:   "Not decided whether to store",
 			Finding: "The metric has no historic flag.",
 			Meaning: "Nobody has decided yet whether this metric is stored in a database or only used live.",
-			Action:  "Store it in a database (Metric Library → select → Store in database…) or mark it live-only. Rules in the Inbox can do this for whole groups.",
+			Action:  "Metrics → Undecided → select it (or all of its source) → Store in database…, or More → Mark live-only.",
 		}
 	case "missing_metadata":
 		missing := listText(doc["missing_metadata"])

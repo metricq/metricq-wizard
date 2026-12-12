@@ -11,7 +11,7 @@
     </div>
   </div>
   <div class="page-actions">
-    {{if hasPrefix .Token "transformer-"}}<a class="btn btn-outline-secondary" href="/workshop" hx-get="/workshop" hx-target="#content" hx-push-url="true">Combined metrics</a>{{end}}
+    {{if hasPrefix .Token "transformer-"}}<a class="btn btn-outline-secondary" href="/combined" hx-get="/combined" hx-target="#content" hx-push-url="true">Combined metrics</a>{{end}}
     {{if .Missing}}<form hx-put="/clients"><input type="hidden" name="token" value="{{.Token}}"><button class="btn btn-primary">Create configuration</button></form>
     {{else}}<button class="btn btn-primary" hx-post="/clients/{{path .Token}}/reconfigure" hx-target="#client-message" hx-disabled-elt="this">Reconfigure</button>{{end}}
   </div>

@@ -15,7 +15,7 @@ plugin_http.go       source-http plugin (hosts, paths, JSON discovery)
 plugin_bacnet.go     source-bacnet plugin (devices, object groups, RPC discovery)
 plugin_lmgd.go       source-lmgd plugin (channels, measurement modes)
 ui_sources.go        UI: source workbench (items, settings, metrics) driven by the plugins
-ui_overview.go       UI: overview start page, sidebar badges
+ui_nav.go            UI: sidebar links and badges
 database_view.go     readable view of a db-* configuration (settings, stored metrics, intervals)
 source_locate.go     ranks source configuration entries by name parts shared with a metric
 rate.go              declared and measured sampling rate, rate text
@@ -31,9 +31,6 @@ ui_changes.go        UI: review dialog, apply, change list and pages, rollback
 auth.go              basic auth, user of a request
 catalog.go           Metric Library catalog: metrics.resolve/search/suggest, facets, paging
 health.go            health scan (metadata, history, clients), issue store, scheduler, issue filters, /prometheus
-rules.go             rules: model, patterns, storage
-inbox.go             Inbox proposals from rules and clean-up checks, planning their application
-ui_inbox.go          UI: Inbox, rule list and form, rule test
 taxonomy.go          metadata quality: coverage, values, similar values
 ui_taxonomy.go       UI: metadata quality pages, Combine dialog
 source_definition.go HTTP metric-to-source mapping, config edit plan and declaration checks

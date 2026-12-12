@@ -1,6 +1,6 @@
 {{define "combinator_editor"}}
 <div class="page-head">
-  <div><a class="crumb" href="/workshop#combined" hx-get="/workshop#combined" hx-target="#content" hx-push-url="true">Combined metrics</a>
+  <div><a class="crumb" href="/combined" hx-get="/combined" hx-target="#content" hx-push-url="true">Combined metrics</a>
     <h1 class="{{if .Existing}}metric-title{{end}}">{{if .Existing}}{{breakable .Name}}{{else}}New combined metric{{end}}</h1>
     <div class="page-meta">computed by <a href="{{clientURL .Token}}" hx-get="{{clientURL .Token}}" hx-target="#content" hx-push-url="true">{{.Token}}</a></div></div>
   <div class="page-actions">{{if .Existing}}<a class="btn btn-outline-secondary" href="/metrics/{{path .Name}}/trace" hx-get="/metrics/{{path .Name}}/trace" hx-target="#content" hx-push-url="true">Trace</a>{{end}}</div>

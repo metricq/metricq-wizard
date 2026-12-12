@@ -1,12 +1,11 @@
 {{define "issues"}}
 <div class="page-head">
-  <div><h1>Health</h1>
+  <div><h1>Problems</h1>
     <div class="page-meta">
       {{if .Scan.Running}}<span class="badge text-bg-info">scanning</span> {{.Scan.Phase}}{{if eq .Scan.Phase "history"}} {{.Scan.Done}} / {{.Scan.Total}}{{end}}
       {{else if not .Scan.LastSuccess.IsZero}}Last scan {{since .Scan.LastSuccess}} ago, took {{.Scan.LastDuration.Round 1000000000}}
       {{else}}No scan has completed since the wizard started{{end}}
       · {{if .Scan.Interval}}every {{.Scan.Interval}}{{else}}scheduled scans disabled{{end}}
-      · <a href="/rules" hx-get="/rules" hx-target="#content" hx-push-url="true">ignore rules</a>
     </div>
   </div>
   <div class="page-actions"><span id="health-job" class="align-self-center small"></span><button class="btn btn-primary" hx-post="/cluster/health/scan" hx-target="#health-job" hx-disabled-elt="this">Scan now</button></div>
@@ -18,7 +17,7 @@
 <div class="severity-tabs" role="tablist">{{$p := .}}
   {{range $s := severityList}}<a role="tab" class="sev-tab sev-{{if $s}}{{$s}}{{else}}all{{end}}" {{if eq $s $p.Severity}}aria-selected="true"{{end}} href="{{healthURL $s $p.Type $p.Scope $p.Owner}}" hx-get="{{healthURL $s $p.Type $p.Scope $p.Owner}}" hx-target="#content" hx-push-url="true">
     {{if $s}}{{title $s}}{{else}}All{{end}} <span class="sev-count">{{index $p.SeverityCount $s}}</span></a>{{end}}
-  <form class="health-filters" hx-get="/cluster/health" hx-target="#content" hx-push-url="true" hx-trigger="change">
+  <form class="health-filters" hx-get="/" hx-target="#content" hx-push-url="true" hx-trigger="change">
     <input type="hidden" name="severity" value="{{.Severity}}">
     <select class="form-select form-select-sm" name="type" aria-label="Issue type"><option value="">all types</option>{{$t := .Type}}{{range .Types}}<option value="{{.Value}}" {{if eq .Value $t}}selected{{end}}>{{.Value}} ({{.Count}})</option>{{end}}</select>
     <select class="form-select form-select-sm" name="scope" aria-label="Scope"><option value="">metrics and clients</option><option value="metric" {{if eq .Scope "metric"}}selected{{end}}>metrics</option><option value="client" {{if eq .Scope "client"}}selected{{end}}>clients</option></select>

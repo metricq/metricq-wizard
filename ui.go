@@ -366,8 +366,12 @@ func newUI(service *service, files fs.FS) (*ui, error) {
 			}
 			return v
 		},
-		"stateOptions":      func() []selectOption { return stateOptions },
-		"ruleActions":       func() []selectOption { return ruleActions },
+		"stateOptions": func() []selectOption { return stateOptions },
+		// the states offered as tabs above the catalog; "undecided" is where
+		// new metrics wait to be stored or marked live-only
+		"stateTabs": func() []selectOption {
+			return []selectOption{{catalogStateAll, "All"}, {catalogStateUndecided, "Undecided"}, {catalogStateHistory, "Stored"}, {catalogStateLive, "Live only"}}
+		},
 		"join":              strings.Join,
 		"combineOperations": func() []selectOption { return combineOperations },
 		"worker": func(states map[string]combinatorStatus, name string) *combinatorStatus {
@@ -391,9 +395,9 @@ func newUI(service *service, files fs.FS) (*ui, error) {
 				}
 			}
 			if len(q) == 0 {
-				return "/cluster/health"
+				return "/"
 			}
-			return "/cluster/health?" + q.Encode()
+			return "/?" + q.Encode()
 		},
 		"plural": func(noun string) string {
 			if strings.HasSuffix(noun, "y") {
@@ -449,8 +453,10 @@ func (u *ui) render(w http.ResponseWriter, r *http.Request, name, title string, 
 func (u *ui) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	p := strings.TrimSuffix(r.URL.Path, "/")
 	switch {
-	case (p == "" || p == "/overview") && r.Method == http.MethodGet:
-		u.overview(w, r)
+	case (p == "" || p == "/cluster/health") && r.Method == http.MethodGet:
+		u.issues(w, r)
+	case p == "/combined" && r.Method == http.MethodGet:
+		u.combined(w, r)
 	case p == "/nav/counts" && r.Method == http.MethodGet:
 		u.navCounts(w, r)
 	case p == "/metrics" && r.Method == http.MethodGet:
@@ -497,8 +503,6 @@ func (u *ui) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/clients?kind=source", http.StatusSeeOther)
 	case strings.HasPrefix(p, "/sources/"):
 		u.source(w, r, strings.TrimPrefix(p, "/sources/"))
-	case p == "/cluster/health" && r.Method == http.MethodGet:
-		u.issues(w, r)
 	case p == "/cluster/health/scan" && r.Method == http.MethodPost:
 		u.healthScan(w, r)
 	case strings.HasPrefix(p, "/cluster/issues/") && r.Method == http.MethodDelete:
@@ -517,24 +521,6 @@ func (u *ui) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		u.saveDatabase(w, r)
 	case p == "/workshop/combinator" && r.Method == http.MethodPut:
 		u.saveCombinator(w, r)
-	case p == "/inbox" && r.Method == http.MethodGet:
-		u.inboxPage(w, r)
-	case p == "/inbox/apply" && r.Method == http.MethodPost:
-		u.applyProposal(w, r)
-	case p == "/rules" && r.Method == http.MethodGet:
-		u.rulesList(w, r)
-	case p == "/rules" && r.Method == http.MethodPost:
-		u.saveRule(w, r, "", false)
-	case p == "/rules/new" && r.Method == http.MethodGet:
-		u.ruleForm(w, r, "")
-	case p == "/rules/test" && r.Method == http.MethodPost:
-		u.testRule(w, r)
-	case strings.HasPrefix(p, "/rules/") && r.Method == http.MethodGet:
-		u.ruleForm(w, r, strings.TrimPrefix(p, "/rules/"))
-	case strings.HasPrefix(p, "/rules/") && r.Method == http.MethodPut:
-		u.saveRule(w, r, strings.TrimPrefix(p, "/rules/"), false)
-	case strings.HasPrefix(p, "/rules/") && r.Method == http.MethodDelete:
-		u.saveRule(w, r, strings.TrimPrefix(p, "/rules/"), true)
 	case p == "/metadata" && r.Method == http.MethodGet:
 		u.metadataOverview(w, r)
 	case strings.HasPrefix(p, "/metadata/fields/") && r.Method == http.MethodGet:
@@ -587,7 +573,7 @@ func writeJobRefresh(w http.ResponseWriter, r *http.Request, job backgroundJob) 
 	}
 	target := current.RequestURI()
 	switch {
-	case job.Label == "Health scan" && current.Path == "/cluster/health":
+	case job.Label == "Health scan" && (current.Path == "/" || current.Path == "/cluster/health"):
 		fmt.Fprintf(w, `<span hidden hx-get="%s" hx-trigger="load" hx-target="#content" hx-swap="morph:innerHTML"></span>`, template.HTMLEscapeString(target))
 	case job.Label == "Client discovery" && current.Path == "/clients":
 		fmt.Fprintf(w, `<span hidden hx-get="%s" hx-trigger="load" hx-target="#client-results" hx-select="#client-results" hx-swap="morph:outerHTML"></span>`, template.HTMLEscapeString(target))
@@ -1133,7 +1119,7 @@ func (u *ui) issues(w http.ResponseWriter, r *http.Request) {
 		page.SeverityCount[s.Value] = s.Count
 		page.SeverityCount[""] += s.Count
 	}
-	u.render(w, r, "issues", "Cluster Health", page)
+	u.render(w, r, "issues", "Problems", page)
 }
 func (u *ui) deleteIssue(w http.ResponseWriter, r *http.Request, id string) {
 	doc, err := u.service.couch.get(r.Context(), "issues", id)
@@ -1238,7 +1224,15 @@ func (u *ui) workshop(w http.ResponseWriter, r *http.Request) {
 	sources, _ := u.sourceList(r.Context())
 	dbs, _ := configsByPrefix(r.Context(), u.service.couch, "db-")
 	combs, _ := configsByPrefix(r.Context(), u.service.couch, "transformer-")
-	page := workshopPage{FromSelection: r.URL.Query().Get("selection") == "1", Query: q, Source: source, Load: load, LoadID: loadID, Sources: sources, Databases: dbs, Combinators: combs, States: map[string]map[string]combinatorStatus{}, StateErrors: map[string]string{}}
+	page := workshopPage{FromSelection: r.URL.Query().Get("selection") == "1", Query: q, Source: source, Load: load, LoadID: loadID, Sources: sources, Databases: dbs, Combinators: combs}
+	u.render(w, r, "workshop", "Store metrics", page)
+}
+
+// combined lists the combined metrics of every transformer with the worker
+// state of its combinator.
+func (u *ui) combined(w http.ResponseWriter, r *http.Request) {
+	combs, _ := configsByPrefix(r.Context(), u.service.couch, "transformer-")
+	page := workshopPage{Combinators: combs, States: map[string]map[string]combinatorStatus{}, StateErrors: map[string]string{}}
 	for _, comb := range combs {
 		token := fmt.Sprint(comb["id"])
 		states, err := u.service.combinatorState(r.Context(), token)
@@ -1248,7 +1242,7 @@ func (u *ui) workshop(w http.ResponseWriter, r *http.Request) {
 			page.States[token] = states
 		}
 	}
-	u.render(w, r, "workshop", "Store & combine", page)
+	u.render(w, r, "combined", "Combined metrics", page)
 }
 func (u *ui) workshopMetricTable(w http.ResponseWriter, r *http.Request) {
 	q, source, load, loadID := r.URL.Query().Get("q"), r.URL.Query().Get("source"), r.URL.Query().Get("load"), r.URL.Query().Get("load_id")

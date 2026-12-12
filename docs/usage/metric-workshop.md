@@ -1,21 +1,19 @@
-# Metric Workshop
-
-**Store & combine** (`/workshop`, formerly *Metric Workshop*) is where metrics
-are persisted in databases and combined into new metrics. It has two tabs:
-*Store in a database* and *Combined metrics*.
+# Storing and combined metrics
 
 ## Loading metrics
 
-Storing is a sequence of three numbered steps. Step 1 chooses the metrics:
+**Store metrics** (`/workshop`) persists metrics in a database. It has no
+sidebar entry: it is opened by *Store in database…* in the selection bar (with
+the selection loaded) and by *Store its metrics…* on a source page. Storing is
+a sequence of three numbered steps. Step 1 chooses the metrics:
 
 | Option | Metrics |
 | --- | --- |
-| *Selection from the catalog* | the current [selection](metric-library.md#selection); *Store in database…* in the selection bar opens this page and loads it directly |
+| *Selection from the catalog* | the current [selection](metric-library.md#selection) |
 | *All metrics of a source* | every metric whose `source` is the chosen source |
-| *Metrics stored in a database* | all metrics listed in the chosen `db-*` configuration; the database is preselected in step 3 |
 | *Metrics of a combinator* | all metrics listed in the chosen `transformer-*` configuration |
 
-The loaded view is part of the URL (`/workshop?load=source|database|transformer&load_id=…`)
+The loaded view is part of the URL (`/workshop?load=source|transformer&load_id=…`)
 and can be bookmarked.
 
 ## Persisting metrics in a database
@@ -55,8 +53,7 @@ reconfigured or restarted. Once the database subscribes, the manager marks the
 metrics `historic: true`.
 
 Historic metrics are shown but their checkbox and inputs are disabled, and the
-server enforces this for every route (Workshop, Inbox proposals and the JSON
-API): metrics that are already persisted (historic), configured in another
+server enforces this for every route (this page and the JSON API): metrics that are already persisted (historic), configured in another
 database, or without metadata are skipped, and the review lists them with the
 reason. Moving metrics between databases is a different operation
 ([Open work](../roadmap/open-work.md#phase-7-lifecycle-operations)). An
@@ -74,7 +71,7 @@ Combined (derived) metrics are defined by a transformer such as
 definition, including unit and description, therefore lives in the
 transformer's configuration ([Metadata ownership](../architecture/metadata-ownership.md)).
 
-The *Combined metrics* tab lists every `transformer-*` configuration with the
+**Combined** in the sidebar (`/combined`) lists every `transformer-*` configuration with the
 metrics in its `metrics` map: name, how it is computed in short (*sum of 2
 metrics*, *a − b*), unit, worker state and a link to its
 [trace](metric-library.md#trace). *+ New combined metric* or a click on a

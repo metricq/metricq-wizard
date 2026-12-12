@@ -10,12 +10,13 @@ form-encoded bodies and do not write: they answer with the
 which is applied with `POST /changes/pending/<id>`. Discovery and the health
 scan answer with `202 Accepted` and a job placeholder.
 
-## Overview and navigation
+## Navigation
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/`, `/overview` | [overview](../usage/overview.md): counts, what needs attention, latest changes |
-| GET | `/nav/counts` | out-of-band badges for the sidebar (open errors, silent clients); polled every minute |
+| GET | `/` | start page: [Problems](../usage/cluster-health.md) (see *Problems and jobs* below) |
+| GET | `/nav/counts` | out-of-band badge for the sidebar (open errors); polled every minute |
+| GET | `/combined` | [combined metrics](../usage/metric-workshop.md#combined-metrics) of every transformer with worker state |
 
 ## Metric Library
 
@@ -44,9 +45,9 @@ scan answer with `202 Accepted` and a job placeholder.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/workshop?selection=1&load=&load_id=` | Workshop page; `selection=1` loads the selection on open |
+| GET | `/workshop?selection=1&load=&load_id=` | *Store metrics* page; `selection=1` loads the selection on open |
 | POST | `/workshop/selection` | metric table for form `metric` (repeated) |
-| GET | `/workshop/metrics?…` | metric table; `load` is `database` or `transformer` with `load_id` the token |
+| GET | `/workshop/metrics?…` | metric table; `load` is `source`, `database` or `transformer` with `load_id` the token |
 | POST | `/workshop/database` | form `database`, `metric` (repeated), `min.<m>`, `max.<m>`, `factor.<m>`, `reconfigure` |
 | GET | `/workshop/combine` | dialog *Combine…* |
 | POST | `/workshop/combine` | review of a new combined metric; form `transformer`, `operation` (`sum`, `avg`, `min`, `max`, `+`, `-`, `*`, `/`), `name`, `unit`, `description`, `metric` (repeated), `reconfigure` |
@@ -89,18 +90,6 @@ scan answer with `202 Accepted` and a job placeholder.
 | POST | `/sources/<token>/reconfigure` | reconfigure now, answer with the result (recorded) |
 | GET, POST | `/sources/<token>/backups/<id>` | inspect, restore |
 
-## Inbox and rules
-
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET | `/inbox` | proposals |
-| POST | `/inbox/apply` | review of a proposal; form `key`, `metric` (repeated) |
-| GET | `/rules` | rule list |
-| GET | `/rules/new`, `/rules/<id>` | rule form |
-| POST | `/rules` | review of a new rule |
-| PUT, DELETE | `/rules/<id>` | review of saving or deleting a rule |
-| POST | `/rules/test` | metrics the rule in the form applies to |
-
 ## Metadata
 
 | Method | Path | Purpose |
@@ -117,11 +106,11 @@ scan answer with `202 Accepted` and a job placeholder.
 | GET | `/changes/<id>` | change details |
 | POST | `/changes/<id>/rollback` | review of the rollback |
 
-## Cluster Health and jobs
+## Problems and jobs
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/cluster/health?severity=&type=&scope=&owner=` | issues and scan status; `scope` is `metric` or `client`, `owner` a client |
+| GET | `/?severity=&type=&scope=&owner=` (also `/cluster/health`) | issues and scan status; `scope` is `metric` or `client`, `owner` a client |
 | POST | `/cluster/health/scan` | start a scan now (job) |
 | DELETE | `/cluster/issues/<id>` | dismiss issue |
 | GET | `/jobs/<id>` | job status fragment |

@@ -46,23 +46,22 @@ Left over:
 - Coverage of a filtered set is limited to 50,000 metrics (the manager reads
   their documents).
 
-## Phase 4: Inbox and rules — done
+## Phase 4: Inbox and rules — removed
 
-Rules for persisting, live-only and ignoring, the Inbox with grouped proposals and clean-up checks, and review
-before every application ([Inbox and rules](../usage/inbox.md)). Left over:
+Rules (store, live-only, ignore, ignore health issues) and the Inbox with its
+proposals and clean-up checks existed and were removed in 2026-12 to make the
+wizard simpler: undecided metrics are decided under **Metrics → Undecided**,
+problems are dismissed one by one. Not replaced:
 
-- Proposals are computed when the Inbox is opened; there is no count in the
-  navigation and no notification.
-- Store and live-only rules consider undecided metrics only; moving metrics
-  between databases is [Phase 7](#phase-7-lifecycle-operations).
-- The archive proposal depends on the last health scan; continuous checks are
-  [Phase 5](#phase-5-health-done).
+- Ignoring health issues by pattern.
+- Clean-up proposals: deleting metadata of metrics whose source is gone, and
+  database entries without metadata.
 
 ## Phase 5: Health — done
 
 Background scans with history, the missing checks of the legacy wizard, client
-checks (discovery, reconfigure, backlog), ignore rules, issue filters by
-client, and a Prometheus endpoint ([Cluster Health](../usage/cluster-health.md),
+checks (discovery, reconfigure, backlog), issue filters by
+client, and a Prometheus endpoint ([Problems](../usage/cluster-health.md),
 [Monitoring](../operations/monitoring.md)). Left over:
 
 - Scan state lives in memory; with several wizard instances each scans on its

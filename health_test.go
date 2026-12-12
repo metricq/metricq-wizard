@@ -33,20 +33,6 @@ func TestIssueStoreKeepsFirstSeen(t *testing.T) {
 	}
 }
 
-func TestIgnoreRulesSuppressIssues(t *testing.T) {
-	s, fake := testService(t)
-	store, _ := s.loadIssues(context.Background())
-	ignore := rule{Name: "lab", Enabled: true, Pattern: "lab.*", Action: ruleActionIgnoreIssues, Issues: []string{"stale"}}
-	_ = ignore.validate()
-	c := &issueChecker{store: store, ignore: []rule{ignore}}
-	c.set(context.Background(), true, "stale", "error", "metric", "lab.x", map[string]any{}, nil)
-	c.set(context.Background(), true, "no_value", "warning", "metric", "lab.x", map[string]any{}, nil)
-	c.set(context.Background(), true, "stale", "error", "metric", "prod.x", map[string]any{}, nil)
-	if fake.get("issues", "stale-metric-lab.x") != nil || fake.get("issues", "no_value-metric-lab.x") == nil || fake.get("issues", "stale-metric-prod.x") == nil {
-		t.Fatal("ignore rule applied wrongly")
-	}
-}
-
 func TestCheckMetadata(t *testing.T) {
 	s, fake := testService(t)
 	s.cfg.RequiredFields = []string{"site"}

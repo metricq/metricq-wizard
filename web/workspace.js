@@ -16,6 +16,9 @@
       if (!found) { try { match = new RegExp(a.dataset.navMatch).test(here); } catch (_) { /* invalid pattern */ } }
       if (match) { found = true; a.setAttribute('aria-current', 'page'); } else a.removeAttribute('aria-current');
     });
+    const current = document.querySelector('[data-nav-match][aria-current]');
+    const more = current?.closest('[data-side-more]');
+    if (more) more.open = true;
     const sidebar = document.getElementById('sidebar');
     if (sidebar && window.bootstrap) bootstrap.Offcanvas.getInstance(sidebar)?.hide();
   };

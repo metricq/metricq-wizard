@@ -120,22 +120,6 @@ func TestRollbackOfMetadataChangeKeepsOtherFields(t *testing.T) {
 	}
 }
 
-func TestNewRulesGetDistinctIDs(t *testing.T) {
-	s, _ := testService(t)
-	r := rule{Name: "Same", Action: ruleActionIgnore, Enabled: true}
-	first, err := s.planSaveRule(context.Background(), "", r, false)
-	if err != nil {
-		t.Fatal(err)
-	}
-	second, err := s.planSaveRule(context.Background(), "", r, false)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if first.Docs[0].ID == second.Docs[0].ID {
-		t.Fatal("two rules created in the same second got the same id")
-	}
-}
-
 func TestReturnURLRejectsProtocolRelativePaths(t *testing.T) {
 	for current, want := range map[string]string{
 		"http://wizard.test/metrics?q=cpu":  "/metrics?q=cpu",

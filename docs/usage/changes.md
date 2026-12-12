@@ -7,7 +7,7 @@ rolled back.
 
 ```mermaid
 flowchart LR
-  edit[Edit, action or<br/>accepted proposal] --> plan[Plan:<br/>documents before/after]
+  edit[Edit or action] --> plan[Plan:<br/>documents before/after]
   plan --> review[Review the diff,<br/>reason, reconfigure?]
   review -->|Apply| record[Record the change]
   record --> backup[Back up configurations]

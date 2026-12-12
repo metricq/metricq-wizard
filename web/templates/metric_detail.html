@@ -1,7 +1,7 @@
 {{define "metric_detail"}}
 <div class="page-head">
   <div>
-    <a class="crumb" href="{{if .Back}}{{.Back}}{{else}}/metrics{{end}}" hx-get="{{if .Back}}{{.Back}}{{else}}/metrics{{end}}" hx-target="#content" hx-push-url="true" data-catalog-back>Catalog</a>
+    <a class="crumb" href="{{if .Back}}{{.Back}}{{else}}/metrics{{end}}" hx-get="{{if .Back}}{{.Back}}{{else}}/metrics{{end}}" hx-target="#content" hx-push-url="true" data-catalog-back>Metrics</a>
     <h1 class="metric-title">{{breakable .Name}}</h1>
     <div class="page-meta">{{template "lifecycle_chips" .Metadata}}<label class="form-check mb-0"><input class="form-check-input" type="checkbox" data-select-metric="{{.Name}}"> <span class="form-check-label">in selection</span></label></div>
   </div>
@@ -34,7 +34,7 @@
 </div>
 <section class="panel live-panel" data-live-metric="{{.Name}}" data-live-unit="{{index .Metadata "unit"}}"><div class="panel-title"><b>Live data</b><span class="live-time">Waiting for data…</span></div><div class="live-value">—</div><div class="live-chart"></div></section>
 <section class="panel" id="metric-issues"><div class="panel-title"><b>Health</b><span><button class="btn btn-sm btn-outline-secondary" hx-post="/metrics/{{path .Name}}/scan" hx-swap="none" hx-indicator="#scan-indicator" hx-disabled-elt="this" title="Runs the health checks for this metric only">Check this metric now</button><span id="scan-indicator" class="htmx-indicator ms-2 text-secondary"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Checking…</span></span></div>
-{{range .Issues}}{{template "issue_item" .}}{{else}}<div class="list-item text-secondary">No open issues from the last scan. <a href="/cluster/health" hx-get="/cluster/health" hx-target="#content" hx-push-url="true">Health overview</a></div>{{end}}</section>
+{{range .Issues}}{{template "issue_item" .}}{{else}}<div class="list-item text-secondary">No open issues from the last scan. <a href="/" hx-get="/" hx-target="#content" hx-push-url="true">All problems</a></div>{{end}}</section>
 <section class="panel"><div class="panel-title"><b>Metadata</b><span class="small text-secondary">declared by the source</span></div>
   <table class="meta">{{range $key,$value := .Metadata}}{{if not (hasPrefix $key "_")}}<tr><td>{{$key}}</td><td>{{plain $value}}</td></tr>{{end}}{{end}}</table>
   <details class="advanced"><summary>Internal fields</summary><table class="meta">{{range $key,$value := .Metadata}}{{if hasPrefix $key "_"}}<tr><td>{{$key}}</td><td><code>{{json $value}}</code></td></tr>{{end}}{{end}}</table></details></section>

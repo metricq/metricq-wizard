@@ -58,6 +58,11 @@
 .side-link:hover { background: #1d4560; color: #fff; text-decoration: none; }
 .side-link[aria-current=page] { background: #2a6a91; color: #fff; }
 .side-count { margin-left: auto; }
+.side-more { margin-top: 12px; }
+.side-more > summary { cursor: pointer; list-style: none; }
+.side-more > summary::-webkit-details-marker { display: none; }
+.side-more > summary::after { content: " ▸"; }
+.side-more[open] > summary::after { content: " ▾"; }
 .side-count.bad { background: #d14434; color: #fff; border-radius: 999px; font-size: 11px; font-weight: 700; padding: 1px 7px; }
 .main-col { flex: 1; min-width: 0; }
 .topbar { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: #14354b; color: #fff; }

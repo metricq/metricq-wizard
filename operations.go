@@ -207,6 +207,9 @@ func newDBEntry(name, intervalMin, intervalMax, factor string) (dbEntry, error) 
 	return dbEntry{name, min, max, f}, nil
 }
 
+// allDocsChunk is how many documents one _all_docs request reads.
+const allDocsChunk = 5000
+
 // metadataDocs reads metadata documents; metrics without a document are
 // missing from the result.
 func (s *service) metadataDocs(ctx context.Context, names []string) (map[string]map[string]any, error) {
@@ -376,7 +379,7 @@ func (s *service) planCombinatorMetric(ctx context.Context, token, name string, 
 	if err != nil {
 		return nil, err
 	}
-	plan.Return = "/workshop"
+	plan.Return = "/combined"
 	if expression != nil {
 		s.describeCombinedMetric(ctx, plan, token, expression, inputs, entryMetadata)
 	}

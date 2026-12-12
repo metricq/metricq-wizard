@@ -10,8 +10,7 @@ only background jobs and changes waiting for review.
 | `clients` | wizard | client token; `_local/wizard-discovery` | client list, consumer mapping, last discovery round | discovery answers and round, deleted with the client |
 | `metadata` | source definitions persisted by manager; administrative fields by manager/wizard | metric name | catalog, lifecycle, health scan, topology | lifecycle actions; source-owned fields are edited through source configurations |
 | `config_backup` | wizard | `backup-<token>-<time>` | backup lists and views | before every configuration change |
-| `issues` | wizard | `<type>-metric-<metric>`, `<type>-client-<token>` | Cluster Health, metric page, catalog, Inbox, `/prometheus` | health scan, dismiss |
-| `wizard_rules` | wizard | `rule-<name>-<time>` | Inbox, rules | rule changes |
+| `issues` | wizard | `<type>-metric-<metric>`, `<type>-client-<token>` | Problems, metric page, catalog, `/prometheus` | health scan, dismiss |
 | `wizard_changes` | wizard | `change-<UTC time>-<random>` | change lists and pages, rollback | every change |
 
 Metric listings and searches do not read `metadata` directly; they go through
@@ -76,11 +75,8 @@ configuration a change wrote and every client it reconfigured, and
 `["metric:<name>", time]` for every metadata document it wrote (lifecycle
 changes).
 
-## Rules (`wizard_rules`)
-
-`{name, order, enabled, pattern, source?, unit?, action, database?,
-interval_min?, interval_max?, interval_factor?, issues?}`; see
-[Inbox and rules](../usage/inbox.md#rules).
+The former rule database `wizard_rules` is no longer read or created; it can
+be deleted.
 
 ## Issues (`issues`)
 

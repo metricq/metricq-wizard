@@ -125,22 +125,15 @@ func (st *issueStore) set(ctx context.Context, active bool, issueType, severity,
 	st.mu.Unlock()
 }
 
-// issueChecker writes issues unless an ignore-issues rule suppresses them.
+// issueChecker writes the issues of a scan.
 type issueChecker struct {
-	store  *issueStore
-	ignore []rule
+	store *issueStore
 	// rate holds the metrics whose sampling rate is measured in this scan;
 	// the others keep their last result.
 	rate map[string]bool
 }
 
-func (c *issueChecker) set(ctx context.Context, active bool, issueType, severity, scopeType, scope string, metadata map[string]any, extra map[string]any) {
-	for i := range c.ignore {
-		if c.ignore[i].ignoresIssue(scope, metadata, issueType) {
-			active = false
-			break
-		}
-	}
+func (c *issueChecker) set(ctx context.Context, active bool, issueType, severity, scopeType, scope string, _ map[string]any, extra map[string]any) {
 	c.store.set(ctx, active, issueType, severity, scopeType, scope, extra)
 }
 
@@ -231,16 +224,8 @@ func (s *service) scanMetric(ctx context.Context, name string) error {
 		return errMetricScanBusy
 	}
 	defer s.issueWriteMu.Unlock()
-	rules, err := s.rules(ctx)
-	if err != nil {
-		return err
-	}
+	var err error
 	checker := &issueChecker{}
-	for _, r := range rules {
-		if r.Enabled && r.Action == ruleActionIgnoreIssues {
-			checker.ignore = append(checker.ignore, r)
-		}
-	}
 	if checker.store, err = s.loadIssues(ctx); err != nil {
 		return err
 	}
@@ -274,16 +259,8 @@ func (s *service) healthScan(ctx context.Context) error {
 	}
 	cancel()
 
-	rules, err := s.rules(ctx)
-	if err != nil {
-		return err
-	}
+	var err error
 	checker := &issueChecker{}
-	for _, r := range rules {
-		if r.Enabled && r.Action == ruleActionIgnoreIssues {
-			checker.ignore = append(checker.ignore, r)
-		}
-	}
 	if checker.store, err = s.loadIssues(ctx); err != nil {
 		return err
 	}
