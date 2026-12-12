@@ -28,6 +28,9 @@
   --bs-body-font-size: .875rem;
   --bs-body-line-height: 1.5;
 }
+/* jumps (page change, anchors) are instant; Bootstrap's smooth scrolling
+   also made the sticky sidebar lag during the animation */
+:root { scroll-behavior: auto; }
 body { background: var(--page); color: var(--ink); font-family: var(--bs-body-font-family); font-size: .875rem; }
 main { max-width: 1280px; padding: 32px 40px 96px; }
 
