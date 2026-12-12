@@ -113,8 +113,10 @@ mark live-only, delete metadata).
 *find in configuration* ranks the entries of the source's configuration by how
 many parts of the metric name their keys and string values share (names are
 derived by each source, so this is a hint, not a proof) and links to the item
-in the source workbench. For a combined metric it links directly to the
-combinator entry. The result appears below the header.
+in the source workbench; the best entry is shown in full, and without any
+resembling entry the whole configuration. For a combined metric it shows the
+combinator entry and links to its editor. The result appears below the
+header.
 
 Open problems of the metric come next, only when there are any: the issues
 of the last [health scan](cluster-health.md), each with finding, meaning and
@@ -159,6 +161,15 @@ following the dependency graph in both directions:
   and the clients consuming each metric (RabbitMQ bindings, as in
   *Consumers*). A combinator is shown through the metrics it derives, not as a
   consumer.
+
+Each node can fold out its configuration, loaded when opened:
+*combinator entry* for a combined metric (its expression, unit and
+description in the `transformer-*` document, with a link to the editor), and
+*source configuration* for a plain metric: the entries of the source's
+document that share the most name parts with the metric (a hint, as under
+*find in configuration* on the metric page) with the best one shown in full,
+or the whole document when no entry resembles the name (e.g. sysinfo, whose
+metrics come from a prefix).
 
 Each node carries the problems that can explain missing data; a red dot
 means at least one is an error, an amber dot a warning:

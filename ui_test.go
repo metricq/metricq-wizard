@@ -68,6 +68,11 @@ func TestUITemplatesRender(t *testing.T) {
 		{"combine_dialog", combineDialogPage{}},
 		{"metric_trace", tracePage{Name: "x", Up: &traceNode{Name: "x", Declared: true}, Down: &traceNode{Name: "x", Declared: true}, Causes: []traceCause{{Name: "a", Text: "Source s does not answer discovery."}}, FreshAt: time.Now().Add(-time.Minute)}},
 		{"metric_trace", tracePage{Name: "x", Up: &traceNode{Name: "x", Declared: true}, Down: &traceNode{Name: "x", Declared: true}, Causes: []traceCause{{Name: "a", Text: "Source s does not answer discovery."}}, MoreCauses: 2}},
+		{"metric_trace", tracePage{Name: "x", Up: &traceNode{Name: "x", Declared: true, Via: "transformer-c", Children: []*traceNode{{Name: "a", Source: "source-s"}, {Name: "b", Source: "source-s", Repeat: true}}}, Down: &traceNode{Name: "x", Declared: true}}},
+		{"metric_source_config", sourceLocation{Name: "x", Source: "transformer-c", Exact: "/workshop/combinators/transformer-c/x", Entry: map[string]any{"expression": map[string]any{"operation": "sum"}}}},
+		{"metric_source_config", sourceLocation{Name: "x", Source: "source-s", Hits: []configHit{{Path: []string{"hosts", "0"}, Matched: []string{"x"}, URL: "/sources/source-s"}}, Entry: map[string]any{"host": "h"}, EntryPath: []string{"hosts", "0"}}},
+		{"metric_source_config", sourceLocation{Name: "x", Source: "source-s", Entry: map[string]any{"prefix": "p"}}},
+		{"metric_source_config", sourceLocation{Name: "x", Error: "The metric's metadata names no source."}},
 		{"workshop", workshopPage{Combinators: []map[string]any{{"id": "transformer-c", "metrics": map[string]any{"x": map[string]any{}, "y": map[string]any{}}}}}},
 		{"combinator_editor", combinatorEditorPage{Token: "transformer-combinator", Name: "x", Expression: `{"operation":"sum","inputs":[]}`}},
 	}

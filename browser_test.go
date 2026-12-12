@@ -599,6 +599,48 @@ func TestBrowserCatalogFacetsFollowSearch(t *testing.T) {
 	e.noErrors(page)
 }
 
+// TestBrowserTraceShowsConfiguration traces a combined metric and opens the
+// configuration of its node and of its input.
+func TestBrowserTraceShowsConfiguration(t *testing.T) {
+	e := newBrowserEnv(t)
+	page := e.open("/metrics")
+	boxes := page.MustElements("[data-select-metric]")
+	if len(boxes) == 0 {
+		skipUnlessRequired(t, "the development environment has no metrics")
+	}
+	input := *boxes[0].MustAttribute("data-select-metric")
+	token := "transformer-" + e.prefix
+	metric := strings.ReplaceAll(e.prefix, "-", "_") + ".traced"
+	e.configFixture(token, map[string]any{"metrics": map[string]any{
+		metric: map[string]any{"expression": map[string]any{"operation": "sum", "inputs": []any{input}}},
+	}})
+
+	page = e.open("/metrics/" + metric + "/trace")
+	e.layoutIntact(page)
+	// the traced metric itself: its combinator entry
+	e.clickText(page, ".trace-root > .trace-node > .trace-config > summary", "^combinator entry$")
+	entry, err := page.Timeout(10 * time.Second).Element(".trace-root > .trace-node > .trace-config pre.config-entry")
+	if err != nil {
+		t.Fatalf("combinator entry not shown: %v", err)
+	}
+	if text := entry.MustText(); !strings.Contains(text, `"operation": "sum"`) || !strings.Contains(text, input) {
+		t.Errorf("combinator entry:\n%s", text)
+	}
+	// its input: the configuration of the source, if the metric names one
+	summaries := page.MustElements(".trace-tree .trace-tree .trace-config > summary")
+	if len(summaries) == 0 {
+		t.Logf("input %s names no source; only the combinator entry was checked", input)
+	} else {
+		summaries[0].MustClick()
+		e.settle(page)
+		slot := page.MustElement(".trace-tree .trace-tree .trace-config .trace-config-slot")
+		if text := slot.MustText(); strings.Contains(text, "Loading") || text == "" {
+			t.Errorf("source configuration of %s not loaded: %q", input, text)
+		}
+	}
+	e.noErrors(page)
+}
+
 // TestBrowserSessionExpired simulates the expired login of an
 // authenticating proxy such as Shibboleth: every request is redirected to an
 // identity provider on another origin. Clicking on must then say that the

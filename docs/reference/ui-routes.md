@@ -34,7 +34,7 @@ scan answer with `202 Accepted` and a job placeholder.
 | POST | `/metrics/<name>/lifecycle` | single-metric action; form `action` |
 | GET | `/metrics/<name>/consumers` | consumers panel |
 | GET | `/metrics/<name>/trace` | dependency trace: what the metric depends on and what is built on it |
-| GET | `/metrics/<name>/source-config` | fragment: entries of the source configuration that resemble the metric |
+| GET | `/metrics/<name>/source-config` | fragment: entries of the source configuration that resemble the metric, the best one in full (the whole document if none resembles it), or the combinator entry of a combined metric; `?client=` names the producing client (the trace passes it, also for metrics without metadata) |
 | POST | `/metrics/<name>/scan` | health checks for one metric; answers `204` with `HX-Location` back to the requesting page |
 | GET | `/metrics/<name>/rate` | fragment: sampling rate measured from the stored data |
 | GET | `/metrics/<name>/lastvalue` | fragment: newest stored value and its age |

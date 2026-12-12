@@ -367,4 +367,9 @@ dialog.dlg { border: 0; border-radius: 8px; box-shadow: 0 16px 48px rgba(15, 30,
 .trace-problem.warning { color: #8a5a00; }
 .trace-consumers { margin: 2px 0 2px 20px; }
 .trace-quiet > summary { color: var(--ink-3); cursor: pointer; padding: 2px 0; }
+.trace-config { margin: 2px 0 2px 20px; }
+.trace-config > summary { color: var(--ink-3); font-size: 12px; cursor: pointer; width: fit-content; }
+.trace-config[open] > summary { margin-bottom: 4px; }
+.trace-config-slot { max-width: 760px; }
+.config-entry { font-size: 12px; max-height: 18rem; overflow: auto; padding: 8px 10px; margin-bottom: 8px; }
 .lv { font-variant-numeric: tabular-nums; }

@@ -123,6 +123,22 @@ func TestLocateFindsSNMPHosts(t *testing.T) {
 	}
 }
 
+func TestConfigItem(t *testing.T) {
+	cfg := cfgFrom(t, snmpTestConfig)
+	hits := locateInConfig("source-snmp", cfg, "pdu.rack1.power")
+	if len(hits) == 0 {
+		t.Fatal("no hit")
+	}
+	host, ok := configItem(cfg, hits[0].Group, hits[0].Key).(map[string]any)
+	if !ok || host["infix"] == nil {
+		t.Fatalf("entry of %s › %s = %v", hits[0].Group, hits[0].Key, host)
+	}
+	list := map[string]any{"hosts": []any{"a", "b"}}
+	if configItem(list, "hosts", "1") != "b" || configItem(list, "hosts", "2") != nil || configItem(list, "hosts", "x") != nil || configItem(list, "other", "0") != nil {
+		t.Fatal("list items")
+	}
+}
+
 const modbusTestConfig = `{"interval":1,"hosts":[{"hosts":"pdu1","names":"room.pdu1","slave_id":1,
  "groups":[{"interval":"100ms","metrics":{"power":{"address":0,"unit":"W"},"current":{"address":2}}},
            {"metrics":{"energy":{"address":10,"unit":"Wh"}}}]}]}`

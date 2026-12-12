@@ -227,24 +227,57 @@ func configItemURL(token string, config map[string]any, hit configHit) string {
 type sourceLocation struct {
 	Name, Source string
 	Exact        string // link to the entry of a combined metric
-	Hits         []configHit
-	Error        string
+	// Entry is the configuration of a combined metric (Exact), or of the
+	// best match among Hits.
+	Entry any
+	// EntryPath is where Entry is in the configuration, for a hit.
+	EntryPath []string
+	Hits      []configHit
+	Error     string
+}
+
+// configItem returns the item key of the top-level group in config (a list
+// index or a map key), or nil.
+func configItem(config map[string]any, group, key string) any {
+	switch v := config[group].(type) {
+	case []any:
+		if i, err := strconv.Atoi(key); err == nil && i >= 0 && i < len(v) {
+			return v[i]
+		}
+	case map[string]any:
+		return v[key]
+	}
+	return nil
 }
 
 // metricSourceConfig renders where in its source's configuration a metric
-// probably comes from.
+// probably comes from. ?client= names the producing client (from the trace,
+// also for a metric without metadata); otherwise the metadata's source.
 func (u *ui) metricSourceConfig(w http.ResponseWriter, r *http.Request, name string) {
-	page := sourceLocation{Name: name}
-	metadata, _ := u.service.metric(r.Context(), name)
-	page.Source, _ = metricSource(metadata)
+	page := sourceLocation{Name: name, Source: r.URL.Query().Get("client")}
+	if page.Source == "" {
+		metadata, _ := u.service.metric(r.Context(), name)
+		page.Source, _ = metricSource(metadata)
+	}
 	if page.Source == "" {
 		page.Error = "The metric's metadata names no source."
 	} else if config, err := u.service.couch.get(r.Context(), "config", page.Source); err != nil {
 		page.Error = fmt.Sprintf("%s has no configuration document (%v).", page.Source, err)
 	} else if metrics, ok := config["metrics"].(map[string]any); ok && strings.HasPrefix(page.Source, "transformer-") && metrics[name] != nil {
 		page.Exact = "/workshop/combinators/" + url.PathEscape(page.Source) + "/" + url.PathEscape(name)
+		page.Entry = metrics[name]
 	} else {
-		page.Hits = locateInConfig(page.Source, stripCouch(config), name)
+		config = stripCouch(config)
+		page.Hits = locateInConfig(page.Source, config, name)
+		if len(page.Hits) > 0 {
+			best := page.Hits[0]
+			page.Entry = configItem(config, best.Group, best.Key)
+			page.EntryPath = []string{best.Group, best.Key}
+		} else {
+			// no entry for the metric (e.g. sysinfo: only a prefix and a
+			// rate): the settings that produce it are the whole document
+			page.Entry = config
+		}
 	}
 	var body strings.Builder
 	if err := u.templates.ExecuteTemplate(&body, "metric_source_config", page); err != nil {

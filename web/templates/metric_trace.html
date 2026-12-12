@@ -11,6 +11,10 @@
     <a class="trace-details" href="/metrics/{{path .Name}}" hx-get="/metrics/{{path .Name}}" hx-target="#content" hx-push-url="true">details</a>
   </div>
   {{range .Problems}}<div class="trace-problem {{.Level}}">{{.Text}}</div>{{end}}
+  {{if and (not .Repeat) (or .Via .Source)}}<details class="trace-config" hx-get="/metrics/{{path .Name}}/source-config?client={{urlquery (or .Via .Source)}}" hx-trigger="toggle once" hx-target="find .trace-config-slot" hx-swap="innerHTML">
+    <summary>{{if .Via}}combinator entry{{else}}source configuration{{end}}</summary>
+    <div class="trace-config-slot text-secondary small">Loading the configuration…</div>
+  </details>{{end}}
   {{if .Consumers}}<div class="trace-consumers">consumed by {{range $i, $c := .Consumers}}{{if $i}}, {{end}}<a href="{{clientURL $c}}" hx-get="{{clientURL $c}}" hx-target="#content" hx-push-url="true">{{$c}}</a>{{end}}</div>{{end}}
   {{if or .Children .Quiet}}<ul class="trace-tree">{{range .Children}}{{template "trace_node" .}}{{end}}
   {{if .Quiet}}<li class="trace-node"><details class="trace-quiet"><summary>{{len .Quiet}} {{if .Children}}more {{end}}without problems</summary><ul class="trace-tree">{{range .Quiet}}{{template "trace_node" .}}{{end}}</ul></details></li>{{end}}
@@ -43,9 +47,14 @@
 {{define "metric_source_config"}}
 <div class="source-config">
 {{if .Error}}<div class="text-secondary small">{{.Error}}</div>
-{{else if .Exact}}<a class="btn btn-sm btn-primary" href="{{.Exact}}" hx-get="{{.Exact}}" hx-target="#content" hx-push-url="true">Open the combinator entry</a>
+{{else if .Exact}}<div class="small text-secondary mb-1">Entry in {{.Source}}:</div>
+{{with .Entry}}<pre class="config-entry">{{jsonPretty .}}</pre>{{end}}
+<a class="btn btn-sm btn-primary" href="{{.Exact}}" hx-get="{{.Exact}}" hx-target="#content" hx-push-url="true">Open the combinator entry</a>
 {{else if .Hits}}<div class="small text-secondary mb-1">Entries of {{.Source}} sharing the most name parts (a hint, names are derived by the source):</div>
 {{range .Hits}}<div class="list-item"><a href="{{.URL}}" hx-get="{{.URL}}" hx-target="#content" hx-push-url="true"><b>{{range $i, $p := .Path}}{{if $i}} › {{end}}{{$p}}{{end}}</b></a><small>matches {{range .Matched}}<span class="badge text-bg-light border fw-normal">{{.}}</span> {{end}}</small></div>{{end}}
-{{else}}<div class="text-secondary small">No entry of {{.Source}} resembles this metric name.</div>{{end}}
+{{with .Entry}}<div class="small text-secondary mt-2 mb-1">Best match, {{range $i, $p := $.EntryPath}}{{if $i}} › {{end}}{{$p}}{{end}}:</div><pre class="config-entry">{{jsonPretty .}}</pre>{{end}}
+{{else}}<div class="text-secondary small mb-1">No entry of {{.Source}} resembles this metric name; its whole configuration:</div>
+{{with .Entry}}<pre class="config-entry">{{jsonPretty .}}</pre>{{end}}
+<a class="btn btn-sm btn-outline-secondary" href="{{clientURL .Source}}" hx-get="{{clientURL .Source}}" hx-target="#content" hx-push-url="true">Open {{.Source}}</a>{{end}}
 </div>
 {{end}}
