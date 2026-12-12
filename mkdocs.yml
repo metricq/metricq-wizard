@@ -43,6 +43,7 @@ nav:
   - Overview: index.md
   - Concept:
       - Vision: concept/vision.md
+      - Workflows: concept/workflows.md
       - UX review: concept/ux-review.md
   - Usage:
       - Navigation: usage/overview.md
