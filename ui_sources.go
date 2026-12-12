@@ -91,7 +91,7 @@ func (u *ui) pluginEnv(ctx context.Context, token string) pluginEnv {
 			return answer, nil
 		}
 	}
-	fetch := func(ctx context.Context, rawURL, user, password string) ([]byte, error) {
+	env.fetchJSON = func(ctx context.Context, rawURL, user, password string) (map[string]any, error) {
 		ctx, cancel := context.WithTimeout(ctx, u.service.cfg.RequestTimeout)
 		defer cancel()
 		request, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
@@ -107,20 +107,9 @@ func (u *ui) pluginEnv(ctx context.Context, token string) pluginEnv {
 		}
 		defer response.Body.Close()
 		if response.StatusCode < 200 || response.StatusCode >= 300 {
-			return nil, fmt.Errorf("%s answered %s", redactURL(rawURL), response.Status)
+			return nil, fmt.Errorf("%s answered %s", rawURL, response.Status)
 		}
-		return io.ReadAll(io.LimitReader(response.Body, 4<<20))
-	}
-	env.fetchText = func(ctx context.Context, rawURL string) (string, error) {
-		body, err := fetch(ctx, rawURL, "", "")
-		if err != nil {
-			// errors of net/http quote the URL, which may contain a password
-			return "", errors.New(strings.ReplaceAll(err.Error(), rawURL, redactURL(rawURL)))
-		}
-		return string(body), nil
-	}
-	env.fetchJSON = func(ctx context.Context, rawURL, user, password string) (map[string]any, error) {
-		body, err := fetch(ctx, rawURL, user, password)
+		body, err := io.ReadAll(io.LimitReader(response.Body, 4<<20))
 		if err != nil {
 			return nil, err
 		}

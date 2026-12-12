@@ -36,8 +36,8 @@ Properties that shape its use:
 - **One workbench per source.** Each source shows its devices, hosts, paths or
   channels with their settings and the metrics they offer. Built-in plugins
   for HTTP, BACnet and LMG (successors of the legacy wizard's Python plugins)
-  and for SNMP, Modbus and Prometheus know these formats; every other source
-  is edited generically
+  and for SNMP and Modbus know these formats; every other source is edited
+  generically
   ([Sources](usage/sources.md)).
 - **Guarded lifecycle operations.** Persisted (historic) metrics cannot be
   deleted or turned into live-only metrics

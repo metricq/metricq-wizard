@@ -25,7 +25,6 @@ func TestPluginFor(t *testing.T) {
 		`{"rate":0.1,"prefix":"x"}`:                 genericPlugin{},
 		`{"hosts":{},"snmp_object_collections":{}}`: snmpPlugin{},
 		`{"type":"source-modbus","hosts":[]}`:       modbusPlugin{},
-		`{"type":"source-prometheus","hosts":{}}`:   prometheusPlugin{},
 	}
 	for text, want := range cases {
 		if got := pluginFor("source-x", cfgFrom(t, text)); reflect.TypeOf(got) != reflect.TypeOf(want) {
@@ -35,9 +34,6 @@ func TestPluginFor(t *testing.T) {
 	// configurations without a type are recognised by token and shape
 	if got := pluginFor("source-modbus-pdu", cfgFrom(t, `{"hosts":[]}`)); reflect.TypeOf(got) != reflect.TypeOf(modbusPlugin{}) {
 		t.Errorf("modbus token: got %T", got)
-	}
-	if got := pluginFor("source-prometheus-nodes", cfgFrom(t, `{"hosts":{}}`)); reflect.TypeOf(got) != reflect.TypeOf(prometheusPlugin{}) {
-		t.Errorf("prometheus token: got %T", got)
 	}
 }
 

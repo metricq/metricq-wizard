@@ -172,10 +172,7 @@ func configItemURL(token string, config map[string]any, hit configHit) string {
 		if hit.Group == "hosts" {
 			return sourceItemURL(token, hit.Key)
 		}
-	case prometheusPlugin:
-		if hit.Group == "hosts" {
-			return sourceItemURL(token, prometheusItemID(hit.Key))
-		}
+
 	case httpPlugin:
 		// path: hosts › <index> › metrics › <key> › …
 		if hit.Group == "hosts" && len(hit.Path) >= 4 && hit.Path[2] == "metrics" {

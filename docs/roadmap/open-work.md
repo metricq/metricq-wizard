@@ -96,7 +96,7 @@ Depend on manager extensions; see the
 
 ## Undecided
 
-- **More source plugins.** SNMP, Modbus and Prometheus exist; the new BACnet
+- **More source plugins.** SNMP and Modbus exist; the new BACnet
   source keeps the configuration format of the BACnet plugin, and sysinfo,
   watchport and rabbitmq have only a few settings the generic editor covers.
   Open: IPMI (its configuration format still has to be looked at), and
