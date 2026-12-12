@@ -174,7 +174,29 @@ func renderDependencyWheel(edges []dependencyEdge) template.HTML {
 	return template.HTML(b.String())
 }
 
-type metricLists struct{ Produced, Consumed []string }
+// clientMetricsShown caps the metric lists on a client page; the rest is in
+// the catalog.
+const clientMetricsShown = 50
+
+// metricLists are the first metrics a client declares and consumes, with
+// their totals (ProducedTotal from the catalog, -1 if unknown).
+type metricLists struct {
+	Token                        string
+	Produced, Consumed           []string
+	ProducedTotal, ConsumedTotal int
+	ProducedError, ConsumedError string
+}
+
+// rawConfigPage is the raw JSON editor of a configuration, loaded when its
+// fold is opened (configurations can be several MB).
+type rawConfigPage struct {
+	Token, Action, Target string
+	Config                map[string]any
+	ConfigHash            string
+	// Reconfigure offers "reconfigure afterwards" (the source workbench
+	// offers it in the review instead).
+	Reconfigure bool
+}
 type clientPage struct {
 	Token                       string
 	Config                      map[string]any
@@ -968,19 +990,50 @@ func (u *ui) client(w http.ResponseWriter, r *http.Request, rest string) {
 		return
 	}
 	if len(parts) > 1 && parts[1] == "metrics" && r.Method == http.MethodGet {
-		var produced map[string]map[string]any
-		var consumed []string
+		lists := metricLists{Token: token, ProducedTotal: -1}
 		var wg sync.WaitGroup
 		wg.Add(2)
-		go func() { defer wg.Done(); produced, _ = u.service.metrics(r.Context(), "", token, 5000) }()
-		go func() { defer wg.Done(); consumed, _ = u.service.consumedMetrics(r.Context(), token) }()
+		go func() {
+			defer wg.Done()
+			// the metrics whose metadata names this client as source
+			q := catalogQuery{History: catalogHistoryAll, Filter: map[string]string{"source": token}}
+			result, err := u.service.catalogPage(r.Context(), q, nil, clientMetricsShown)
+			if err != nil {
+				lists.ProducedError = err.Error()
+				return
+			}
+			for _, m := range result.Metrics {
+				lists.Produced = append(lists.Produced, m.Name)
+			}
+			if result.Exact {
+				lists.ProducedTotal = result.Total
+			}
+		}()
+		go func() {
+			defer wg.Done()
+			consumed, err := u.service.consumedMetrics(r.Context(), token)
+			if err != nil {
+				lists.ConsumedError = err.Error()
+				return
+			}
+			lists.ConsumedTotal = len(consumed)
+			lists.Consumed = consumed[:min(len(consumed), clientMetricsShown)]
+		}()
 		wg.Wait()
-		pn := make([]string, 0, len(produced))
-		for n := range produced {
-			pn = append(pn, n)
+		u.render(w, r, "metric_lists", token, lists)
+		return
+	}
+	if len(parts) == 2 && parts[1] == "config" && r.Method == http.MethodGet {
+		cfg, _, err := u.service.loadDoc(r.Context(), "config", token)
+		if err != nil || cfg == nil {
+			apiError(w, 404, fmt.Errorf("%s has no configuration", token))
+			return
 		}
-		sort.Strings(pn)
-		u.render(w, r, "metric_lists", token, metricLists{pn, consumed})
+		page := rawConfigPage{Token: token, Config: cfg, ConfigHash: configEntryHash(cfg), Action: clientURL(token) + "/config", Reconfigure: true}
+		if r.URL.Query().Get("form") == "source" {
+			page.Action, page.Target, page.Reconfigure = "/sources/"+url.PathEscape(token)+"/config", "#source-message", false
+		}
+		u.render(w, r, "raw_config", token, page)
 		return
 	}
 	if len(parts) > 1 && parts[1] == "config" && r.Method == http.MethodPut {

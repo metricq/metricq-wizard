@@ -61,13 +61,9 @@
       {{else}}<p class="text-secondary mb-0">This configuration has no global settings; edit the raw configuration.</p>{{end}}
     </form>
   </details>
-  <details class="fold">
+  <details class="fold" hx-get="/clients/{{path .Token}}/config?form=source" hx-trigger="toggle once" hx-target="find .raw-config-slot" hx-swap="innerHTML">
     <summary>Raw configuration</summary>
-    <form hx-put="/sources/{{path .Token}}/config" hx-target="#source-message" data-dirty-form>
-      <input type="hidden" name="config_hash" value="{{.ConfigHash}}">
-      <textarea name="config" class="form-control editor" spellcheck="false">{{jsonPretty .Config}}</textarea>
-      <div class="mt-3"><button class="btn btn-outline-secondary">Review changes…</button></div>
-    </form>
+    <div class="raw-config-slot text-secondary">Loading the configuration…</div>
   </details>
   <details class="fold" hx-get="/changes?token={{urlquery .Token}}&panel=1" hx-trigger="toggle once" hx-target="find .history-slot" hx-swap="innerHTML">
     <summary>History and backups</summary>

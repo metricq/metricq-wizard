@@ -22,7 +22,7 @@ Below, under *Source*, folded sections hold what is needed rarely:
 | Section | Content |
 | --- | --- |
 | *Global settings* | the settings of the whole source as a form |
-| *Raw configuration* | the configuration as JSON |
+| *Raw configuration* | the configuration as JSON (loaded when opened) |
 | *History and backups* | changes of this source (loaded when opened), configuration backups with comparison and restore |
 | *Discovery data* | the source's last discovery answer |
 | *Delete this source* | deletes configuration and discovery entry after review |

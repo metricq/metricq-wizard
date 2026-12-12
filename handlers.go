@@ -328,7 +328,11 @@ func (s *service) handleHealth(w http.ResponseWriter, r *http.Request) {
 		return err
 	})
 	run("couchdb", func() error { return s.couch.request(ctx, "GET", "/"+changesDB, nil, nil) })
-	run("rabbitmq_api", func() error { _, err := s.rabbitBindings(ctx); return err })
+	// the exchange itself, not its (many) bindings: probes call this often
+	run("rabbitmq_api", func() error {
+		var exchange map[string]any
+		return rabbitGet(ctx, strings.TrimSuffix(s.rabbitBindingsURL(), "/bindings/source"), &exchange)
+	})
 	wg.Wait()
 	status, ok := http.StatusOK, true
 	for _, result := range checks {

@@ -31,6 +31,7 @@ type service struct {
 	issueWriteMu sync.Mutex
 	scan         healthScanState
 	issueCache   issueCache
+	bindings     bindingCache
 	jobs         jobStore
 	pending      pendingStore
 	facets       facetCache
@@ -234,26 +235,73 @@ func (s *service) discover(ctx context.Context) ([]string, error) {
 }
 
 type rabbitBinding struct {
+	Source      string `json:"source"`
 	Destination string `json:"destination"`
 	RoutingKey  string `json:"routing_key"`
 }
 
-func (s *service) rabbitBindings(ctx context.Context) ([]rabbitBinding, error) {
-	u := s.rabbitBindingsURL()
+// bindingCacheTTL: every database binds every metric it stores, so the
+// bindings of the data exchange run into the hundreds of thousands. Pages
+// share one copy for this long.
+const bindingCacheTTL = 30 * time.Second
+
+type bindingCache struct {
+	mu     sync.Mutex
+	rows   []rabbitBinding
+	loaded time.Time
+}
+
+// errRabbitNotFound is returned by rabbitGet for a 404 (e.g. no such queue).
+var errRabbitNotFound = errors.New("RabbitMQ API: not found")
+
+func rabbitGet(ctx context.Context, u string, out any) error {
 	req, _ := http.NewRequestWithContext(ctx, "GET", u, nil)
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusNotFound {
+		return errRabbitNotFound
+	}
 	if resp.StatusCode != 200 {
-		return nil, fmt.Errorf("RabbitMQ API: %s", resp.Status)
+		return fmt.Errorf("RabbitMQ API: %s", resp.Status)
+	}
+	return json.NewDecoder(resp.Body).Decode(out)
+}
+
+// rabbitBindings returns all bindings of the data exchange, at most
+// bindingCacheTTL old.
+func (s *service) rabbitBindings(ctx context.Context) ([]rabbitBinding, error) {
+	s.bindings.mu.Lock()
+	defer s.bindings.mu.Unlock()
+	if s.bindings.rows != nil && time.Since(s.bindings.loaded) < bindingCacheTTL {
+		return s.bindings.rows, nil
 	}
 	var rows []rabbitBinding
-	if err = json.NewDecoder(resp.Body).Decode(&rows); err != nil {
+	if err := rabbitGet(ctx, s.rabbitBindingsURL(), &rows); err != nil {
 		return nil, err
 	}
+	s.bindings.rows, s.bindings.loaded = rows, time.Now()
 	return rows, nil
+}
+
+// queueBindings returns the data exchange bindings of one queue; for a
+// client this is far less than all bindings.
+func (s *service) queueBindings(ctx context.Context, queue string) ([]rabbitBinding, error) {
+	vhost := url.PathEscape(s.cfg.RabbitMQDataVHost)
+	u := strings.TrimRight(s.cfg.RabbitMQAPIURL, "/") + "/queues/" + vhost + "/" + url.PathEscape(queue) + "/bindings"
+	var rows []rabbitBinding
+	if err := rabbitGet(ctx, u, &rows); err != nil {
+		return nil, err
+	}
+	out := rows[:0]
+	for _, row := range rows {
+		if row.Source == "metricq.data" {
+			out = append(out, row)
+		}
+	}
+	return out, nil
 }
 func (s *service) consumers(ctx context.Context, metric string) ([]string, error) {
 	rows, err := s.rabbitBindings(ctx)
@@ -323,8 +371,14 @@ func resolveConsumerToken(destination string, tokens []string) (string, bool) {
 	return queueBase, false
 }
 
+// consumedMetrics lists the metrics a client's queues are bound to: the
+// bindings of its queue <token>-data, or, if there is no such queue (sinks
+// with queues of their own naming), those of all queues <token>-….
 func (s *service) consumedMetrics(ctx context.Context, token string) ([]string, error) {
-	rows, err := s.rabbitBindings(ctx)
+	rows, err := s.queueBindings(ctx, token+"-data")
+	if errors.Is(err, errRabbitNotFound) {
+		rows, err = s.rabbitBindings(ctx)
+	}
 	if err != nil {
 		return nil, err
 	}

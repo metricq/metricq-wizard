@@ -332,6 +332,13 @@ dialog.dlg { border: 0; border-radius: 8px; box-shadow: 0 16px 48px rgba(15, 30,
 .recent-tile:hover, .recent-tile.active { background: #eef3f6; color: var(--ink); }
 .recent-tile-name { max-width: 100%; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+/* Client page: what it declares and consumes, side by side */
+.client-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 0 48px; }
+.client-metrics .section-title { margin-top: 24px; }
+.name-list { list-style: none; margin: 0 0 8px; padding: 0; }
+.name-list li { padding: 3px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.name-list a { color: var(--ink); }
+
 /* Trace: the verdict first, then the trees as quiet rows */
 .trace-verdict { margin: 8px 0 8px; max-width: 960px; }
 .trace-verdict h2 { font-size: 15px; font-weight: 600; margin: 0 0 8px; }

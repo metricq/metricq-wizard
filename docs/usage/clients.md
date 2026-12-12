@@ -38,18 +38,28 @@ the same edges as a table. Wildcard bindings (`#`) are not counted here.
 
 ## Client page
 
-`/clients/<token>` shows the discovery document, the produced metrics (manager
-metadata with `source = token`) and the consumed metrics (routing keys bound to
-the client's data queues), the raw configuration and its backups. Sources open
-their [workbench](sources.md#workbench) instead.
+`/clients/<token>` has no tabs: first the metrics, then a section *Client*
+with folds for the rarely needed parts. Sources open their
+[workbench](sources.md#workbench) instead.
 
 The header shows whether the client answered the last discovery, its type,
 host and version, and the actions: *Reconfigure*, for transformers *Combined metrics*.
 
+- **Declares**: the metrics whose metadata names the client as `source`
+  (catalog query, so the count is exact), the first 50 with a link to all of
+  them in [Metrics](metric-library.md) (`/metrics?f.source=<token>`).
+- **Consumes**: the metrics its data queue `<token>-data` is bound to (only
+  that queue's bindings are read; clients with other queue names, such as
+  sinks with a queue per connection, fall back to all bindings of the data
+  exchange), the first 50 and the count of the others.
+- **Client** folds: *Raw configuration*, *History and backups*, *Discovery
+  data* and *Delete this client*. The raw configuration is loaded when its
+  fold is opened, since production configurations reach several MB.
+
 ### Databases
 
-For `db-*` clients the *Overview* tab is about what the database stores; the
-produced and consumed metric lists of other clients are not shown.
+For `db-*` clients the page is about what the database stores instead of the
+declared and consumed lists.
 
 - **Stored metrics** (first): one row per entry of `metrics` with the finest
   and coarsest interval written exactly with days first, e.g. `6m40s` and
@@ -66,23 +76,26 @@ produced and consumed metric lists of other clients are not shown.
   and *only not subscribed* work on the whole list and reload only the table.
   The table is read-only: intervals of stored metrics cannot be changed. A `metrics` list without intervals is shown as
   names only.
-- **Settings** (collapsed): every value of the configuration except `metrics`
+- **Settings** (fold under *Client*): every value of the configuration except `metrics`
   as a form — strings, numbers and booleans as inputs (including the storage
   `type`), objects and lists as JSON, passwords empty (an empty password keeps
   the stored one). *Review changes…* opens the [review](changes.md); it is
   rejected if the configuration changed since the page was loaded. New keys
-  are added in *Configuration* (raw JSON). `db-hta-s3` keeps its settings in a
+  are added in *Raw configuration*. `db-hta-s3` keeps its settings in a
   file, so the form can be empty.
 
-- **Configuration** contains a JSON editor for the whole document. *Review change* opens the [review](changes.md); it is rejected if the
-  document changed since the page was loaded.
+For every client:
+
+- **Raw configuration** is a JSON editor for the whole document. *Review
+  changes…* opens the [review](changes.md); it is rejected if the document
+  changed since the fold was opened.
 - **Reconfigure** sends the stored configuration to the client: an RPC
   `config` with the document as body to the routing key `<token>-rpc` on the
   default exchange. The client's answer is shown and recorded as a change.
-- **Delete client** deletes the configuration (after a backup) and the
+- **Delete this client** deletes the configuration (after a backup) and the
   discovery document.
-- **Changes** lists the recorded changes of this client, with links to their
-  details and rollback.
+- **History and backups** lists the recorded changes of this client, with
+  links to their details and rollback, and the configuration backups.
 
 A client without configuration has a page too: it shows the discovery data and
 offers *Create configuration*.
@@ -95,7 +108,5 @@ contain `/`, `\`, NUL or line breaks; an existing configuration is never
 overwritten.
 
 The overview uses a full-width table with token search, client-kind and status
-filters. **Create client** is collapsed until needed. Client details separate
-**Overview**, **Configuration** and **History** into tabs; discovery JSON,
-deletion and backups are secondary controls. Source clients open their
+filters. **Create client** is collapsed until needed. Source clients open their
 [structured source view](sources.md) through the same client route.
