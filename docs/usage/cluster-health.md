@@ -8,7 +8,8 @@ so they survive a restart when `WIZARD_DATA_DIR` is set.
 ## Health scan
 
 The scan runs in the background every `WIZARD_HEALTH_INTERVAL` (default 15
-minutes, the first time one minute after the start; `0` disables it). *Scan now*
+minutes, the first time one minute after the start; `0` disables it; on large
+installations see [Load of the health scan](../operations/deployment.md#load-of-the-health-scan)). *Scan now*
 starts it immediately; only one scan runs at a time. The page shows the current
 phase and progress, the time and duration of the last complete scan, and
 whether the history service was available.

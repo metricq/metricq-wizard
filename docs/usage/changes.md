@@ -91,7 +91,9 @@ the before/after diff of every document.
 | `rollback_of` | the change a rollback reverts |
 
 Discovery answers, health-scan issues and dismissing issues are runtime data
-and are not recorded as changes.
+in the wizard's own SQLite file and are not recorded as changes. Deleting a
+client records the deleted configuration; its discovery answer is dropped
+without a record.
 
 ## Rollback
 

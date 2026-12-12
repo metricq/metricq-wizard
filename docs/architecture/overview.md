@@ -55,7 +55,7 @@ derives them from the bindings of the `metricq.data` exchange in
 `RABBITMQ_DATA_VHOST`, read from
 `<RABBITMQ_API_URL>/exchanges/<vhost>/metricq.data/bindings/source`. A
 binding's destination queue `<token>[-<suffix>]-data` is mapped to the longest
-known client token (from `config` and `clients`).
+known client token (from `config` and the wizard's discovery answers).
 
 ## Web layer
 

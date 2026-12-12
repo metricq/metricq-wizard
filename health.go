@@ -626,11 +626,9 @@ func (s *service) checkClients(ctx context.Context, c *issueChecker) error {
 	if err != nil {
 		return err
 	}
-	discovered := map[string]map[string]any{}
-	if docs, err := s.couch.list(ctx, "clients"); err == nil {
-		for _, doc := range docs {
-			discovered[fmt.Sprint(doc["id"])] = doc
-		}
+	discovered, err := s.discoveredClients(ctx)
+	if err != nil {
+		return err
 	}
 	round, err := s.lastDiscovery(ctx)
 	if err != nil {

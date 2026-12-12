@@ -2,17 +2,18 @@
 
 The Client Overview (`/clients`) lists every client the wizard knows of: every
 document of the CouchDB `config` database (clients with a configuration) and
-every client that ever answered a discovery (`clients` database).
+every client that ever answered one of its discoveries.
 
 ## Discovery
 
-*Refresh discovery* broadcasts the RPC `discover` on the `metricq.broadcast`
-exchange and collects answers for 5 seconds (3 seconds through the JSON API).
-Each answer is stored in the `clients` database under the sender's token,
-together with `lastseen`. The discovery round itself — its start time and who
-answered — is stored in the local document `_local/wizard-discovery` of the
-`clients` database, so the overview knows after a restart which clients did not
-answer.
+A discovery broadcasts the RPC `discover` on the `metricq.broadcast` exchange
+and collects answers for 5 seconds (3 seconds through the JSON API). It runs
+when the wizard starts, with every health scan, and on *Refresh discovery*.
+Each answer is stored with `lastseen` in the wizard's own SQLite file, as is
+the discovery round itself — its start time and who answered — so the overview
+knows after a restart which clients did not answer
+([Data model](../architecture/data-model.md#discovery)). The CouchDB database
+`clients` of the legacy wizard is not used.
 
 The table shows hostname, client version, MetricQ library version, when the
 client was last seen and its state:

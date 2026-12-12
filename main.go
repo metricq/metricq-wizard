@@ -22,6 +22,15 @@ func main() {
 		log.Fatal(err)
 	}
 	defer svc.Close()
+	// discovery answers are the wizard's own state: ask the clients right
+	// away instead of showing none until the first health scan
+	go func() {
+		dctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		defer cancel()
+		if _, err := svc.discover(dctx); err != nil {
+			log.Printf("discovery at start: %v", err)
+		}
+	}()
 	svc.startHealthScheduler(ctx)
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/health", svc.handleHealth)

@@ -18,8 +18,8 @@ flowchart LR
   browser[Browser] -->|HTML over HTTP, HTMX| wizard[metricq-wizard]
   browser -->|WebSocket /api/live| wizard
   wizard -->|management RPCs, broadcast discover, client config RPC| rmq[(RabbitMQ)]
-  wizard -->|config, clients, metadata, config_backup, wizard_changes| couch[(CouchDB)]
-  wizard -->|open health issues| sqlite[(SQLite file)]
+  wizard -->|config, metadata, config_backup, wizard_changes| couch[(CouchDB)]
+  wizard -->|open health issues, discovery answers| sqlite[(SQLite file)]
   wizard -->|bindings of metricq.data| api[RabbitMQ management API]
   rmq --> manager[metricq-manager]
   rmq --> clients[sources, sinks, transformers, databases]

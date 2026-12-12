@@ -133,8 +133,8 @@ func (u *ui) sourceWorkbenchPage(w http.ResponseWriter, r *http.Request, token s
 	}
 	page.Global = plugin.GlobalFields(cfg)
 	page.Backups, _ = u.backups(ctx, token)
-	if doc, err := u.service.couch.get(ctx, "clients", token); err == nil {
-		page.Discovery = stripCouch(doc)
+	if doc := u.service.discoveredClient(ctx, token); doc != nil {
+		page.Discovery = doc
 		page.Known = true
 		page.LastSeen, page.Version, page.Host = valueText(doc["lastseen"]), valueText(doc["version"]), valueText(doc["hostname"])
 	}

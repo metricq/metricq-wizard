@@ -138,15 +138,7 @@ func (s *service) planDeleteClient(ctx context.Context, token, hash string) (*ch
 	if err != nil {
 		return nil, err
 	}
-	plan := &changePlan{Kind: "delete-client", Summary: "Delete client " + token, Docs: []docChange{config}, Return: "/clients"}
-	discovery, err := s.planEdit(ctx, "clients", token, func(map[string]any) (map[string]any, error) { return nil, nil })
-	if err != nil {
-		return nil, err
-	}
-	if discovery.Before != nil {
-		plan.Docs = append(plan.Docs, discovery)
-	}
-	return plan, nil
+	return &changePlan{Kind: "delete-client", Summary: "Delete client " + token, Docs: []docChange{config}, Return: "/clients"}, nil
 }
 
 func (s *service) getBackup(ctx context.Context, token, id string) (map[string]any, error) {

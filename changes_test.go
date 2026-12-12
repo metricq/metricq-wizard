@@ -403,19 +403,25 @@ func TestRollbackRestoresAndWarns(t *testing.T) {
 	}
 }
 
-func TestDeleteClientPlanIncludesDiscovery(t *testing.T) {
+func TestDeleteClientForgetsDiscoveryButLeavesLegacyClients(t *testing.T) {
 	s, fake := testService(t)
+	ctx := context.Background()
 	fake.put("config", "sink-a", map[string]any{})
-	fake.put("clients", "sink-a", map[string]any{"hostname": "h"})
-	plan, err := s.planDeleteClient(context.Background(), "sink-a", "")
-	if err != nil || len(plan.Docs) != 2 {
+	fake.put("clients", "sink-a", map[string]any{"hostname": "legacy"})
+	db, _ := s.issueDBOrMemory()
+	_ = db.putDiscovered(ctx, "sink-a", map[string]any{"hostname": "h"})
+	plan, err := s.planDeleteClient(ctx, "sink-a", "")
+	if err != nil || len(plan.Docs) != 1 {
 		t.Fatalf("plan %+v %v", plan, err)
 	}
-	if _, err = s.applyChange(context.Background(), plan, "alice", "", nil); err != nil {
+	if _, err = s.applyChange(ctx, plan, "alice", "", nil); err != nil {
 		t.Fatal(err)
 	}
-	if fake.get("config", "sink-a") != nil || fake.get("clients", "sink-a") != nil {
+	if fake.get("config", "sink-a") != nil || s.discoveredClient(ctx, "sink-a") != nil {
 		t.Fatal("client not deleted")
+	}
+	if fake.get("clients", "sink-a")["hostname"] != "legacy" {
+		t.Fatal("the legacy wizard's clients document must stay untouched")
 	}
 }
 
@@ -492,7 +498,6 @@ func TestEnsureChangesDBIsIdempotent(t *testing.T) {
 func TestRollbackRecreatesDeletedClient(t *testing.T) {
 	s, fake := testService(t)
 	fake.put("config", "sink-a", map[string]any{"label": "original"})
-	fake.put("clients", "sink-a", map[string]any{"hostname": "h"})
 	plan, err := s.planDeleteClient(context.Background(), "sink-a", "")
 	if err != nil {
 		t.Fatal(err)
@@ -505,7 +510,7 @@ func TestRollbackRecreatesDeletedClient(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(rollback.Docs) != 2 {
+	if len(rollback.Docs) != 1 {
 		t.Fatalf("rollback: %+v", rollback)
 	}
 	for _, doc := range rollback.Docs {
@@ -516,7 +521,7 @@ func TestRollbackRecreatesDeletedClient(t *testing.T) {
 	if _, err := s.applyChange(context.Background(), rollback, "alice", "", nil); err != nil {
 		t.Fatal(err)
 	}
-	if fake.get("config", "sink-a")["label"] != "original" || fake.get("clients", "sink-a")["hostname"] != "h" {
+	if fake.get("config", "sink-a")["label"] != "original" {
 		t.Fatal("client not restored")
 	}
 }

@@ -189,35 +189,46 @@ func (s *service) rpcConfig(ctx context.Context, token string) error {
 }
 
 // discoveryRound is the last discovery: when it started and who answered.
-// It is stored as a local (not replicated) document of the clients database.
+// Discovery answers and the round live in the wizard's SQLite database, not
+// in CouchDB: they are runtime state, and the legacy wizard keeps its own
+// copy in the clients database, which this wizard neither reads nor writes.
 type discoveryRound struct {
 	Time     string   `json:"time"`
 	Answered []string `json:"answered"`
 }
 
-const discoveryRoundPath = "/clients/_local/wizard-discovery"
-
 func (s *service) lastDiscovery(ctx context.Context) (*discoveryRound, error) {
-	var round discoveryRound
-	if err := s.couch.request(ctx, "GET", discoveryRoundPath, nil, &round); err != nil {
-		if isNotFound(err) {
-			return nil, nil
-		}
+	db, err := s.issueDBOrMemory()
+	if err != nil {
 		return nil, err
 	}
-	return &round, nil
+	return db.lastRound(ctx)
 }
 
-func (s *service) saveDiscovery(ctx context.Context, round discoveryRound) error {
-	doc := map[string]any{"time": round.Time, "answered": round.Answered}
-	var current map[string]any
-	if err := s.couch.request(ctx, "GET", discoveryRoundPath, nil, &current); err == nil {
-		doc["_rev"] = current["_rev"]
+// discoveredClients returns the last discovery answer of every client.
+func (s *service) discoveredClients(ctx context.Context) (map[string]map[string]any, error) {
+	db, err := s.issueDBOrMemory()
+	if err != nil {
+		return nil, err
 	}
-	return s.couch.request(ctx, "PUT", discoveryRoundPath, doc, nil)
+	return db.discoveredClients(ctx)
+}
+
+// discoveredClient returns the last discovery answer of a client, or nil.
+func (s *service) discoveredClient(ctx context.Context, token string) map[string]any {
+	db, err := s.issueDBOrMemory()
+	if err != nil {
+		return nil
+	}
+	doc, _ := db.discoveredClient(ctx, token)
+	return doc
 }
 
 func (s *service) discover(ctx context.Context) ([]string, error) {
+	db, err := s.issueDBOrMemory()
+	if err != nil {
+		return nil, err
+	}
 	started := time.Now()
 	responses, err := s.agent.RpcMany(ctx, "metricq.broadcast", "discover", "discover", rpcMessage{Function: "discover"})
 	if err != nil {
@@ -235,17 +246,14 @@ func (s *service) discover(ctx context.Context) ([]string, error) {
 			continue
 		}
 		document = stripCouch(document)
-		if old, err := s.couch.get(context.Background(), "clients", response.Sender); err == nil {
-			document["_rev"] = old["_rev"]
-		}
 		document["lastseen"] = time.Now().Format(time.RFC3339)
-		if err := s.couch.put(context.Background(), "clients", response.Sender, document); err == nil {
+		if err := db.putDiscovered(context.Background(), response.Sender, document); err == nil {
 			tokens = append(tokens, response.Sender)
 		}
 	}
 	sort.Strings(tokens)
 	sort.Strings(answered)
-	if err := s.saveDiscovery(context.Background(), discoveryRound{Time: started.Format(time.RFC3339), Answered: answered}); err != nil {
+	if err := db.saveRound(context.Background(), discoveryRound{Time: started.Format(time.RFC3339), Answered: answered}); err != nil {
 		return tokens, fmt.Errorf("discovery answers stored, but the discovery round could not be saved: %w", err)
 	}
 	return tokens, nil
@@ -347,18 +355,18 @@ func (s *service) consumers(ctx context.Context, metric string) ([]string, error
 
 func (s *service) knownClientTokens(ctx context.Context) ([]string, error) {
 	set := map[string]bool{}
-	for _, database := range []string{"config", "clients"} {
-		ids, err := s.couch.ids(ctx, database, "")
-		if err != nil {
-			if database == "config" {
-				return nil, err
-			}
-			continue
+	ids, err := s.couch.ids(ctx, "config", "")
+	if err != nil {
+		return nil, err
+	}
+	for _, id := range ids {
+		if id != "" {
+			set[id] = true
 		}
-		for _, id := range ids {
-			if id != "" {
-				set[id] = true
-			}
+	}
+	if discovered, err := s.discoveredClients(ctx); err == nil {
+		for token := range discovered {
+			set[token] = true
 		}
 	}
 	tokens := make([]string, 0, len(set))

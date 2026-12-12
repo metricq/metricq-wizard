@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"html"
 	"net/http/httptest"
 	"os"
@@ -171,8 +172,9 @@ func TestBuildDependencyEdges(t *testing.T) {
 }
 
 func TestSourceClientWithoutConfigurationStillOffersCreation(t *testing.T) {
-	s, fake := testService(t)
-	fake.put("clients", "source-discovered", map[string]any{"hostname": "meter"})
+	s, _ := testService(t)
+	db, _ := s.issueDBOrMemory()
+	_ = db.putDiscovered(context.Background(), "source-discovered", map[string]any{"hostname": "meter"})
 	u, err := newUI(s, os.DirFS("web"))
 	if err != nil {
 		t.Fatal(err)

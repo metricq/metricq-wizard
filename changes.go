@@ -436,6 +436,12 @@ func (s *service) applyChange(ctx context.Context, plan *changePlan, user, reaso
 			return fail(fmt.Errorf("writing %s/%s failed: %w", d.DB, d.ID, err))
 		}
 		d.Result = "ok"
+		// a deleted client is forgotten until it answers discovery again
+		if d.DB == "config" && d.After == nil {
+			if db, err := s.issueDBOrMemory(); err == nil {
+				_ = db.removeDiscovered(ctx, d.ID)
+			}
+		}
 	}
 	record.Reconfigure = s.reconfigureAll(ctx, reconfigure)
 	record.MetadataChecks = s.checkDeclarations(ctx, plan.MetadataChecks, record.Reconfigure)

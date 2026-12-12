@@ -17,7 +17,7 @@ plugin_bacnet.go     source-bacnet plugin (devices, object groups, RPC discovery
 plugin_lmgd.go       source-lmgd plugin (channels, measurement modes)
 plugin_snmp.go       source-snmp plugin (hosts and object collections as items)
 plugin_ipmi.go       source-ipmi plugin (host groups, sensors, source-side plugin checks)
-issue_db.go          SQLite file (or memory) with the open health issues
+issue_db.go          SQLite file (or memory): open health issues, discovery answers and round
 hostlist.go          host list expansion (node[01-10]) as the HTTP, IPMI and Modbus sources do it
 http_fetch.go        HTTP discovery with the source's logins (basic, cookie, Redfish)
 plugin_modbus.go     source-modbus plugin (hosts, query groups, registers)ui_sources.go        UI: source workbench (items, settings, metrics) driven by the plugins
@@ -97,7 +97,7 @@ CouchDB themselves.
   (selected fields, e.g. `type`, via `_find`); background work over a whole
   large database (the health scan over `metadata`) uses `couch.each` (pages
   of 2,000, keep only what is needed); `couch.list` (every document in full)
-  only for small databases such as `clients`. Lists on pages are
+  only for small databases. Lists on pages are
   paged or folded.
 - Shared in-memory copies, each with its rule for staying current:
   `service.openIssues` (issues; dropped after scans, re-checks and dismiss,

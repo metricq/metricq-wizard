@@ -37,6 +37,41 @@ func getIssue(t *testing.T, s *service, id string) map[string]any {
 	return doc
 }
 
+func TestDiscoveryInWizardDB(t *testing.T) {
+	dir := t.TempDir()
+	db, err := openIssueDB(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	if round, err := db.lastRound(ctx); round != nil || err != nil {
+		t.Fatalf("round before the first discovery: %v %v", round, err)
+	}
+	_ = db.putDiscovered(ctx, "sink-a", map[string]any{"hostname": "old"})
+	_ = db.putDiscovered(ctx, "sink-a", map[string]any{"hostname": "h", "lastseen": "t"})
+	_ = db.putDiscovered(ctx, "db-b", map[string]any{})
+	if err := db.saveRound(ctx, discoveryRound{Time: "t", Answered: []string{"sink-a"}}); err != nil {
+		t.Fatal(err)
+	}
+	_ = db.Close()
+	if db, err = openIssueDB(dir); err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	all, err := db.discoveredClients(ctx)
+	if err != nil || len(all) != 2 || all["sink-a"]["hostname"] != "h" {
+		t.Fatalf("after reopen: %v %v", all, err)
+	}
+	round, err := db.lastRound(ctx)
+	if err != nil || round.Time != "t" || len(round.Answered) != 1 || round.Answered[0] != "sink-a" {
+		t.Fatalf("round: %+v %v", round, err)
+	}
+	_ = db.removeDiscovered(ctx, "sink-a")
+	if doc, err := db.discoveredClient(ctx, "sink-a"); doc != nil || err != nil {
+		t.Fatalf("after remove: %v %v", doc, err)
+	}
+}
+
 func TestIssueDBFile(t *testing.T) {
 	dir := t.TempDir()
 	db, err := openIssueDB(dir)
@@ -200,8 +235,9 @@ func TestCheckClients(t *testing.T) {
 	fake.put("config", "db-a", map[string]any{})
 	fake.put("config", "sink-b", map[string]any{})
 	fake.put("config", "source-new", map[string]any{})
-	fake.put("clients", "sink-b", map[string]any{"lastseen": "2026-10-01T00:00:00Z"})
-	fake.put("clients", "_local/wizard-discovery", map[string]any{"time": "2026-10-05T00:00:00Z", "answered": []any{"db-a"}})
+	db, _ := s.issueDBOrMemory()
+	_ = db.putDiscovered(context.Background(), "sink-b", map[string]any{"lastseen": "2026-10-01T00:00:00Z"})
+	_ = db.saveRound(context.Background(), discoveryRound{Time: "2026-10-05T00:00:00Z", Answered: []string{"db-a"}})
 	store, _ := s.loadIssues(context.Background())
 	if err := s.checkClients(context.Background(), &issueChecker{store: store}); err != nil {
 		t.Fatal(err)

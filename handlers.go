@@ -66,10 +66,10 @@ func (s *service) handleClients(w http.ResponseWriter, r *http.Request) {
 		apiError(w, 502, err)
 		return
 	}
-	active, _ := s.couch.list(r.Context(), "clients")
+	active, _ := s.discoveredClients(r.Context())
 	set := map[string]bool{}
-	for _, d := range active {
-		set[fmt.Sprint(d["id"])] = true
+	for token := range active {
+		set[token] = true
 	}
 	type row struct {
 		ID     string `json:"id"`

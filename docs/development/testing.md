@@ -14,8 +14,8 @@ The unit tests need no running services. They cover:
 | Test file | Covers |
 | --- | --- |
 | `catalog_test.go` | catalog query parsing and URLs, history, flag and name matching, manager arguments for facets, legacy manager answers, taxonomy tags |
-| `changes_test.go` | diff, pending plans, applying with record and backup, conflicts, failing backup or record, lifecycle guards, rollback including CouchDB tombstones, client deletion, basic auth and user names (with an in-memory CouchDB) |
-| `health_test.go` | issue database (file reopen, replace, remove), issue history, metadata and client checks (with a RabbitMQ API stub), combinator checks (with a gombinator stub), allowed age, issue filters, Prometheus output, codex links |
+| `changes_test.go` | diff, pending plans, applying with record and backup, conflicts, failing backup or record, lifecycle guards, rollback including CouchDB tombstones, client deletion (forgets the discovery answer, leaves the legacy `clients` database alone), basic auth and user names (with an in-memory CouchDB) |
+| `health_test.go` | issue database (file reopen, replace, remove), discovery answers and round in the same file, issue history, metadata and client checks (with a RabbitMQ API stub), combinator checks (with a gombinator stub), allowed age, issue filters, Prometheus output, codex links |
 | `taxonomy_test.go` | similar values, the no-value filter, taxonomy field names |
 | `couch_test.go` | `_all_docs` listing, design documents, `stripCouch`, document ID escaping, exact large integers in edits, backups and change records |
 | `service_test.go` | RabbitMQ bindings URL, queue-to-token mapping |

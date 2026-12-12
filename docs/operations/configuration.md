@@ -12,14 +12,14 @@ back to the default.
 | `RABBITMQ_API_URL` | `http://admin:admin@localhost:15672/api` | RabbitMQ management API including `/api`, with credentials |
 | `RABBITMQ_DATA_VHOST` | `/` | vhost of the `metricq.data` exchange |
 | `WEB_DIR` | empty | Serve `web/` from this directory instead of the embedded copy (development) |
-| `WIZARD_DATA_DIR` | empty (`/data` in the container image) | Directory of the wizard's SQLite file `wizard.db` with the open [issues](../architecture/data-model.md#issues); created if missing. Empty keeps issues in memory until the next restart |
+| `WIZARD_DATA_DIR` | empty (`/data` in the container image) | Directory of the wizard's SQLite file `wizard.db` with the open [issues](../architecture/data-model.md#issues) and the [discovery answers](../architecture/data-model.md#discovery); created if missing. Empty keeps both in memory until the next restart |
 | `WIZARD_HTPASSWD` | empty | htpasswd file with bcrypt hashes; enables basic auth ([Security](security.md)) |
 | `WIZARD_USERS` | empty | `user:bcrypt-hash,…`; enables basic auth, in addition to `WIZARD_HTPASSWD` |
 | `WIZARD_WEBVIEW_URL` | empty | Base URL of MetricQ WebView; enables *Open in WebView* (`<url>#.now-1h*now*<metric>*…`) |
 | `WIZARD_CODEX_URL` | empty | Base URL of metricq-codex; enables *Open in codex* (`<url>?state=<base64 view>`) |
 | `WIZARD_COMBINATOR_STATE` | empty | `token=http://host:port,…`: observation addresses of metricq-gombinator instances for [worker status](../usage/metric-workshop.md#worker-status) |
 | `WIZARD_REQUIRED_FIELDS` | empty | Comma-separated taxonomy fields every metric should have, e.g. `site,room`; marked on the [Metadata](../usage/metadata.md) page and reported by the health scan |
-| `WIZARD_HEALTH_INTERVAL` | `15m` | Interval of the background [health scan](../usage/cluster-health.md) (Go duration); `0` disables it |
+| `WIZARD_HEALTH_INTERVAL` | `15m` | Interval of the background [health scan](../usage/cluster-health.md) (Go duration); `0` disables it. On large installations use hours, see [Load of the health scan](deployment.md#load-of-the-health-scan) |
 | `WIZARD_RATE_CHECK_PER_SCAN` | `500` | How many stored metrics a full health scan checks for a sampling rate that differs from the metadata. The scan continues round-robin where the previous one stopped, so every metric is measured eventually (50,000 metrics at 500 per scan: all after 100 scans). `0` disables the check in the scan; the metric page and *Check this metric now* always measure |
 | `WIZARD_BACKLOG_THRESHOLD` | `10000` | Ready messages in a client's data queues from which a `backlog` issue is reported |
 | `WIZARD_USER_HEADER` | empty | Request header with the user name set by an authenticating proxy, used when the wizard does not authenticate itself |
@@ -33,7 +33,7 @@ read timeout 15 s, write timeout 60 s, idle timeout 60 s.
 | --- | --- |
 | RabbitMQ (AMQP) | the permissions of a regular MetricQ client: RPCs to `metricq.management`, publish to `metricq.broadcast` and the default exchange, declare its own queues, bind sink queues to `metricq.data` |
 | RabbitMQ management API | read bindings of `metricq.data` and queues in `RABBITMQ_DATA_VHOST` (the `monitoring` tag is sufficient) |
-| CouchDB | read and write `config`, `clients`, `metadata`, `config_backup` and `wizard_changes`; create `wizard_changes` and its design document once |
+| CouchDB | read and write `config`, `metadata`, `config_backup` and `wizard_changes`; create `wizard_changes` and its design document once |
 | File system | read and write `WIZARD_DATA_DIR` |
 
 The database `config_backup` must exist. At startup the wizard

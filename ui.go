@@ -41,9 +41,9 @@ type uiClient struct {
 	// Configured: has a config document; Discovered: answered a discovery
 	// once; Active: answered the last discovery (or was ever discovered, if
 	// no discovery round is known).
-	Configured, Discovered, Active           bool
-	Hostname, Version, MetricQVersion        string
-	StartingTime, DiscoverTime, LastSeenTime string
+	Configured, Discovered, Active    bool
+	Hostname, Version, MetricQVersion string
+	StartingTime, LastSeenTime        string
 }
 type metricsPage struct {
 	Inspect string
@@ -699,7 +699,7 @@ func (u *ui) clientList(ctx context.Context) ([]uiClient, *discoveryRound, error
 	if err != nil {
 		return nil, nil, err
 	}
-	discovered, _ := u.service.couch.list(ctx, "clients")
+	discovered, _ := u.service.discoveredClients(ctx)
 	round, err := u.service.lastDiscovery(ctx)
 	if err != nil {
 		return nil, nil, err
@@ -721,8 +721,8 @@ func (u *ui) clientList(ctx context.Context) ([]uiClient, *discoveryRound, error
 		c := get(fmt.Sprint(x["id"]))
 		c.Configured, c.Type = true, x["type"]
 	}
-	for _, x := range discovered {
-		c := get(fmt.Sprint(x["id"]))
+	for token, x := range discovered {
+		c := get(token)
 		value := func(key string) string {
 			if x[key] == nil {
 				return ""
@@ -731,7 +731,7 @@ func (u *ui) clientList(ctx context.Context) ([]uiClient, *discoveryRound, error
 		}
 		c.Discovered = true
 		c.Hostname, c.Version, c.MetricQVersion = value("hostname"), value("version"), value("metricqVersion")
-		c.StartingTime, c.DiscoverTime, c.LastSeenTime = value("startingTime"), value("discoverTime"), value("lastseen")
+		c.StartingTime, c.LastSeenTime = value("startingTime"), value("lastseen")
 	}
 	out := make([]uiClient, 0, len(clients))
 	for _, c := range clients {
@@ -944,8 +944,8 @@ func (u *ui) client(w http.ResponseWriter, r *http.Request, rest string) {
 			return
 		}
 		discovery := map[string]any{}
-		if doc, e := u.service.couch.get(r.Context(), "clients", token); e == nil {
-			discovery = stripCouch(doc)
+		if doc := u.service.discoveredClient(r.Context(), token); doc != nil {
+			discovery = doc
 		}
 		if cfg == nil && len(discovery) == 0 {
 			apiError(w, 404, fmt.Errorf("client %s has neither a configuration nor discovery data", token))

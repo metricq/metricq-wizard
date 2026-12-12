@@ -28,8 +28,9 @@ The image is `FROM scratch` and contains only the binary; it listens on port
 8080 and runs as root inside the container unless you pass `--user` (then the
 volume must be writable for that user). It sets `WIZARD_DATA_DIR=/data` and
 declares `/data` as a volume for `wizard.db`. The file holds only the open
-issues and needs no backup: without it, the next health scan recreates them
-and only the time since when they exist is lost.
+issues and the discovery answers and needs no backup: without it, the next
+health scan and discovery recreate them; only the time since when issues exist
+and clients that no longer answer are lost.
 
 ## Binary
 
@@ -50,16 +51,40 @@ pages show an error.
 answers 200 or 503 with the result of each check
 ([JSON API](../reference/json-api.md#health)). It needs no authentication.
 
+## Load of the health scan
+
+Unlike the legacy wizard, which scans only on request, the wizard runs its
+[health scan](../usage/cluster-health.md) in the background every
+`WIZARD_HEALTH_INTERVAL` (default 15 minutes). Each scan
+
+- broadcasts `discover` to all clients,
+- reads every document of `metadata`,
+- reads all bindings of `metricq.data` from the RabbitMQ management API
+  (hundreds of thousands with many metrics),
+- sends one last-value history request per historic metric to the databases
+  (8 at a time), plus up to `WIZARD_RATE_CHECK_PER_SCAN` aggregate requests
+  for the rate check and one for each metric that looks stale.
+
+With hundreds of thousands of historic metrics a scan can take longer than 15
+minutes, and the databases then answer history requests almost all the time.
+On a large production installation start with `WIZARD_HEALTH_INTERVAL=6h` (or
+`0` and *Scan now* by hand), watch
+`metricq_wizard_health_scan_duration_seconds` ([Monitoring](monitoring.md))
+and shorten the interval only if the load is acceptable. Discovery alone runs
+at startup and on *Refresh discovery* regardless of the interval.
+
 ## Replacing the legacy wizard
 
 The new wizard uses the same CouchDB databases and document formats as the
-legacy backend (`config`, `clients`, `metadata`, `config_backup`), so both can
-run side by side during a migration. Give them different tokens (the legacy
-default is `metricq-wizard-backend`, the new one `metricq-wizard`). Changes
-made with the legacy wizard are not recorded in `wizard_changes`, so edit
-configurations with one wizard only. The health issues are separate: the
-legacy wizard keeps them in the CouchDB database `issues`, the new one in its
-SQLite file. Differences:
+legacy backend for the shared data (`config`, `metadata`, `config_backup`), so
+both can run side by side during a migration. Give them different tokens (the
+legacy default is `metricq-wizard-backend`, the new one `metricq-wizard`);
+with the same token they would take each other's RPC answers. Changes made
+with the legacy wizard are not recorded in `wizard_changes`, so edit
+configurations with one wizard only. Runtime state is separate: the legacy
+wizard keeps health issues and discovery answers in the CouchDB databases
+`issues` and `clients`, the new one in its SQLite file, so neither overwrites
+the other's. Differences:
 
 - one container instead of backend plus frontend; no `api_url` or
   `metricq_websocket_url` build arguments,
