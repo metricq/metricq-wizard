@@ -38,7 +38,8 @@ not a 1:1 port of the legacy wizard; the legacy feature set is kept only as a
 
 | Area | Purpose |
 | --- | --- |
-| **Problems** | Start page: continuous checks of metrics, clients and databases, grouped and explained, with history; Prometheus export for alerting. |
+| **Overview** | Start page: counts, what needs attention, latest changes. |
+| **Problems** | Continuous checks of metrics, clients and databases, grouped and explained, with history; Prometheus export for alerting. |
 | **Metrics** | Search and filter all metrics — historic, live-only and undecided — by name, description and the [metadata taxonomy](#metadata-taxonomy) (site, room, rack, …), plus source, database, state and issues. Facet values with counts come from `metrics.suggest`. A selection survives navigation and feeds bulk actions. |
 | **Metadata** | Inspect the taxonomy that sources declare: coverage per field, inconsistent values, metrics without a field. Corrections are made at the producing source ([Metadata ownership](../architecture/metadata-ownership.md)); the wizard does not manage metadata itself. |
 | **Metric** | The hub for one metric: data flow (source → transformers → database → consumers), storage and intervals, live values, issues, change history, links to codex/WebView/Grafana. |

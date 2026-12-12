@@ -52,6 +52,8 @@ func TestUITemplatesRender(t *testing.T) {
 		{"metadata", metadataPage{State: "all", Coverage: coverage{Total: 10, Fields: []fieldCoverage{{"site", 4, 2}, {"room", 10, 3}}}, Required: map[string]bool{"site": true}}},
 		{"metadata_field", metadataFieldPage{Field: "room", State: "all", Values: []facetValue{{"r1", 2}}, Similar: [][]facetValue{{{"Lab", 2}, {"lab", 1}}}}},
 		{"metric_detail", metricPage{Name: "m", Metadata: map[string]any{"site": "b"}}},
+		{"overview", overviewPage{Metrics: 10, Undecided: 2, Clients: 3, Answering: 2, Silent: 1, Errors: 1, Attention: []attentionItem{{Severity: "error", Title: "No recent data", Scope: "m", Href: "/metrics/m"}}, Changes: []*changeRecord{{ID: "c1", Summary: "s", Status: "failed", Time: "2026-10-05T10:00:00Z"}}}},
+		{"overview", overviewPage{MetricsError: true}},
 		{"combined", workshopPage{Combinators: []map[string]any{{"id": "transformer-c", "metrics": map[string]any{"x": map[string]any{"expression": map[string]any{"operation": "sum", "inputs": []any{"a", "b"}}}}}}, States: map[string]map[string]combinatorStatus{}, StateErrors: map[string]string{}}},
 		{"combinator_editor", combinatorEditorPage{Token: "transformer-c", Name: "x", Expression: `{"operation":"sum","inputs":["a"]}`, Existing: true, Unit: "W", Status: &combinatorStatus{LastError: "boom", WaitingFor: []string{"a"}, LastOutput: time.Now()}}},
 		{"combine_dialog", combineDialogPage{Transformers: []string{"transformer-c"}}},

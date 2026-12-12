@@ -14,7 +14,7 @@ scan answer with `202 Accepted` and a job placeholder.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/` | start page: [Problems](../usage/cluster-health.md) (see *Problems and jobs* below) |
+| GET | `/` | start page: [overview](../usage/overview.md) with counts, what needs attention, latest changes |
 | GET | `/nav/counts` | out-of-band badge for the sidebar (open errors); polled every minute |
 | GET | `/combined` | [combined metrics](../usage/metric-workshop.md#combined-metrics) of every transformer with worker state |
 
@@ -110,7 +110,7 @@ scan answer with `202 Accepted` and a job placeholder.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/?severity=&type=&scope=&owner=` (also `/cluster/health`) | issues and scan status; `scope` is `metric` or `client`, `owner` a client |
+| GET | `/problems?severity=&type=&scope=&owner=` (also `/cluster/health`) | issues and scan status; `scope` is `metric` or `client`, `owner` a client |
 | POST | `/cluster/health/scan` | start a scan now (job) |
 | DELETE | `/cluster/issues/<id>` | dismiss issue |
 | GET | `/jobs/<id>` | job status fragment |

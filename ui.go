@@ -395,9 +395,9 @@ func newUI(service *service, files fs.FS) (*ui, error) {
 				}
 			}
 			if len(q) == 0 {
-				return "/"
+				return "/problems"
 			}
-			return "/?" + q.Encode()
+			return "/problems?" + q.Encode()
 		},
 		"plural": func(noun string) string {
 			if strings.HasSuffix(noun, "y") {
@@ -453,7 +453,9 @@ func (u *ui) render(w http.ResponseWriter, r *http.Request, name, title string, 
 func (u *ui) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	p := strings.TrimSuffix(r.URL.Path, "/")
 	switch {
-	case (p == "" || p == "/cluster/health") && r.Method == http.MethodGet:
+	case p == "" && r.Method == http.MethodGet:
+		u.overview(w, r)
+	case (p == "/problems" || p == "/cluster/health") && r.Method == http.MethodGet:
 		u.issues(w, r)
 	case p == "/combined" && r.Method == http.MethodGet:
 		u.combined(w, r)
@@ -573,7 +575,7 @@ func writeJobRefresh(w http.ResponseWriter, r *http.Request, job backgroundJob) 
 	}
 	target := current.RequestURI()
 	switch {
-	case job.Label == "Health scan" && (current.Path == "/" || current.Path == "/cluster/health"):
+	case job.Label == "Health scan" && (current.Path == "/" || current.Path == "/problems" || current.Path == "/cluster/health"):
 		fmt.Fprintf(w, `<span hidden hx-get="%s" hx-trigger="load" hx-target="#content" hx-swap="morph:innerHTML"></span>`, template.HTMLEscapeString(target))
 	case job.Label == "Client discovery" && current.Path == "/clients":
 		fmt.Fprintf(w, `<span hidden hx-get="%s" hx-trigger="load" hx-target="#client-results" hx-select="#client-results" hx-swap="morph:outerHTML"></span>`, template.HTMLEscapeString(target))

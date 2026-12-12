@@ -1,6 +1,6 @@
 # Problems
 
-**Problems** (`/`, the start page; `/cluster/health` still works) shows what
+**Problems** (`/problems`; `/cluster/health` still works) shows what
 needs attention in metrics and clients. The findings of the **health scan** are stored as issue documents in
 the CouchDB database `issues`.
 

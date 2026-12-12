@@ -17,7 +17,7 @@
 <div class="severity-tabs" role="tablist">{{$p := .}}
   {{range $s := severityList}}<a role="tab" class="sev-tab sev-{{if $s}}{{$s}}{{else}}all{{end}}" {{if eq $s $p.Severity}}aria-selected="true"{{end}} href="{{healthURL $s $p.Type $p.Scope $p.Owner}}" hx-get="{{healthURL $s $p.Type $p.Scope $p.Owner}}" hx-target="#content" hx-push-url="true">
     {{if $s}}{{title $s}}{{else}}All{{end}} <span class="sev-count">{{index $p.SeverityCount $s}}</span></a>{{end}}
-  <form class="health-filters" hx-get="/" hx-target="#content" hx-push-url="true" hx-trigger="change">
+  <form class="health-filters" hx-get="/problems" hx-target="#content" hx-push-url="true" hx-trigger="change">
     <input type="hidden" name="severity" value="{{.Severity}}">
     <select class="form-select form-select-sm" name="type" aria-label="Issue type"><option value="">all types</option>{{$t := .Type}}{{range .Types}}<option value="{{.Value}}" {{if eq .Value $t}}selected{{end}}>{{.Value}} ({{.Count}})</option>{{end}}</select>
     <select class="form-select form-select-sm" name="scope" aria-label="Scope"><option value="">metrics and clients</option><option value="metric" {{if eq .Scope "metric"}}selected{{end}}>metrics</option><option value="client" {{if eq .Scope "client"}}selected{{end}}>clients</option></select>

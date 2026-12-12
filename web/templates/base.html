@@ -36,7 +36,8 @@
     </form>
     <span hidden hx-get="/nav/counts" hx-trigger="load, every 60s" hx-swap="none"></span>
     <nav class="side-nav">
-      {{template "nav_link" (navItem "/" "^/($|cluster)" "Problems" "M3 12h4l3-7 4 14 3-7h4" "nav-count-problems")}}
+      {{template "nav_link" (navItem "/" "^/$" "Overview" "M3 12l9-8 9 8v8a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" "")}}
+      {{template "nav_link" (navItem "/problems" "^/(problems|cluster)" "Problems" "M3 12h4l3-7 4 14 3-7h4" "nav-count-problems")}}
       {{template "nav_link" (navItem "/metrics" "^/(metrics|workshop($|\\?))" "Metrics" "M4 5h16M4 10h16M4 15h10M4 20h7" "")}}
       {{template "nav_link" (navItem "/clients?kind=source" "^/(sources/|clients\\?kind=source|clients/source-)" "Sources" "M12 3v4m0 10v4M3 12h4m10 0h4M6 6l2.5 2.5m7 7L18 18M6 18l2.5-2.5m7-7L18 6" "")}}
       {{template "nav_link" (navItem "/clients?kind=db" "^/clients(\\?kind=db|/db-)" "Databases" "M4 6c0-3 16-3 16 0v12c0 3-16 3-16 0zM4 6c0 3 16 3 16 0" "")}}

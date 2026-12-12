@@ -1,10 +1,14 @@
 # Navigation
 
-The wizard is built around the five things an operator actually does:
+The start page **Overview** (`/`) shows the open problems, undecided metrics,
+answering clients and all metrics as four tiles, the errors and silent clients
+that need attention first, and the latest changes.
+
+Below it, the sidebar has the five things an operator actually does:
 
 | Task | Sidebar entry |
 | --- | --- |
-| Find out what is broken and why data is missing | **Problems** (start page, [Cluster Health](cluster-health.md)) |
+| Find out what is broken and why data is missing | **Problems** ([Cluster Health](cluster-health.md)) |
 | Find and check a metric; decide about new metrics (store or live-only) | **Metrics** ([Metric Library](metric-library.md)) |
 | Set up a source: its devices, paths or channels and their metrics | **Sources** ([Sources](sources.md)) |
 | See what a database stores and what it does not receive | **Databases** ([Clients](clients.md#databases)) |
