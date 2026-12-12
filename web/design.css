@@ -146,7 +146,8 @@ td, th, .kpi-value, .item-count, .sev-count, .issue-group-count { font-variant-n
 .issue-group-count, .item-count { background: none; color: var(--ink-3); padding: 0; font-weight: 500; }
 
 /* Steps: number as quiet text, not a dark disc */
-.step-no { width: auto; height: auto; background: none; color: var(--ink-3); font-weight: 600; font-size: 14px; }
+.step-no { display: inline; width: auto; height: auto; background: none; color: var(--ink-3); font-weight: 600; font-size: inherit; }
+code { color: var(--ink-2); background: #eef1f4; padding: 0 3px; border-radius: 3px; }
 .step-no::after { content: "."; }
 
 /* Buttons: one primary, the rest quiet */
@@ -223,6 +224,20 @@ details[open] > .issue-group-head::before { content: "›"; transform: rotate(90
 #catalog-results .decide-hint { margin: 12px; }
 .metric-inspector p, .metric-description { overflow-wrap: anywhere; }
 .metric-inspector { padding: 16px; }
+
+/* Store metrics: numbered sections on the page, only the table is a surface */
+.store-flow { max-width: 1100px; }
+.flow-step { margin-bottom: 40px; }
+.flow-step .section-title { margin: 0 0 12px; display: flex; align-items: baseline; gap: 8px; }
+.flow-step .section-note { margin-left: auto; }
+.load-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.load-line form { margin: 0; }
+.load-line .form-select { width: auto; min-width: 14rem; }
+.table-tools { display: flex; align-items: center; gap: 16px; margin-bottom: 10px; flex-wrap: wrap; }
+.table-tools input[type=search] { max-width: 18rem; }
+.interval-input { width: 6.5rem; }
+.factor-input { width: 4.5rem; }
+.save-row { padding: 0; }
 
 /* Folds: secondary content as quiet disclosure rows, not as boxes */
 .fold { border-top: 1px solid var(--line); }

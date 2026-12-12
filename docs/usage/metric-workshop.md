@@ -5,26 +5,28 @@
 **Store metrics** (`/workshop`) persists metrics in a database. It has no
 sidebar entry: it is opened by *Store in database…* in the selection bar (with
 the selection loaded) and by *Store its metrics…* on a source page. Storing is
-a sequence of three numbered steps. Step 1 chooses the metrics:
+a sequence of three numbered sections on one page. Step 1, *Which metrics?*,
+is one line:
 
 | Option | Metrics |
 | --- | --- |
-| *Selection from the catalog* | the current [selection](metric-library.md#selection) |
-| *All metrics of a source* | every metric whose `source` is the chosen source |
-| *Metrics of a combinator* | all metrics listed in the chosen `transformer-*` configuration |
+| *My selection (n)* | the current [selection](metric-library.md#selection) |
+| *or all of a source…* | every metric whose `source` is the chosen source |
+| *or a combinator…* | all metrics listed in the chosen `transformer-*` configuration |
 
 The loaded view is part of the URL (`/workshop?load=source|transformer&load_id=…`)
 and can be bookmarked.
 
 ## Persisting metrics in a database
 
-Step 2 shows the loaded metrics with how many can still be stored and how many
-are already stored (locked). The filter narrows the table, *hide stored
-metrics* hides the locked rows, and the header checkbox checks or unchecks all
-visible rows that can be stored. Each row shows source, unit, rate, state and
-the database that already stores the metric, plus editable `Interval min`,
-`Interval max` and `Factor`. Step 3 stays at the bottom of the window: choose
-the database, keep *Reconfigure the database afterwards*, and *Review…*.
+Step 2, *Check the intervals*, shows the loaded metrics with how many can
+still be stored and how many are already stored (locked). The filter narrows
+the table, *hide stored* hides the locked rows, and the header checkbox checks
+or unchecks all visible rows that can be stored. Each row shows the metric
+with its source below (and, when stored, the database), the declared rate, and
+the editable intervals *Finest* (`interval_min`), *Coarsest* (`interval_max`)
+and *Factor* (`interval_factor`). Step 3 follows the table: choose the
+database, keep *Reconfigure the database afterwards*, and *Review…*.
 
 Default intervals for metrics that are not yet stored follow the legacy wizard:
 

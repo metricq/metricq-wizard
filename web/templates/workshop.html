@@ -1,32 +1,28 @@
 {{define "workshop"}}
 <div class="page-head">
-  <div><a class="crumb" href="/metrics" hx-get="/metrics" hx-target="#content" hx-push-url="true">Metrics</a><h1>Store metrics</h1><div class="page-meta">Store metrics in a database: choose them, check the intervals, pick the database.</div></div>
+  <div><a class="crumb" href="/metrics" hx-get="/metrics" hx-target="#content" hx-push-url="true">Metrics</a><h1>Store metrics</h1></div>
 </div>
 
-<div>
-  <section class="panel step">
-    <div class="step-head"><span class="step-no">1</span><b>Choose the metrics</b></div>
-    <div class="load-options">
-      <div class="load-option">
-        <span class="load-label">Selection from the catalog</span>
-        <button class="btn btn-primary" type="button" data-load-selection="/workshop/selection" data-target="#workshop-metrics" {{if .FromSelection}}data-auto{{end}}>Load selection (<span data-selection-size>0</span>)</button>
-        <a class="small" href="/metrics" hx-get="/metrics" hx-target="#content" hx-push-url="true">select in the catalog →</a>
-      </div>
-      <form class="load-option" action="/workshop" hx-get="/workshop/metrics" hx-target="#workshop-metrics" hx-indicator="#workshop-loading">
+<div class="store-flow">
+  <section class="flow-step">
+    <h2 class="section-title"><span class="step-no">1</span>Which metrics?</h2>
+    <div class="load-line">
+      <button class="btn btn-outline-secondary" type="button" data-load-selection="/workshop/selection" data-target="#workshop-metrics" {{if .FromSelection}}data-auto{{end}}>My selection (<span data-selection-size>0</span>)</button>
+      <span class="text-secondary">or all of</span>
+      <form action="/workshop" hx-get="/workshop/metrics" hx-target="#workshop-metrics" hx-indicator="#workshop-loading">
         <input type="hidden" name="load" value="source">
-        <label class="load-label" for="load-source">All metrics of a source</label>
-        <select id="load-source" class="form-select" name="load_id" onchange="this.form.requestSubmit()"><option value="">Choose a source…</option>{{range .Sources}}<option value="{{index . "id"}}" {{if and (eq $.Load "source") (eq (index . "id") $.LoadID)}}selected{{end}}>{{index . "id"}}</option>{{end}}</select>
+        <select class="form-select" name="load_id" aria-label="All metrics of a source" onchange="this.form.requestSubmit()"><option value="">a source…</option>{{range .Sources}}<option value="{{index . "id"}}" {{if and (eq $.Load "source") (eq (index . "id") $.LoadID)}}selected{{end}}>{{index . "id"}}</option>{{end}}</select>
       </form>
-      <form class="load-option" action="/workshop" hx-get="/workshop/metrics" hx-target="#workshop-metrics" hx-indicator="#workshop-loading">
+      <span class="text-secondary">or</span>
+      <form action="/workshop" hx-get="/workshop/metrics" hx-target="#workshop-metrics" hx-indicator="#workshop-loading">
         <input type="hidden" name="load" value="transformer">
-        <label class="load-label" for="load-tr">Metrics of a combinator</label>
-        <select id="load-tr" class="form-select" name="load_id" onchange="this.form.requestSubmit()"><option value="">Choose a combinator…</option>{{range .Combinators}}<option value="{{index . "id"}}" {{if and (eq $.Load "transformer") (eq (index . "id") $.LoadID)}}selected{{end}}>{{index . "id"}}</option>{{end}}</select>
+        <select class="form-select" name="load_id" aria-label="Metrics of a combinator" onchange="this.form.requestSubmit()"><option value="">a combinator…</option>{{range .Combinators}}<option value="{{index . "id"}}" {{if and (eq $.Load "transformer") (eq (index . "id") $.LoadID)}}selected{{end}}>{{index . "id"}}</option>{{end}}</select>
       </form>
+      <span id="workshop-loading" class="htmx-indicator text-secondary"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Loading…</span>
     </div>
-    <div id="workshop-loading" class="htmx-indicator px-3 pb-3 text-secondary"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Loading metrics…</div>
   </section>
   <div id="workshop-metrics" {{if or .Query .Source .Load}}hx-get="/workshop/metrics?q={{urlquery .Query}}&source={{urlquery .Source}}&load={{urlquery .Load}}&load_id={{urlquery .LoadID}}" hx-trigger="load"{{end}}>
-    {{if or .Query .Source .Load}}<section class="panel step p-4 text-secondary"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Loading metrics…</section>{{end}}
+    {{if or .Query .Source .Load}}<p class="text-secondary"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Loading metrics…</p>{{end}}
   </div>
 </div>
 {{end}}
@@ -58,20 +54,20 @@
 
 {{define "workshop_metrics"}}
 <form method="post" action="/workshop/database" hx-post="/workshop/database" hx-target="#workshop-message">
-<section class="panel step">
-  <div class="step-head"><span class="step-no">2</span><b>Check the metrics and intervals</b>
-    <span class="ms-auto small text-secondary">{{len .Metrics}} loaded · {{.Storable}} can be stored{{if .Stored}} · {{.Stored}} already stored (locked){{end}}</span></div>
-  {{if .Metrics}}<div class="px-3 pb-2 d-flex gap-2 flex-wrap align-items-center">
-    <input class="form-control form-control-sm" type="search" placeholder="Filter…" data-filter-rows="#workshop-table tbody" style="max-width:18rem">
-    {{if .Stored}}<label class="form-check small mb-0"><input class="form-check-input" type="checkbox" data-hide-stored> <span class="form-check-label">hide stored metrics</span></label>{{end}}
-    <span class="small text-secondary">Intervals: Go durations (<code>40ms</code>, <code>40s</code>, <code>24h</code>); defaults follow the metric's rate.</span>
+<section class="flow-step">
+  <h2 class="section-title"><span class="step-no">2</span>Check the intervals
+    <span class="section-note">{{len .Metrics}} loaded · {{.Storable}} can be stored{{if .Stored}} · {{.Stored}} already stored{{end}}</span></h2>
+  {{if .Metrics}}<div class="table-tools">
+    <input class="form-control form-control-sm" type="search" placeholder="Filter…" data-filter-rows="#workshop-table tbody" aria-label="Filter metrics">
+    {{if .Stored}}<label class="form-check small mb-0"><input class="form-check-input" type="checkbox" data-hide-stored> <span class="form-check-label">hide stored</span></label>{{end}}
+    <span class="small text-secondary ms-auto">Durations like <code>40ms</code>, <code>40s</code>, <code>24h</code>; defaults follow the metric's rate.</span>
   </div>{{end}}
-  <div class="table-scroll"><table class="table table-hover align-middle mb-0 workshop-table" id="workshop-table"><thead><tr><th class="select-column"><input class="form-check-input" type="checkbox" data-check-all aria-label="Select all visible"></th><th>Metric</th><th>Source</th><th>Unit</th><th>Rate</th><th>State</th><th>Stored in</th><th>Interval min</th><th>Interval max</th><th>Factor</th></tr></thead><tbody>
-{{range .Metrics}}{{$historic := index .Metadata "historic"}}<tr class="{{if $historic}}row-stored{{end}}"><td class="select-column"><input class="form-check-input" type="checkbox" name="metric" value="{{.Name}}" {{if not $historic}}checked{{end}} {{if $historic}}disabled title="Already persisted metrics cannot be reassigned"{{end}}></td><td><a href="/metrics/{{path .Name}}" hx-get="/metrics/{{path .Name}}" hx-target="#content" hx-push-url="true">{{breakable .Name}}</a></td><td>{{index .Metadata "source"}}</td><td>{{index .Metadata "unit"}}</td><td class="small">{{with rateText .Metadata}}{{.}}{{end}}</td><td>{{template "lifecycle_chips" .Metadata}}</td><td>{{if .Database}}{{.Database}}{{else}}—{{end}}</td><td><input class="form-control form-control-sm" name="min.{{.Name}}" value="{{.Min}}" {{if $historic}}disabled{{end}}></td><td><input class="form-control form-control-sm" name="max.{{.Name}}" value="{{.Max}}" {{if $historic}}disabled{{end}}></td><td><input class="form-control form-control-sm" name="factor.{{.Name}}" type="number" value="{{.Factor}}" min="2" step="1" {{if $historic}}disabled{{end}} style="width:5rem"></td></tr>{{else}}<tr><td colspan="10" class="empty-state">No metrics found.</td></tr>{{end}}
-</tbody></table></div>
+  <div class="panel"><div class="table-scroll"><table class="table table-hover align-middle mb-0 workshop-table" id="workshop-table"><thead><tr><th class="select-column"><input class="form-check-input" type="checkbox" data-check-all aria-label="Select all visible"></th><th>Metric</th><th>Rate</th><th title="Interval of the finest aggregation level">Finest</th><th title="Interval of the coarsest aggregation level">Coarsest</th><th title="Factor between two aggregation levels">Factor</th></tr></thead><tbody>
+{{range .Metrics}}{{$historic := index .Metadata "historic"}}<tr class="{{if $historic}}row-stored{{end}}"><td class="select-column"><input class="form-check-input" type="checkbox" name="metric" value="{{.Name}}" {{if not $historic}}checked{{end}} {{if $historic}}disabled title="Already stored metrics cannot be moved"{{end}}></td><td><a href="/metrics/{{path .Name}}" hx-get="/metrics/{{path .Name}}" hx-target="#content" hx-push-url="true">{{breakable .Name}}</a><span class="d-block small text-secondary">{{index .Metadata "source"}}{{if $historic}} · stored{{with .Database}} in {{.}}{{end}}{{end}}</span></td><td class="small text-nowrap">{{with rateText .Metadata}}{{.}}{{else}}<span class="text-secondary">not declared</span>{{end}}</td><td><input class="form-control form-control-sm interval-input" name="min.{{.Name}}" value="{{.Min}}" aria-label="Finest interval" {{if $historic}}disabled{{end}}></td><td><input class="form-control form-control-sm interval-input" name="max.{{.Name}}" value="{{.Max}}" aria-label="Coarsest interval" {{if $historic}}disabled{{end}}></td><td><input class="form-control form-control-sm factor-input" name="factor.{{.Name}}" type="number" value="{{.Factor}}" min="2" step="1" aria-label="Factor" {{if $historic}}disabled{{end}}></td></tr>{{else}}<tr><td colspan="6" class="empty-state">No metrics found.</td></tr>{{end}}
+</tbody></table></div></div>
 </section>
-{{if .Storable}}<section class="panel step save-step">
-  <div class="step-head"><span class="step-no">3</span><b>Store the checked metrics</b></div>
+{{if .Storable}}<section class="flow-step">
+  <h2 class="section-title"><span class="step-no">3</span>Store the checked metrics</h2>
   <div class="save-row">
     <select class="form-select" name="database" required aria-label="Database"><option value="">Choose a database…</option>{{range .Databases}}<option {{if and (eq $.Load "database") (eq (index . "id") $.LoadID)}}selected{{end}}>{{index . "id"}}</option>{{end}}</select>
     <label class="form-check mb-0"><input class="form-check-input" type="checkbox" name="reconfigure" value="true" checked> <span class="form-check-label">Reconfigure the database afterwards</span></label>
