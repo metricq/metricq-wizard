@@ -22,7 +22,7 @@ back to the default.
 | `WIZARD_HEALTH_INTERVAL` | `15m` | Interval of the background [health scan](../usage/cluster-health.md) (Go duration); `0` disables it. On large installations use hours, see [Load of the health scan](deployment.md#load-of-the-health-scan) |
 | `WIZARD_RATE_CHECK_PER_SCAN` | `500` | How many stored metrics a full health scan checks for a sampling rate that differs from the metadata. The scan continues round-robin where the previous one stopped, so every metric is measured eventually (50,000 metrics at 500 per scan: all after 100 scans). `0` disables the check in the scan; the metric page and *Check this metric now* always measure |
 | `WIZARD_BACKLOG_THRESHOLD` | `10000` | Ready messages in a client's data queues from which a `backlog` issue is reported |
-| `WIZARD_USER_HEADER` | empty | Request header with the user name set by an authenticating proxy, used when the wizard does not authenticate itself |
+| `WIZARD_USER_HEADER` | empty | Request header with the user name set by an authenticating proxy (OAuth2 proxy, [Shibboleth](security.md#shibboleth-saml-in-apache)), used when the wizard does not authenticate itself; the wizard trusts it, so it must be reachable only through the proxy |
 
 Fixed values (not configurable yet): CouchDB and RPC request timeout 20 s, HTTP
 read timeout 15 s, write timeout 60 s, idle timeout 60 s.

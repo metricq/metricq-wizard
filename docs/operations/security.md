@@ -44,6 +44,74 @@ with `map $http_upgrade $connection_upgrade { default upgrade; '' close; }` in
 the `http` block. Make sure the wizard port is reachable only through the
 proxy.
 
+## Shibboleth (SAML) in Apache
+
+With an institutional login (for example DFN-AAI), Apache with `mod_shib`
+authenticates and passes the user name in a header; the wizard itself has no
+users configured and trusts `WIZARD_USER_HEADER`. Install the Shibboleth
+service provider (`libapache2-mod-shib` on Debian), register it with the
+identity provider as usual, and make sure `shibboleth2.xml` maps an attribute
+to `REMOTE_USER` (by default `eppn`, for example `alice@tu-dresden.de`).
+
+```apache
+<VirtualHost *:443>
+    ServerName wizard.example.org
+    # TLS settings as usual
+
+    # the Shibboleth handler is answered by mod_shib, not the wizard
+    ProxyPass        /Shibboleth.sso !
+    ProxyPass        / http://127.0.0.1:8080/ upgrade=websocket
+    ProxyPassReverse / http://127.0.0.1:8080/
+    # the wizard compares Origin with Host for writes
+    ProxyPreserveHost On
+
+    <Location />
+        AuthType shibboleth
+        ShibRequestSetting requireSession 1
+        # only operators: by user or by an attribute of the identity provider
+        Require shib-attr eppn alice@tu-dresden.de bob@tu-dresden.de
+        # Require shib-attr entitlement urn:mace:example.org:metricq-admin
+    </Location>
+
+    # health check and Prometheus without login (status and counts only)
+    <LocationMatch "^/(api/health|prometheus)$">
+        Require all granted
+    </LocationMatch>
+
+    # pass the Shibboleth user to the wizard; a header sent by the client is
+    # always removed first, so it cannot be forged
+    RequestHeader unset X-Wizard-User early
+    RewriteEngine On
+    RewriteCond %{LA-U:REMOTE_USER} (.+)
+    RewriteRule .* - [E=WIZARD_USER:%1]
+    RequestHeader set X-Wizard-User "%{WIZARD_USER}e" env=WIZARD_USER
+</VirtualHost>
+```
+
+and run the wizard with
+
+```bash
+LISTEN_ADDR=127.0.0.1:8080
+WIZARD_USER_HEADER=X-Wizard-User
+```
+
+`WIZARD_USERS` and `WIZARD_HTPASSWD` stay empty: configured users take
+precedence over the header. Things to keep in mind:
+
+- **Who may log in is decided in Apache** (`Require shib-attr …`), not in the
+  wizard. Without such a line every member of the federation gets full access.
+- **The wizard trusts the header.** It must listen only on `127.0.0.1` (or be
+  firewalled) so nobody can reach it without Apache.
+- **The recorded user** of every [change](../usage/changes.md) is the value of
+  `REMOTE_USER`, so choose a stable, readable attribute (`eppn` rather than a
+  persistent ID).
+- **Session expiry.** When the Shibboleth session has expired, requests that
+  the page sends in the background are redirected to the identity provider,
+  where the browser blocks them as cross-origin requests; the wizard then
+  says *The wizard is not reachable.* Reloading the page logs in again. The session length is set in
+  `shibboleth2.xml` (`<Sessions lifetime="28800" timeout="3600">`, in seconds).
+- Apache 2.4.47 or later is needed for `upgrade=websocket` (live charts).
+
 ## Users
 
 The user name is recorded with every [change](../usage/changes.md):
@@ -51,7 +119,7 @@ The user name is recorded with every [change](../usage/changes.md):
 | Setup | User name |
 | --- | --- |
 | Users configured in the wizard | the authenticated user |
-| `WIZARD_USER_HEADER` set (e.g. `X-Forwarded-User` from an OAuth2 proxy) | that header |
+| `WIZARD_USER_HEADER` set (e.g. `X-Forwarded-User` from an OAuth2 proxy, or [Shibboleth](#shibboleth-saml-in-apache)) | that header |
 | otherwise | the user of a forwarded basic auth header (nginx forwards `Authorization` by default; the wizard does not check the password) |
 | none of these | `anonymous` |
 
@@ -76,8 +144,8 @@ The user name is recorded with every [change](../usage/changes.md):
 
 ## Recommendations
 
-- Terminate TLS and authenticate in the reverse proxy (for example OAuth2
-  proxy or basic auth), and restrict access to operators.
+- Terminate TLS and authenticate in the reverse proxy (for example
+  Shibboleth, OAuth2 proxy or basic auth), and restrict access to operators.
 - Give the wizard its own RabbitMQ and CouchDB users with the
   [permissions it needs](configuration.md#required-permissions), not the admin
   account.
