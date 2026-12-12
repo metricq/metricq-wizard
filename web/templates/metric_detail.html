@@ -3,44 +3,59 @@
   <div>
     <a class="crumb" href="{{if .Back}}{{.Back}}{{else}}/metrics{{end}}" hx-get="{{if .Back}}{{.Back}}{{else}}/metrics{{end}}" hx-target="#content" hx-push-url="true" data-catalog-back>Metrics</a>
     <h1 class="metric-title">{{breakable .Name}}</h1>
-    <div class="page-meta">{{template "lifecycle_chips" .Metadata}}<label class="form-check mb-0"><input class="form-check-input" type="checkbox" data-select-metric="{{.Name}}"> <span class="form-check-label">in selection</span></label></div>
+    <div class="page-meta">
+      {{template "lifecycle_chips" .Metadata}}
+      {{if .Source}}<span>from <a href="{{clientURL .Source}}" hx-get="{{clientURL .Source}}" hx-target="#content" hx-push-url="true">{{.Source}}</a>{{if eq .SourceState "answering"}} <span class="badge text-bg-success">answering</span>{{else if eq .SourceState "silent"}} <span class="badge text-bg-danger">not answering</span>{{end}}</span>
+      <a href="#" hx-get="/metrics/{{path .Name}}/source-config" hx-target="#source-slot" hx-swap="innerHTML">find in configuration</a>{{else}}<span class="text-secondary">no source declared</span>{{end}}
+      <label class="form-check mb-0"><input class="form-check-input" type="checkbox" data-select-metric="{{.Name}}"> <span class="form-check-label">in selection</span></label>
+    </div>
   </div>
   <div class="page-actions">
-    {{if .Source}}<a class="btn btn-outline-secondary" href="/metrics/{{path .Name}}/definition?back={{urlquery .Back}}" hx-get="/metrics/{{path .Name}}/definition?back={{urlquery .Back}}" hx-target="#content" hx-push-url="true">Edit at source</a>{{end}}
-    {{if .WebviewURL}}<a class="btn btn-outline-secondary" href="{{.WebviewURL}}#.now-1h*now*{{.Name}}" target="_blank" rel="noopener">WebView ↗</a>{{end}}
-    {{if .CodexLink}}<a class="btn btn-outline-secondary" href="{{.CodexLink}}" target="_blank" rel="noopener">codex ↗</a>{{end}}
     <div class="dropdown">
-      <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Lifecycle</button>
+      <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">More</button>
       <form class="dropdown-menu dropdown-menu-end" hx-post="/metrics/{{path .Name}}/lifecycle" hx-target="#content">
+        {{if .Source}}<a class="dropdown-item" href="/metrics/{{path .Name}}/definition?back={{urlquery .Back}}" hx-get="/metrics/{{path .Name}}/definition?back={{urlquery .Back}}" hx-target="#content" hx-push-url="true">Edit at source</a>{{end}}
+        <button type="button" class="dropdown-item" hx-post="/metrics/{{path .Name}}/scan" hx-swap="none" hx-indicator="#scan-indicator" title="Runs the health checks for this metric only">Check this metric now</button>
+        {{if .WebviewURL}}<a class="dropdown-item" href="{{.WebviewURL}}#.now-1h*now*{{.Name}}" target="_blank" rel="noopener">Open in WebView ↗</a>{{end}}
+        {{if .CodexLink}}<a class="dropdown-item" href="{{.CodexLink}}" target="_blank" rel="noopener">Open in codex ↗</a>{{end}}
+        <hr class="dropdown-divider">
         {{if index .Metadata "archived"}}<button class="dropdown-item" name="action" value="unarchive">Unarchive</button>{{else}}<button class="dropdown-item" name="action" value="archive">Archive</button>{{end}}
         {{if index .Metadata "hidden"}}<button class="dropdown-item" name="action" value="unhide">Unhide</button>{{else}}<button class="dropdown-item" name="action" value="hide">Hide</button>{{end}}
         {{if not (hasKey .Metadata "historic")}}<button class="dropdown-item" name="action" value="live-only">Mark live-only</button>{{end}}
-        {{if not (index .Metadata "historic")}}<hr class="dropdown-divider"><button class="dropdown-item text-danger" name="action" value="delete">Delete metadata…</button>{{end}}
+        {{if not (index .Metadata "historic")}}<button class="dropdown-item text-danger" name="action" value="delete">Delete metadata…</button>{{end}}
       </form>
     </div>
     <a class="btn btn-primary" href="/metrics/{{path .Name}}/trace?back={{urlquery .Back}}" hx-get="/metrics/{{path .Name}}/trace?back={{urlquery .Back}}" hx-target="#content" hx-push-url="true">Trace dependencies</a>
   </div>
 </div>
-{{if .Issues}}<div class="alert alert-warning issue-strip" role="alert"><b>{{len .Issues}} open health {{if eq (len .Issues) 1}}issue{{else}}issues{{end}}:</b>
-  {{range .Issues}}<span class="badge {{if eq (index . "severity") "error"}}text-bg-danger{{else}}text-bg-warning{{end}}">{{index . "type"}}</span> {{end}}
-  <a class="alert-link" href="#metric-issues">details</a></div>{{end}}
+<div id="source-slot"></div>
+<span id="scan-indicator" class="htmx-indicator text-secondary small"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Checking this metric…</span>
+
+{{if .Issues}}<section class="metric-problems" id="metric-issues">
+  <h2 class="section-title">{{len .Issues}} {{if eq (len .Issues) 1}}problem{{else}}problems{{end}}</h2>
+  {{range .Issues}}{{template "issue_item" .}}{{end}}
+</section>{{end}}
+
 <div class="metric-tiles">
-  <section class="panel stat"><div class="stat-label">Last stored value</div>{{if .Historic}}<div class="stat-value" hx-get="/metrics/{{path .Name}}/lastvalue" hx-trigger="load" hx-swap="innerHTML"><span class="loading">Asking the history…</span></div>{{else}}<div class="stat-value text-secondary">Not stored</div><small class="text-secondary">Live only: see the live data below.</small>{{end}}</section>
-  <section class="panel stat"><div class="stat-label">Sampling rate</div>{{with rateText .Metadata}}<div class="stat-value">{{.}}</div>{{else}}<div class="stat-value text-secondary">Not declared</div>{{end}}{{if .Historic}}<div hx-get="/metrics/{{path .Name}}/rate" hx-trigger="load" hx-swap="innerHTML"><span class="loading">Measuring…</span></div>{{else}}<small class="text-secondary">Only stored metrics can be measured.</small>{{end}}</section>
-  <section class="panel stat"><div class="stat-label">Source</div>{{if .Source}}<div class="stat-value"><a href="{{clientURL .Source}}" hx-get="{{clientURL .Source}}" hx-target="#content" hx-push-url="true">{{.Source}}</a> {{if eq .SourceState "answering"}}<span class="badge text-bg-success">answering</span>{{else if eq .SourceState "silent"}}<span class="badge text-bg-danger">not answering</span>{{end}}</div>
-    <div class="stat-actions"><button class="btn btn-sm btn-outline-secondary" hx-get="/metrics/{{path .Name}}/source-config" hx-target="next .source-slot" hx-swap="innerHTML">Find in configuration</button><div class="source-slot mt-2"></div></div>{{else}}<div class="stat-value text-secondary">No source declared</div>{{end}}</section>
-  <section class="panel stat" hx-get="/metrics/{{path .Name}}/consumers" hx-trigger="load" hx-swap="outerHTML"><div class="stat-label">Consumers</div><div class="loading">Loading RabbitMQ bindings…</div></section>
+  <section class="panel stat"><div class="stat-label">Last stored value</div>{{if .Historic}}<div class="stat-value" hx-get="/metrics/{{path .Name}}/lastvalue" hx-trigger="load" hx-swap="innerHTML"><span class="loading">Asking the history…</span></div>{{else}}<div class="stat-value text-secondary">Not stored</div><small class="text-secondary">Live only.</small>{{end}}</section>
+  <section class="panel stat"><div class="stat-label">Sampling rate</div>{{with rateText .Metadata}}<div class="stat-value">{{.}}</div>{{else}}<div class="stat-value text-secondary">Not declared</div>{{end}}{{if .Historic}}<div hx-get="/metrics/{{path .Name}}/rate" hx-trigger="load" hx-swap="innerHTML"><span class="loading">Measuring…</span></div>{{end}}</section>
   <section class="panel stat" hx-get="/metrics/{{path .Name}}/storage" hx-trigger="load" hx-swap="outerHTML"><div class="stat-label">Storage</div><div class="loading">Checking database configurations…</div></section>
+  <section class="panel stat" hx-get="/metrics/{{path .Name}}/consumers" hx-trigger="load" hx-swap="outerHTML"><div class="stat-label">Consumers</div><div class="loading">Loading RabbitMQ bindings…</div></section>
 </div>
-<section class="panel live-panel" data-live-metric="{{.Name}}" data-live-unit="{{index .Metadata "unit"}}"><div class="panel-title"><b>Live data</b><span class="live-time">Waiting for data…</span></div><div class="live-value">—</div><div class="live-chart"></div></section>
-<section class="panel" id="metric-issues"><div class="panel-title"><b>Health</b><span><button class="btn btn-sm btn-outline-secondary" hx-post="/metrics/{{path .Name}}/scan" hx-swap="none" hx-indicator="#scan-indicator" hx-disabled-elt="this" title="Runs the health checks for this metric only">Check this metric now</button><span id="scan-indicator" class="htmx-indicator ms-2 text-secondary"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Checking…</span></span></div>
-{{range .Issues}}{{template "issue_item" .}}{{else}}<div class="list-item text-secondary">No open issues from the last scan. <a href="/problems" hx-get="/problems" hx-target="#content" hx-push-url="true">All problems</a></div>{{end}}</section>
-<section class="panel"><div class="panel-title"><b>Metadata</b><span class="small text-secondary">declared by the source</span></div>
+
+<section class="live-section" data-live-metric="{{.Name}}" data-live-unit="{{index .Metadata "unit"}}">
+  <div class="live-head"><h2 class="section-title">Live</h2><span class="live-value">—</span><span class="live-time">Waiting for data…</span></div>
+  <div class="live-chart"></div>
+</section>
+
+<section class="metric-meta">
+  <h2 class="section-title">Metadata <span class="section-note">declared by the source</span></h2>
   <table class="meta">{{range $key,$value := .Metadata}}{{if not (hasPrefix $key "_")}}<tr><td>{{$key}}</td><td>{{plain $value}}</td></tr>{{end}}{{end}}</table>
-  <details class="advanced"><summary>Internal fields</summary><table class="meta">{{range $key,$value := .Metadata}}{{if hasPrefix $key "_"}}<tr><td>{{$key}}</td><td><code>{{json $value}}</code></td></tr>{{end}}{{end}}</table></details></section>
+  <details class="fold mt-3"><summary>Internal fields</summary><table class="meta">{{range $key,$value := .Metadata}}{{if hasPrefix $key "_"}}<tr><td>{{$key}}</td><td><code>{{json $value}}</code></td></tr>{{end}}{{end}}</table></details>
+</section>
 {{end}}
-{{define "metric_consumers"}}<section class="panel stat"><div class="stat-label">Consumers</div><div class="stat-value">{{len .Consumers}}</div><div class="stat-list">{{range .Consumers}}<a href="/clients/{{path .}}" hx-get="/clients/{{path .}}" hx-target="#content" hx-push-url="true">{{.}}</a>{{else}}<span class="text-secondary">No client consumes this metric.</span>{{end}}</div></section>{{end}}
-{{define "metric_storage"}}<section class="panel stat"><div class="stat-label">Storage</div>{{if .Database}}<div class="stat-value">{{.Database}}</div><small class="text-secondary">Persisted; it cannot be deleted or changed to live-only.</small>{{else}}<div class="stat-value text-secondary">Not stored</div><small class="text-secondary">No database configuration lists this metric.</small>{{end}}</section>{{end}}
+{{define "metric_consumers"}}<section class="panel stat"><div class="stat-label">Consumers</div>{{if .Consumers}}<div class="stat-list">{{range .Consumers}}<a href="/clients/{{path .}}" hx-get="/clients/{{path .}}" hx-target="#content" hx-push-url="true">{{.}}</a>{{end}}</div>{{else}}<div class="stat-value text-secondary">None</div><small class="text-secondary">No client consumes this metric.</small>{{end}}</section>{{end}}
+{{define "metric_storage"}}<section class="panel stat"><div class="stat-label">Storage</div>{{if .Database}}<div class="stat-value"><a href="/clients/{{path .Database}}" hx-get="/clients/{{path .Database}}" hx-target="#content" hx-push-url="true">{{.Database}}</a></div><small class="text-secondary">Persisted; cannot be deleted or made live-only.</small>{{else}}<div class="stat-value text-secondary">Not stored</div><small class="text-secondary">No database lists this metric.</small>{{end}}</section>{{end}}
 
 {{define "issue_item"}}{{$e := explainIssue .}}<div class="issue-item">
   <div class="issue-head"><span class="badge {{if eq (index . "severity") "error"}}text-bg-danger{{else if eq (index . "severity") "warning"}}text-bg-warning{{else}}text-bg-light border{{end}}">{{index . "severity"}}</span> <b>{{$e.Title}}</b>{{if index . "first_seen"}} <small class="text-secondary">since {{when (printf "%v" (index . "first_seen"))}}</small>{{end}}</div>

@@ -54,7 +54,7 @@ func main() {
 		frontend = sub
 	}
 	assets := spaFiles(frontend, devFrontend)
-	for _, asset := range []string{"/workspace.js", "/workbench.js", "/app.css", "/design.css","/theme.css", "/live.js", "/combinator.js", "/topology.js", "/ui.js", "/metricq-logo.png"} {
+	for _, asset := range []string{"/workspace.js", "/workbench.js", "/app.css", "/design.css", "/theme.css", "/live.js", "/combinator.js", "/topology.js", "/ui.js", "/metricq-logo.png"} {
 		mux.Handle(asset, assets)
 	}
 	mux.Handle("/vendor/", assets)

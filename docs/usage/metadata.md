@@ -28,7 +28,7 @@ Fields listed in `WIZARD_REQUIRED_FIELDS` are marked *required*; the
 
 ## Correcting fields
 
-Open a metric from the catalog and choose **Edit at source**. For supported
+Open a metric from the catalog and choose **More → Edit at source**. For supported
 HTTP source definitions, this edits description and unit in the source's
 configuration, with review, backup, reconfiguration and a declaration check.
 See [Sources](sources.md#editing-a-metric-definition). Other types link to the

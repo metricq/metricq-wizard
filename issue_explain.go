@@ -91,7 +91,7 @@ func explainIssueAt(doc map[string]any, now time.Time) issueExplanation {
 			Title:   "Metadata incomplete",
 			Finding: "Missing: " + missing + ".",
 			Meaning: "The source declared the metric without these fields, so dashboards and alerts cannot show or filter by them.",
-			Action:  "Metadata belongs to the source: open the metric → Find in configuration (or Edit at source), add the fields and reconfigure the source.",
+			Action:  "Metadata belongs to the source: open the metric → find in configuration (or More → Edit at source), add the fields and reconfigure the source.",
 		}
 		if strings.Contains(missing, "source") {
 			e.Meaning = "No client declares this metric any more, or it was declared without a source. It may be a leftover of a removed source."

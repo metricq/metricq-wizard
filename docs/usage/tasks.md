@@ -11,7 +11,7 @@ grouped by the five sidebar entries ([Navigation](overview.md)). Tasks marked
 | See what is broken right now | **Problems** (scanned in the background; *Scan now* for a fresh result) |
 | Understand what a problem means and what to do | **Problems** → the group's explanation, or the metric page → *Health* |
 | See which clients cause the most problems | **Problems** → *By client* |
-| Check whether a fix helped | *Re-check* in Problems, or metric page → *Check this metric now* |
+| Check whether a fix helped | *Re-check* in Problems, or metric page → *More* → *Check this metric now* |
 | Dismiss a problem | **Problems** → *Dismiss* (the next scan recreates it if it persists) |
 | Alert on MetricQ problems | Prometheus scrapes `/prometheus` ([Monitoring](../operations/monitoring.md)) |
 
@@ -23,11 +23,11 @@ grouped by the five sidebar entries ([Navigation](overview.md)). Tasks marked
 | Find out why a metric has no data | Metric page → *Trace dependencies* (sources, combinator inputs, workers, bindings) |
 | See which metrics and clients build on a metric | *Trace dependencies* → *Used by* |
 | Check its last value, rate, source, consumers, storage | Metric page tiles |
-| Jump to the config entry of its source | Metric page → *Source* → *Find in configuration* |
+| Jump to the config entry of its source | Metric page → *find in configuration* (next to the source) |
 | Decide about new metrics | **Metrics** → *Undecided* → select → *Store in database…* or *More → Mark live-only* |
 | Store all metrics of a source | Source page → *Store its metrics…* |
 | Archive, hide or delete metadata of metrics | Metric page → *Lifecycle*, or select several → *More* |
-| Edit a metric description or unit | Metric page → *Edit at source* (HTTP definitions; others: the source's workbench) |
+| Edit a metric description or unit | Metric page → *More* → *Edit at source* (HTTP definitions; others: the source's workbench) |
 | Open metrics in WebView or codex | Metric page or selection bar (needs `WIZARD_WEBVIEW_URL` / `WIZARD_CODEX_URL`) |
 | Rename a metric | *not yet supported* |
 

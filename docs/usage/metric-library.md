@@ -96,12 +96,26 @@ same way for that metric.
 
 ## Metric page
 
-`/metrics/<name>` is organised for checking a metric. The header has the
-name, lifecycle chips and *in selection* on the left, and the actions on the
-right: *Edit at source*, — if configured — *WebView* and *codex*, the
-*Lifecycle* menu (archive, hide, mark live-only, delete metadata) and
-*Trace dependencies* (primary). Open health issues of the metric show as a
-banner. Below, tiles answer the first questions:
+`/metrics/<name>` is organised for checking a metric, top to bottom. The
+header has the name, the lifecycle chips, the producing source with its
+discovery state (answering or not, linked to its workbench), *find in
+configuration* and *in selection*. On the right are *Trace dependencies*
+(primary) and *More*: *Edit at source*, *Check this metric now*, — if
+configured — *WebView* and *codex*, and the lifecycle actions (archive, hide,
+mark live-only, delete metadata).
+
+*find in configuration* ranks the entries of the source's configuration by how
+many parts of the metric name their keys and string values share (names are
+derived by each source, so this is a hint, not a proof) and links to the item
+in the source workbench. For a combined metric it links directly to the
+combinator entry. The result appears below the header.
+
+Open problems of the metric come next, only when there are any: the issues
+of the last [health scan](cluster-health.md), each with finding, meaning and
+what to do. *More → Check this metric now* runs the checks for this metric
+only ([Checking one metric](cluster-health.md#checking-one-metric)).
+
+Then one strip of facts:
 
 - **Last stored value** (stored metrics): the newest value from the history
   with its age, red if older than the metric's allowed age.
@@ -110,28 +124,21 @@ banner. Below, tiles answer the first questions:
   `interval`, and the rate measured from the stored data. A green badge means
   they match, red means they differ by more than a factor of 1.3
   ([how it is measured](cluster-health.md#sampling-rate)).
-- **Source**: the producing client with its discovery state (answering or
-  not), linked to its source page. *Find in
-  configuration* ranks the entries of the source's configuration by how many
-  parts of the metric name their keys and string values share (names are
-  derived by each source, so this is a hint, not a proof) and links to the
-  item editor of list and keyed entries. For a combined metric it links
-  directly to the combinator entry.
+- **Storage**: the first `db-*` configuration that lists the metric, linked
+  to the database page.
 - **Consumers**: clients whose data queue is bound to the metric (or to `#`)
   on the `metricq.data` exchange, loaded asynchronously from the RabbitMQ
   management API. Queue names are mapped back to client tokens
   (`<token>-<suffix>-data`, longest known token wins).
-- **Storage**: the first `db-*` configuration that lists the metric.
-- **Live data** (below the tiles):  a chart fed through the WebSocket `/api/live`. The
-  wizard subscribes a temporary sink (`<METRICQ_TOKEN>-live-<id>`) for the
-  metric and forwards each finite data point as `{"time": ms, "value": v}`.
-  The browser reconnects automatically.
-- **Health**: the open issues of this metric from the last
-  [health scan](cluster-health.md), each with finding, meaning and what to do.
-  *Check this metric now* runs the checks for this metric only
-  ([Checking one metric](cluster-health.md#checking-one-metric)).
+
+Below the facts:
+
+- **Live**: the current value and a chart fed through the WebSocket
+  `/api/live`. The wizard subscribes a temporary sink
+  (`<METRICQ_TOKEN>-live-<id>`) for the metric and forwards each finite data
+  point as `{"time": ms, "value": v}`. The browser reconnects automatically.
 - **Metadata**: the declared metadata as a table; internal fields (`_id`,
-  `_rev`) are collapsed. *Mark live-only* is offered only for undecided
+  `_rev`) are folded. *Mark live-only* is offered only for undecided
   metrics, *Delete metadata* only for non-historic metrics.
 
 ## Trace

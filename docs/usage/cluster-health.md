@@ -114,7 +114,7 @@ explanations and keeps the raw issue document under *raw issue*.
 
 ### Checking one metric
 
-*Re-check* in the list and *Check this metric now* on the metric page run the
+*Re-check* in the list and *More → Check this metric now* on the metric page run the
 metadata, history and combinator checks for that metric only, without a full
 scan, and reload the page. This is the quick way to see whether a fix worked.
 Issues of a metric whose metadata no longer exists are closed. It is refused
