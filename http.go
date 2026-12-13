@@ -5,11 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"io/fs"
 	"net"
 	"net/http"
 	"net/url"
-	"path"
 	"strings"
 )
 
@@ -41,30 +39,6 @@ func noCache(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		next.ServeHTTP(w, r)
-	})
-}
-
-func spaFiles(files fs.FS, dev bool) http.Handler {
-	server := http.FileServer(http.FS(files))
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if dev {
-			w.Header().Set("Cache-Control", "no-store")
-		}
-		name := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
-		if name == "." {
-			name = "index.html"
-		}
-		if info, err := fs.Stat(files, name); err == nil && !info.IsDir() {
-			server.ServeHTTP(w, r)
-			return
-		}
-		index, err := fs.ReadFile(files, "index.html")
-		if err != nil {
-			http.NotFound(w, r)
-			return
-		}
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		_, _ = w.Write(index)
 	})
 }
 

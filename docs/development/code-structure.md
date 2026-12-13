@@ -45,15 +45,16 @@ ui_taxonomy.go       UI: metadata quality pages, Combine dialog
 source_definition.go HTTP metric-to-source mapping, config edit plan and declaration checks
 jobs.go              in-memory background jobs
 websocket.go         minimal RFC 6455 server (text, ping/pong, close)
-http.go              JSON helpers, static file handler, headers
+http.go              JSON helpers, headers
+static.go            static assets with content-hash URLs and caching headers
 ui.go                HTML UI: router, page handlers, health scan, topology edges and nodes
 web/templates/*.html Go templates, one file per page plus fragments
 web/*.js             live chart (uPlot), expression editor, topology graph (layered layout, pan/zoom, no library); ui.js: error toasts, the metric selection and the search dialog; workbench.js: list and table filters
 web/theme.css        MetricQ theme on top of Bootstrap (variables, sidebar shell, dialog)
 web/app.css          page structure and components
 web/design.css       visual rules, loaded last (type, colour, surfaces, status dots)
-web/vendor/          vendored Bootstrap, HTMX, idiomorph and uPlot with licences and SHA256SUMS
-scripts/             update-vendor.sh: pinned versions, --verify, --record
+web/vendor/          vendored Bootstrap, HTMX, idiomorph and uPlot with licences, VERSIONS and SHA256SUMS
+scripts/             update-vendor.sh: download the VERSIONS, --verify, --record, --latest
 tests/               Node regression tests for the expression editor and workspace.js (DOM stubs)
 docs/                this documentation (MkDocs, published by GitHub Pages)
 ```
@@ -116,8 +117,12 @@ CouchDB themselves.
 The UI is server-rendered HTML enhanced by HTMX, styled with Bootstrap 5.3 and
 the MetricQ theme (`web/theme.css`). There is no Node.js or npm step: Bootstrap,
 HTMX, the idiomorph extension and uPlot are vendored under `web/vendor/` and updated
-with `scripts/update-vendor.sh` (pinned versions; `--verify` checks
-`web/vendor/SHA256SUMS`). `base.html` loads Bootstrap CSS first, then `theme.css` (variables and
+with `scripts/update-vendor.sh`: the versions are pinned in
+`web/vendor/VERSIONS`, `--verify` checks `web/vendor/SHA256SUMS`, and
+`--latest` pins the newest release within each major version (it uses
+`npm view`; a weekly workflow opens a pull request with it, see
+[Testing](testing.md#continuous-integration)). Major versions are changed by
+hand in `VERSIONS`, followed by `--record`. `base.html` loads Bootstrap CSS first, then `theme.css` (variables and
 components Bootstrap compiles into literals) and `app.css` (page structure,
 panels, dialogs, topology and the few components Bootstrap does not provide).
 Class names that collide with Bootstrap were renamed (`.row` → `.fields`, `.lead` → `.subtitle`,

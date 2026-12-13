@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"html/template"
-	"io/fs"
 	"net/http"
 	"net/url"
 	"sort"
@@ -303,8 +302,10 @@ type combinatorEditorPage struct {
 	Status                        *combinatorStatus
 }
 
-func newUI(service *service, files fs.FS) (*ui, error) {
+func newUI(service *service, assets *staticAssets) (*ui, error) {
+	files := assets.files
 	funcs := template.FuncMap{
+		"asset": assets.url,
 		"withoutFilter": func(query, field string) string {
 			q, _ := url.ParseQuery(query)
 			q.Del(field)

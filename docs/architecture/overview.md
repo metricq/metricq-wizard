@@ -70,7 +70,13 @@ fragment; any other request gets the fragment wrapped in the `base` layout, so
 every URL can be opened directly. Navigation uses `hx-get` with
 `hx-push-url`. Static assets (`app.css`, `theme.css`, `vendor/…`, `live.js`,
 `combinator.js`, `topology.js`, …) are served from the embedded `web/`
-directory, or from `WEB_DIR` during development.
+directory, or from `WEB_DIR` during development (`static.go`). Templates
+reference them through `{{asset "/app.css"}}`, which appends a hash of the
+file's content (`/app.css?v=3f2a…`). A request with the current hash is
+cached for a year (`Cache-Control: private, max-age=31536000, immutable`);
+a new release changes the hash and so the URL. Requests without it are
+revalidated (`no-cache` with an ETag, 304 when unchanged). With `WEB_DIR`
+every file is read again on each request and sent with `no-store`.
 
 Every write is planned, reviewed and applied as a
 [change](../usage/changes.md) (`changes.go`, `operations.go`). Long-running

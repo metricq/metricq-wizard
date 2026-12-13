@@ -126,7 +126,7 @@ func TestSourceEditorHTTPFlow(t *testing.T) {
 	s, fake := testService(t)
 	fake.put("config", "source-http", httpSourceFixture())
 	fake.put("metadata", "elab.rack12.power", map[string]any{"source": "source-http"})
-	u, err := newUI(s, os.DirFS("web"))
+	u, err := newUI(s, newStaticAssets(os.DirFS("web"), false))
 	if err != nil {
 		t.Fatal(err)
 	}

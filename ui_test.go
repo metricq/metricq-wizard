@@ -12,7 +12,7 @@ import (
 )
 
 func TestUITemplatesRender(t *testing.T) {
-	u, err := newUI(&service{}, os.DirFS("web"))
+	u, err := newUI(&service{}, newStaticAssets(os.DirFS("web"), false))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -95,7 +95,7 @@ func TestUITemplatesRender(t *testing.T) {
 }
 
 func TestTopologyGraphMarkup(t *testing.T) {
-	u, err := newUI(&service{}, os.DirFS("web"))
+	u, err := newUI(&service{}, newStaticAssets(os.DirFS("web"), false))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -105,7 +105,7 @@ func TestTopologyGraphMarkup(t *testing.T) {
 	graph := topologyGraph{Edges: edges, Nodes: []topologyNode{{Token: "sink-x", Known: true}, {Token: "source-x", Declared: 9, Rate: 4, Known: true}}}
 	u.render(w, r, "client_dependencies", "Dependencies", clientsPage{Dependencies: edges, Graph: graph, DependencyTime: time.Now()})
 	body := w.Body.String()
-	if !strings.Contains(body, `<script src="/topology.js" defer></script>`) {
+	if !strings.Contains(body, `<script src="/topology.js?v=`) {
 		t.Fatal("base page does not load topology script")
 	}
 	match := regexp.MustCompile(`data-topology="([^"]+)"`).FindStringSubmatch(body)
@@ -180,7 +180,7 @@ func TestSourceClientWithoutConfigurationStillOffersCreation(t *testing.T) {
 	s, _ := testService(t)
 	db, _ := s.issueDBOrMemory()
 	_ = db.putDiscovered(context.Background(), "source-discovered", map[string]any{"hostname": "meter"})
-	u, err := newUI(s, os.DirFS("web"))
+	u, err := newUI(s, newStaticAssets(os.DirFS("web"), false))
 	if err != nil {
 		t.Fatal(err)
 	}

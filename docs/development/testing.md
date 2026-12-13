@@ -104,8 +104,17 @@ tag `v*` and every pull request.
   namespaces of the Ubuntu 24.04 runner, which the sandbox needs. On failure
   the job prints the container logs.
 - **image:** after both, builds the container image from the `Dockerfile`
-  and publishes it to `ghcr.io/metricq/metricq-wizard` (pull requests only
-  build it); see [Deployment](../operations/deployment.md#container).
+  and publishes it to `ghcr.io/metricq/metricq-wizard` from `main` and version
+  tags (pull requests and other branches only build it); see
+  [Deployment](../operations/deployment.md#container).
+
+`.github/workflows/update-vendor.yml` keeps the [vendored
+libraries](code-structure.md#frontend) current: every Monday (or on demand)
+it runs `scripts/update-vendor.sh --latest`, runs the Go and Node tests, and
+opens or updates the pull request from the branch `update-vendor`. Pull
+requests created with the workflow token start no other workflows, so it
+then dispatches `tests.yml` on that branch; its checks, including the browser
+tests, show on the pull request's commit.
 
 To reproduce the browser job next to a running development environment,
 start the same services under another project name with other ports (a

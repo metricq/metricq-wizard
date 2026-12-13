@@ -7,28 +7,28 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>{{if .Title}}{{.Title}} · {{end}}MetricQ Wizard</title>
-  <link rel="stylesheet" href="/vendor/bootstrap/bootstrap.min.css">
-  <link rel="stylesheet" href="/vendor/uplot/uPlot.min.css">
-  <link rel="stylesheet" href="/theme.css">
-  <link rel="stylesheet" href="/app.css">
-  <link rel="stylesheet" href="/design.css">
-  <script src="/vendor/bootstrap/bootstrap.bundle.min.js" defer></script>
-  <script src="/vendor/htmx/htmx.min.js" defer></script>
-  <script src="/vendor/idiomorph/idiomorph-ext.min.js" defer></script>
-  <script src="/vendor/uplot/uPlot.iife.min.js" defer></script>
-  <script src="/live.js" defer></script>
-  <script src="/combinator.js" defer></script>
-  <script src="/topology.js" defer></script>
-  <script src="/ui.js" defer></script>
-  <script src="/workspace.js" defer></script>
-  <script src="/workbench.js" defer></script>
+  <link rel="stylesheet" href="{{asset "/vendor/bootstrap/bootstrap.min.css"}}">
+  <link rel="stylesheet" href="{{asset "/vendor/uplot/uPlot.min.css"}}">
+  <link rel="stylesheet" href="{{asset "/theme.css"}}">
+  <link rel="stylesheet" href="{{asset "/app.css"}}">
+  <link rel="stylesheet" href="{{asset "/design.css"}}">
+  <script src="{{asset "/vendor/bootstrap/bootstrap.bundle.min.js"}}" defer></script>
+  <script src="{{asset "/vendor/htmx/htmx.min.js"}}" defer></script>
+  <script src="{{asset "/vendor/idiomorph/idiomorph-ext.min.js"}}" defer></script>
+  <script src="{{asset "/vendor/uplot/uPlot.iife.min.js"}}" defer></script>
+  <script src="{{asset "/live.js"}}" defer></script>
+  <script src="{{asset "/combinator.js"}}" defer></script>
+  <script src="{{asset "/topology.js"}}" defer></script>
+  <script src="{{asset "/ui.js"}}" defer></script>
+  <script src="{{asset "/workspace.js"}}" defer></script>
+  <script src="{{asset "/workbench.js"}}" defer></script>
 </head>
 <body hx-ext="morph">
   <a class="skip-link" href="#content">Skip to content</a>
   <div class="shell">
   <aside class="sidebar offcanvas-md offcanvas-start" id="sidebar" tabindex="-1" aria-label="Main navigation">
     <div class="sidebar-head">
-      <a class="brand" href="/" hx-get="/" hx-target="#content" hx-push-url="true"><img src="/metricq-logo.png" alt="" height="30"><span>MetricQ <b>Wizard</b></span></a>
+      <a class="brand" href="/" hx-get="/" hx-target="#content" hx-push-url="true"><img src="{{asset "/metricq-logo.png"}}" alt="" height="30"><span>MetricQ <b>Wizard</b></span></a>
       <button type="button" class="btn-close btn-close-white d-md-none" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Close navigation"></button>
     </div>
     <div class="side-search">

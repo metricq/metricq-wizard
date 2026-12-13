@@ -78,12 +78,12 @@ func newHandler(svc *service, cfg config) (http.Handler, error) {
 		sub, _ := fs.Sub(embedded, "web")
 		frontend = sub
 	}
-	assets := spaFiles(frontend, devFrontend)
+	assets := newStaticAssets(frontend, devFrontend)
 	for _, asset := range []string{"/workspace.js", "/workbench.js", "/app.css", "/design.css", "/theme.css", "/live.js", "/combinator.js", "/topology.js", "/ui.js", "/metricq-logo.png"} {
 		mux.Handle(asset, assets)
 	}
 	mux.Handle("/vendor/", assets)
-	uiHandler, err := newUI(svc, frontend)
+	uiHandler, err := newUI(svc, assets)
 	if err != nil {
 		return nil, fmt.Errorf("failed to initialize UI templates: %w", err)
 	}

@@ -39,7 +39,7 @@ func TestClientKindAndScope(t *testing.T) {
 }
 
 func TestSearchTemplate(t *testing.T) {
-	u, err := newUI(&service{}, os.DirFS("web"))
+	u, err := newUI(&service{}, newStaticAssets(os.DirFS("web"), false))
 	if err != nil {
 		t.Fatal(err)
 	}
