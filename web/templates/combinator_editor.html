@@ -19,7 +19,7 @@
 <label>Description<input class="form-control" name="description" value="{{.Description}}" placeholder="optional"></label>
 <label class="check"><input class="form-check-input" type="checkbox" name="reconfigure" value="true" checked> Reconfigure {{.Token}} afterwards</label>
 <textarea class="form-control" name="expression" hidden>{{.Expression}}</textarea><div class="expression-tree"></div>
-<div class="actions"><button class="btn btn-primary">Review…</button>{{if .Existing}}<button type="button" class="btn btn-danger" hx-delete="/workshop/combinators/{{path .Token}}/{{path .Name}}" hx-vals='{"config_hash":"{{.Hash}}"}' hx-target="#combinator-message">Delete…</button>{{end}}<span id="combinator-message"></span></div>
+<div class="actions"><button class="btn btn-primary">Review…</button>{{if .Existing}}<button type="button" class="btn btn-danger" hx-delete="/workshop/combinators/{{path .Token}}/{{path .Name}}" hx-vals='{"config_hash":"{{.Hash}}"}' hx-target="#combinator-message">{{icon "trash"}}Delete…</button>{{end}}<span id="combinator-message"></span></div>
 </form></section>{{end}}
 
 {{define "combinator_chip"}}{{if .LastError}}<span class="badge text-bg-danger" title="{{.LastError}}">error</span>{{else if .WaitingFor}}<span class="badge text-bg-light border" title="waiting for {{join .WaitingFor ", "}}">waiting</span>{{else}}<span class="badge text-bg-success">running</span>{{end}}{{end}}

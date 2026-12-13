@@ -2,8 +2,8 @@
 <div class="page-head"><div>{{if eq .Kind "source"}}<h1>Sources</h1><div class="page-meta">Open a source to edit its devices, paths or channels and choose its metrics.</div>
 {{else if eq .Kind "db"}}<h1>Databases</h1><div class="page-meta">Open a database to see which metrics it stores, and which of them it does not receive.</div>
 {{else}}<h1>Clients</h1><div class="page-meta">Sources, transformers, databases and sinks in one place.</div>{{end}}</div>
-  <div class="page-actions"><span id="client-job" class="align-self-center small"></span><button class="btn btn-outline-secondary" hx-post="/clients/discover" hx-target="#client-job">Refresh discovery</button>
-    <details class="action-menu"><summary class="btn btn-outline-secondary">Create client</summary><form hx-put="/clients" class="action-menu-panel"><label class="form-label small text-secondary mb-1" for="new-client-token">Token of the new client</label><input class="form-control" id="new-client-token" name="token" placeholder="sink-example" required maxlength="200"><button class="btn btn-primary mt-2">Review creation</button></form></details></div>
+  <div class="page-actions"><span id="client-job" class="align-self-center small"></span><button class="btn btn-outline-secondary" hx-post="/clients/discover" hx-target="#client-job">{{icon "refresh"}}Refresh discovery</button>
+    <details class="action-menu"><summary class="btn btn-outline-secondary">{{icon "plus"}}Create client</summary><form hx-put="/clients" class="action-menu-panel"><label class="form-label small text-secondary mb-1" for="new-client-token">Token of the new client</label><input class="form-control" id="new-client-token" name="token" placeholder="sink-example" required maxlength="200"><button class="btn btn-primary mt-2">Review creation</button></form></details></div>
 </div>
 <form id="client-filter" class="filter-form" action="/clients" hx-get="/clients" hx-target="#content" hx-swap="morph:innerHTML" hx-push-url="true" hx-trigger="input[event.target.type === 'search'] changed delay:250ms, change[event.target.type !== 'search'], submit" hx-sync="this:replace">
   <div class="filter-bar">
@@ -25,7 +25,7 @@
 </tbody></table></div></section>
 {{end}}
 {{define "client_dependencies"}}<div class="page-head"><div><h1>Topology</h1><div class="page-meta">How metrics flow from sources through transformers to databases and other consumers{{if not .DependencyTime.IsZero}} · {{len .Dependencies}} connections as of the health scan at {{.DependencyTime.Format "2006-01-02 15:04"}}{{end}}</div></div></div>
-<section class="panel">{{if .DependencyError}}<div class="dependency-error"><b>{{if .DependencyTime.IsZero}}No topology yet.{{else}}The last scan could not update the topology.{{end}}</b><span>{{.DependencyError}}</span><button class="btn btn-outline-secondary" hx-get="/clients/dependencies" hx-target="closest section" hx-swap="outerHTML">Retry</button></div>{{end}}{{if not .DependencyTime.IsZero}}{{if .Dependencies}}
+<section class="panel">{{if .DependencyError}}<div class="dependency-error"><b>{{if .DependencyTime.IsZero}}No topology yet.{{else}}The last scan could not update the topology.{{end}}</b><span>{{.DependencyError}}</span><button class="btn btn-outline-secondary" hx-get="/clients/dependencies" hx-target="#content">{{icon "refresh"}}Retry</button></div>{{end}}{{if not .DependencyTime.IsZero}}{{if .Dependencies}}
 <div class="topology" data-topology="{{json .Graph}}">
   <div class="topology-tools">
     <div class="btn-group btn-group-sm" role="group" aria-label="Edge weight">

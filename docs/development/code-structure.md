@@ -159,6 +159,14 @@ markup:
   titles, 18 dialog titles, 22 page titles, 28 overview figures. Bold is 600.
   `design.css` sets `small` and `code` to absolute sizes, because
   Bootstrap's relative `.875em` gave 11.4–12.25 px depending on the parent.
+- Icons are for finding things again, not decoration. The sidebar has one
+  line icon per entry, always with its label (Problems: alert circle,
+  Metrics: line chart, Sources: broadcast, Combined: Σ, All clients:
+  servers, Topology: connected nodes, Metadata quality: tag). Buttons use
+  only the fixed set of `icon` in `ui.go` — `plus` (create, add), `trash`
+  (delete, remove), `refresh` (reload, rescan, retry) before the text, and
+  `external` after the text of links that leave the wizard. Domain actions
+  (Trace, Reconfigure, Store, Combine, Review…) stay text only.
 - Pages do not jump: every page head is title, one line of `.page-meta` and
   its actions on the right (further actions go there too, e.g. as a
   `details.action-menu` with a dropdown form, never as an extra line), and

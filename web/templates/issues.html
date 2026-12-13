@@ -8,7 +8,7 @@
       · {{if .Scan.Interval}}every {{.Scan.Interval}}{{else}}scheduled scans disabled{{end}}
     </div>
   </div>
-  <div class="page-actions"><span id="health-job" class="align-self-center small"></span><button class="btn btn-outline-secondary" hx-post="/cluster/health/scan" hx-target="#health-job" hx-disabled-elt="this">Scan now</button></div>
+  <div class="page-actions"><span id="health-job" class="align-self-center small"></span><button class="btn btn-outline-secondary" hx-post="/cluster/health/scan" hx-target="#health-job" hx-disabled-elt="this">{{icon "refresh"}}Scan now</button></div>
 </div>
 {{if .Scan.Error}}<div class="alert alert-danger">Last scan failed: {{.Scan.Error}}</div>{{end}}
 {{if .Scan.HistoryUnavailable}}<div class="alert alert-warning">The history service is unavailable; history checks were skipped.</div>{{end}}

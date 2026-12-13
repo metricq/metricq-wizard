@@ -45,6 +45,11 @@ main { max-width: 1280px; padding: 32px 40px 96px; }
 /* Every list page has the same head (title, one line of meta, actions on
    the right), so its filter bar starts at the same height on every page. */
 .page-head .page-meta { min-height: 18px; }
+/* Button icons: a fixed small set (create, delete, reload, external), drawn
+   like the sidebar icons, before the text, in the text colour. */
+.btn-icon { width: 14px; height: 14px; margin: -2px 6px 0 -2px; vertical-align: middle; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* the external-link icon follows the text, as the usual ↗ does */
+.btn-icon:last-child:not(:first-child) { margin: -2px -2px 0 6px; opacity: .7; }
 .action-menu { position: relative; }
 .action-menu > summary { list-style: none; }
 .action-menu > summary::-webkit-details-marker { display: none; }

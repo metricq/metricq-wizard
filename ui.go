@@ -76,6 +76,24 @@ type metricPage struct {
 	Historic    bool
 }
 
+// buttonIcons is the fixed icon set for buttons, always shown before the
+// button's text: create, delete, reload, and links that leave the wizard.
+// Other actions have no icon (see docs/development/code-structure.md).
+var buttonIcons = map[string]string{
+	"plus":     "M12 5v14M5 12h14",
+	"trash":    "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3",
+	"refresh":  "M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5",
+	"external": "M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5",
+}
+
+func buttonIcon(name string) template.HTML {
+	path, ok := buttonIcons[name]
+	if !ok {
+		panic("unknown button icon " + name)
+	}
+	return template.HTML(`<svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="` + path + `"/></svg>`)
+}
+
 func pluralNoun(noun string) string {
 	if strings.HasSuffix(noun, "y") {
 		return strings.TrimSuffix(noun, "y") + "ies"
@@ -419,6 +437,7 @@ func newUI(service *service, assets *staticAssets) (*ui, error) {
 		},
 		"plural": pluralNoun,
 		// counted is "1 source" or "7 sources".
+		"icon": buttonIcon,
 		"counted": func(n int, noun string) string {
 			if n == 1 {
 				return "1 " + noun

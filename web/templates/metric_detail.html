@@ -16,13 +16,13 @@
       <form class="dropdown-menu dropdown-menu-end" hx-post="/metrics/{{path .Name}}/lifecycle" hx-target="#content">
         {{if .Source}}<a class="dropdown-item" href="/metrics/{{path .Name}}/definition?back={{urlquery .Back}}" hx-get="/metrics/{{path .Name}}/definition?back={{urlquery .Back}}" hx-target="#content" hx-push-url="true">Edit at source</a>{{end}}
         <button type="button" class="dropdown-item" hx-post="/metrics/{{path .Name}}/scan" hx-swap="none" hx-indicator="#scan-indicator" title="Runs the health checks for this metric only">Check this metric now</button>
-        {{if .WebviewURL}}<a class="dropdown-item" href="{{.WebviewURL}}#.now-1h*now*{{.Name}}" target="_blank" rel="noopener">Open in WebView ↗</a>{{end}}
-        {{if .CodexLink}}<a class="dropdown-item" href="{{.CodexLink}}" target="_blank" rel="noopener">Open in codex ↗</a>{{end}}
+        {{if .WebviewURL}}<a class="dropdown-item" href="{{.WebviewURL}}#.now-1h*now*{{.Name}}" target="_blank" rel="noopener">Open in WebView{{icon "external"}}</a>{{end}}
+        {{if .CodexLink}}<a class="dropdown-item" href="{{.CodexLink}}" target="_blank" rel="noopener">Open in codex{{icon "external"}}</a>{{end}}
         <hr class="dropdown-divider">
         {{if index .Metadata "archived"}}<button class="dropdown-item" name="action" value="unarchive">Unarchive</button>{{else}}<button class="dropdown-item" name="action" value="archive">Archive</button>{{end}}
         {{if index .Metadata "hidden"}}<button class="dropdown-item" name="action" value="unhide">Unhide</button>{{else}}<button class="dropdown-item" name="action" value="hide">Hide</button>{{end}}
         {{if not (hasKey .Metadata "historic")}}<button class="dropdown-item" name="action" value="live-only">Mark live-only</button>{{end}}
-        {{if not (index .Metadata "historic")}}<button class="dropdown-item text-danger" name="action" value="delete">Delete metadata…</button>{{end}}
+        {{if not (index .Metadata "historic")}}<button class="dropdown-item text-danger" name="action" value="delete">{{icon "trash"}}Delete metadata…</button>{{end}}
       </form>
     </div>
     <a class="btn btn-primary" href="/metrics/{{path .Name}}/trace?back={{urlquery .Back}}" hx-get="/metrics/{{path .Name}}/trace?back={{urlquery .Back}}" hx-target="#content" hx-push-url="true">Trace dependencies</a>

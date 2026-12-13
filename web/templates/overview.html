@@ -1,7 +1,7 @@
 {{define "overview"}}
 <div class="page-head">
   <div><h1>Overview</h1><div class="page-meta">{{if .Scan.LastSuccess.IsZero}}No health scan has completed since the wizard started.{{else}}Checked {{since .Scan.LastSuccess}} ago{{end}}{{if .Scan.Running}} · scan running{{end}}</div></div>
-  <div class="page-actions"><span id="scan-job" class="align-self-center small"></span><button class="btn btn-outline-secondary" hx-post="/cluster/health/scan" hx-target="#scan-job">Scan now</button></div>
+  <div class="page-actions"><span id="scan-job" class="align-self-center small"></span><button class="btn btn-outline-secondary" hx-post="/cluster/health/scan" hx-target="#scan-job">{{icon "refresh"}}Scan now</button></div>
 </div>
 
 <div class="kpis">
