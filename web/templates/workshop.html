@@ -29,7 +29,7 @@
 
 {{define "combined"}}
 <div class="page-head">
-  <div><h1>Combined metrics</h1><div class="page-meta">Metrics computed from other metrics by a combinator. To create one from a selection, select the inputs under Metrics and choose <b>Combine…</b>.</div></div>
+  <div><h1>Combined metrics</h1><div class="page-meta"><span>Metrics computed from other metrics by a combinator. To create one from a selection, select the inputs under Metrics and choose <b>Combine…</b>.</span></div></div>
 </div>
 {{with .Error}}<p class="text-danger">The combinator configurations could not be read: {{.}}</p>{{end}}
 {{range .Tokens}}

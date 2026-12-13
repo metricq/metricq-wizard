@@ -151,11 +151,21 @@ markup:
 - One primary button per area; header actions are secondary; removing is a
   red text link that opens the review.
 - Sentence case; no tracked uppercase labels. Tabular figures for numbers.
-- Spacing scale 4, 8, 12, 16, 24, 32, 48 px.
+- Spacing scale 4, 8, 12, 16, 24, 32, 48 px. Content inside a surface keeps
+  its padding (tables 8–10 px × 12 px, lists and panel text 12 × 16 px); no
+  text touches the edge of its surface.
+- Type scale in px: 12 small print (`small`, `.small`, `code`, badges,
+  table heads), 13 secondary text, 14 body text and buttons, 15 section
+  titles, 18 dialog titles, 22 page titles, 28 overview figures. Bold is 600.
+  `design.css` sets `small` and `code` to absolute sizes, because
+  Bootstrap's relative `.875em` gave 11.4–12.25 px depending on the parent.
+
 One scrollbar only: nothing inside a page scrolls vertically. Lists and
 tables grow with the page (long ones are paged on the server instead of
 being put into a scroll box), side panels are not sticky with their own
-scrolling, and text areas grow with their content (`field-sizing: content`,
+scrolling (the one exception is the metric inspector beside the metric
+list, which stays in view while the list scrolls), and text areas grow
+with their content (`field-sizing: content`,
 with a fallback in `workbench.js`). Only very wide tables may scroll
 horizontally (`.table-scroll`), and an open dialog scrolls instead of the
 page behind it.
