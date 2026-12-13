@@ -111,10 +111,17 @@ tag `v*` and every pull request.
 `.github/workflows/update-vendor.yml` keeps the [vendored
 libraries](code-structure.md#frontend) current: every Monday (or on demand)
 it runs `scripts/update-vendor.sh --latest`, runs the Go and Node tests, and
-opens or updates the pull request from the branch `update-vendor`. Pull
-requests created with the workflow token start no other workflows, so it
-then dispatches `tests.yml` on that branch; its checks, including the browser
-tests, show on the pull request's commit.
+opens or updates the pull request from the branch `update-vendor`. GitHub
+holds the pull request's own workflow runs of a pull request opened by the
+workflow token (*action required*, to approve on the pull request), so the
+workflow dispatches `tests.yml` on that branch itself; its checks, including
+the browser tests, show on the pull request's commit.
+
+Dependabot (`.github/dependabot.yml`) proposes updates weekly for the Go
+modules, the GitHub Actions, the `golang` build image in the `Dockerfile` and
+the MkDocs packages in `requirements-docs.txt`. `metricq-go` is pinned to a
+pseudo-version of its master branch, which Dependabot does not update; update
+it with `go get github.com/metricq/metricq-go@master`.
 
 To reproduce the browser job next to a running development environment,
 start the same services under another project name with other ports (a
