@@ -86,9 +86,6 @@ tbody tr:has(> td.select-column input[type="checkbox"]:not(:disabled)) { cursor:
 .live-value { font: 700 42px/1.1 ui-monospace, monospace; color: var(--bs-primary); margin: 12px 0; }
 
 /* Catalog */
-.catalog-search { margin-bottom: 18px; }
-.catalog-search, #client-filter { background: #fff; border: 1px solid var(--bs-border-color); border-radius: 8px; padding: 14px 18px; }
-#client-filter { margin-bottom: 18px; }
 .catalog-workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
 .catalog-workspace:has(.metric-inspector:not([hidden])) { grid-template-columns: minmax(0, 1fr) 310px; }
 /* in wide windows the details column is always there, so selecting a metric

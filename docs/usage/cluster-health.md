@@ -112,13 +112,16 @@ deletes the issue; the next scan recreates it if the problem persists.
 Pages read the open issues from memory, refreshed after every scan, re-check
 and dismiss; the issue database is not read on every keystroke of a search.
 
-The tabs *All / Error / Warning / Info* filter by severity and show the counts.
-*By client* on the right lists the clients by their errors, warnings and info
-issues — the source of a metric, or the client itself — and filters the page
-when clicked; clicking the active client again clears it. An active client or
-type filter is shown next to the tabs with × to clear it. The URL parameters
-`type`, `scope` (`metric` or `client`) and `owner` still work for links. The
-page considers at most 500 issues, errors first.
+The page has the common [filter bar](overview.md#filter-bar): *Filter
+problems…* matches the metric or client name and the source, and the tabs
+*All / Error / Warning / Info* filter by severity with the counts within that
+text filter. *By client* on the right lists the clients by their errors,
+warnings and info issues — the source of a metric, or the client itself — and
+filters the page when clicked; clicking the active client again clears it. An
+active client, type or scope filter is shown as a chip next to the result
+count, × removes it. The URL parameters `type`, `scope` (`metric` or
+`client`) and `owner` work for links. The page considers at most 500 issues,
+errors first.
 
 The explanations live in `issue_explain.go`; an issue type without an entry
 shows its type name and raw details. The metric page shows the same

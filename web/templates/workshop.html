@@ -32,22 +32,27 @@
   <div><h1>Combined metrics</h1><div class="page-meta"><span>Metrics computed from other metrics by a combinator. To create one from a selection, select the inputs under Metrics and choose <b>Combine…</b>.</span></div></div>
 </div>
 {{with .Error}}<p class="text-danger">The combinator configurations could not be read: {{.}}</p>{{end}}
+{{if .Tokens}}<form id="combined-filter" class="filter-form" action="/combined" data-url-state onsubmit="return false">
+  <div class="filter-bar">
+    <input class="form-control filter-search" name="q" type="search" value="{{.Query}}" placeholder="Filter combined metrics…" aria-label="Filter combined metrics" autocomplete="off">
+    <div class="state-tabs" role="radiogroup" aria-label="State">
+      <input type="radio" class="btn-check" name="problems" id="combined-all" value="" {{if not .OnlyProblems}}checked{{end}}><label class="sev-tab" for="combined-all">All</label>
+      <input type="radio" class="btn-check" name="problems" id="combined-problems" value="1" {{if .OnlyProblems}}checked{{end}}><label class="sev-tab" for="combined-problems">With problems</label>
+    </div>
+  </div>
+</form>{{end}}
 {{range .Tokens}}
 <section class="combinator-block">
-  <form class="table-tools" hx-get="/combined/{{path .}}" hx-target="next .combined-rows" hx-swap="morph:outerHTML" hx-disinherit="hx-swap hx-target" hx-trigger="input delay:250ms, change, submit" hx-sync="this:replace">
+  <div class="table-tools">
     <h2 class="section-title m-0">{{.}} <a class="small fw-normal ms-2" href="{{clientURL .}}" hx-get="{{clientURL .}}" hx-target="#content" hx-swap="innerHTML" hx-push-url="true">client</a></h2>
-    <span class="d-flex gap-3 align-items-center ms-auto">
-      <label class="form-check small mb-0"><input class="form-check-input" type="checkbox" name="problems" value="1"> <span class="form-check-label">only with problems</span></label>
-      <input class="form-control form-control-sm" type="search" name="q" placeholder="Filter…" style="width:16rem" aria-label="Filter the combined metrics of {{.}}" autocomplete="off">
-      <a class="btn btn-sm btn-outline-secondary" href="/workshop/combinators/{{path .}}/_new" hx-get="/workshop/combinators/{{path .}}/_new" hx-target="#content" hx-swap="innerHTML" hx-push-url="true">+ New combined metric</a>
-    </span>
-  </form>
-  <div class="combined-rows" hx-get="/combined/{{path .}}" hx-trigger="load" hx-swap="outerHTML"><p class="text-secondary">Loading its metrics and worker states…</p></div>
+    <a class="btn btn-sm btn-outline-secondary ms-auto" href="/workshop/combinators/{{path .}}/_new" hx-get="/workshop/combinators/{{path .}}/_new" hx-target="#content" hx-swap="innerHTML" hx-push-url="true">+ New combined metric</a>
+  </div>
+  <div class="combined-rows" hx-get="/combined/{{path .}}" hx-include="#combined-filter" hx-trigger="load" hx-swap="outerHTML"><p class="text-secondary">Loading its metrics and worker states…</p></div>
 </section>
 {{else}}<p class="empty-state">No combinator configuration (<code>transformer-…</code>) exists. Create one under <a href="/clients" hx-get="/clients" hx-target="#content" hx-push-url="true">All clients</a>.</p>{{end}}
 {{end}}
 
-{{define "combined_metrics"}}<div class="combined-rows">
+{{define "combined_metrics"}}<div class="combined-rows" hx-get="/combined/{{path .Token}}" hx-include="#combined-filter" hx-trigger="input delay:250ms from:#combined-filter, change from:#combined-filter" hx-swap="outerHTML" hx-sync="this:replace" hx-disinherit="*">
 {{with .StateError}}<p class="text-secondary small">Worker states unavailable: {{.}}</p>{{end}}
 {{if .Rows}}<div class="panel"><div class="table-scroll"><table class="table table-hover align-middle mb-0">
   <thead><tr><th>Metric</th><th>Computed as</th><th>Unit</th><th>Worker</th><th></th></tr></thead>
@@ -61,8 +66,8 @@
 <div class="pager-row">
   <span class="text-secondary small">{{.First}}–{{.Last}} of {{.Total}}{{if ne .Total .All}} matching ({{.All}} defined){{end}}{{if .Problems}} · {{.Problems}} with problems{{end}}</span>
   <span class="d-flex gap-2">
-    {{if gt .Offset 0}}<button type="button" class="btn btn-sm btn-outline-secondary" hx-get="/combined/{{path .Token}}?q={{urlquery .Query}}{{if .OnlyProblems}}&problems=1{{end}}&offset={{.PrevOffset}}" hx-target="closest .combined-rows" hx-swap="outerHTML">← Previous</button>{{end}}
-    {{if ge .NextOffset 0}}<button type="button" class="btn btn-sm btn-outline-secondary" hx-get="/combined/{{path .Token}}?q={{urlquery .Query}}{{if .OnlyProblems}}&problems=1{{end}}&offset={{.NextOffset}}" hx-target="closest .combined-rows" hx-swap="outerHTML">Next →</button>{{end}}
+    {{if gt .Offset 0}}<button type="button" class="btn btn-sm btn-outline-secondary" hx-get="/combined/{{path .Token}}?offset={{.PrevOffset}}" hx-include="#combined-filter" hx-target="closest .combined-rows" hx-swap="outerHTML">← Previous</button>{{end}}
+    {{if ge .NextOffset 0}}<button type="button" class="btn btn-sm btn-outline-secondary" hx-get="/combined/{{path .Token}}?offset={{.NextOffset}}" hx-include="#combined-filter" hx-target="closest .combined-rows" hx-swap="outerHTML">Next →</button>{{end}}
   </span>
 </div>
 {{else if .All}}<p class="empty-state">No combined metric matches.</p>

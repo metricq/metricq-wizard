@@ -58,11 +58,22 @@
 
 {{define "changes"}}
 <div class="page-head">
-  <div><h1>Changes{{if .Token}} of {{.Token}}{{end}}</h1>
+  <div><h1>Changes</h1>
     <div class="page-meta">Everything changed through the wizard, with user, reason and reconfigure results; each can be rolled back.</div></div>
-  <div class="page-actions">{{if .Token}}<a class="btn btn-outline-secondary" href="/changes" hx-get="/changes" hx-target="#content" hx-push-url="true">All changes</a>{{end}}</div>
 </div>
-<section class="panel">{{template "change_table" .}}</section>
+<form id="change-filter" class="filter-form" action="/changes" hx-get="/changes" hx-target="#content" hx-swap="morph:innerHTML" hx-push-url="true" hx-trigger="input[event.target.type === 'search'] changed delay:250ms, change[event.target.type !== 'search'], submit" hx-sync="this:replace">
+  <div class="filter-bar">
+    <input class="form-control filter-search" id="change-search" name="q" type="search" value="{{.Query}}" placeholder="Filter changes…" aria-label="Filter changes by summary, reason, user or document" autocomplete="off">
+    <div class="state-tabs" role="radiogroup" aria-label="Outcome">{{$show := .Show}}{{range .States}}
+      <input type="radio" class="btn-check" name="show" id="change-show-{{or .Value "all"}}" value="{{.Value}}" {{if eq .Value $show}}checked{{end}}>
+      <label class="sev-tab" for="change-show-{{or .Value "all"}}">{{.Label}} <span class="sev-count">{{.Count}}</span></label>{{end}}
+    </div>
+  </div>
+  {{with .Token}}<input type="hidden" name="token" value="{{.}}">{{end}}
+</form>
+<section class="panel"><div class="results-head"><span class="results-count">{{if .Changes}}{{if ne (len .Changes) .All}}{{len .Changes}} of {{end}}{{counted .All "change"}}{{else}}No changes match{{end}}</span>
+  <span class="active-filters">{{with .Token}}<a class="filter-chip" href="/changes?q={{urlquery $.Query}}&amp;show={{urlquery $.Show}}" hx-get="/changes?q={{urlquery $.Query}}&amp;show={{urlquery $.Show}}" hx-target="#content" hx-push-url="true">client: {{.}} <span aria-hidden="true">×</span></a>{{end}}</span></div>
+{{template "change_table" .}}</section>
 {{end}}
 
 {{define "change_panel"}}<section class="panel"><div class="panel-title"><b>Changes</b><a href="/changes?token={{urlquery .Token}}" hx-get="/changes?token={{urlquery .Token}}" hx-target="#content" hx-push-url="true">All changes of {{.Token}} →</a></div>{{template "change_table" .}}</section>{{end}}

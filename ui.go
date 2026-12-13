@@ -75,12 +75,31 @@ type metricPage struct {
 	SourceState string
 	Historic    bool
 }
+
+func pluralNoun(noun string) string {
+	if strings.HasSuffix(noun, "y") {
+		return strings.TrimSuffix(noun, "y") + "ies"
+	}
+	return noun + "s"
+}
+
+// facetOption is a filter tab: its query value, label and match count.
+type facetOption struct {
+	Value, Label string
+	Count        int
+}
+
 type clientsPage struct {
-	Query, Show, Kind               string
-	Round                           *discoveryRound
-	Answering, Silent, Unconfigured int
-	Clients                         []uiClient
-	Dependencies                    []dependencyEdge
+	Query, Show, Kind string
+	// Noun names one listed client (source, database, client).
+	Noun  string
+	Round *discoveryRound
+	// States are the state tabs with the counts of the clients that match
+	// the search and type; All is the count of the first tab.
+	States       []facetOption
+	All          int
+	Clients      []uiClient
+	Dependencies []dependencyEdge
 	// Graph is what the topology graph draws: the edges and their clients.
 	Graph           topologyGraph
 	DependencyError string
@@ -188,10 +207,31 @@ type issuesPage struct {
 	Shown, Total                 int
 	Scan                         healthScanState
 	Severity, Type, Scope, Owner string
-	Types, Severities            []facetValue
-	SeverityCount                map[string]int
-	Owners                       []issueOwner
-	Error                        string
+	// Query filters by metric or client name and by source.
+	Query             string
+	Types, Severities []facetValue
+	SeverityCount     map[string]int
+	Owners            []issueOwner
+	Error             string
+}
+
+// With is the URL of the page with the current filters, changed by
+// key/value pairs (an empty value removes that filter).
+func (p issuesPage) With(pairs ...string) string {
+	values := map[string]string{"q": p.Query, "severity": p.Severity, "type": p.Type, "scope": p.Scope, "owner": p.Owner}
+	for i := 0; i+1 < len(pairs); i += 2 {
+		values[pairs[i]] = pairs[i+1]
+	}
+	q := url.Values{}
+	for k, v := range values {
+		if v != "" {
+			q.Set(k, v)
+		}
+	}
+	if len(q) == 0 {
+		return "/problems"
+	}
+	return "/problems?" + q.Encode()
 }
 
 // issueGroup collects the issues of one type and severity, so that the
@@ -377,11 +417,13 @@ func newUI(service *service, assets *staticAssets) (*ui, error) {
 			}
 			return "/problems?" + q.Encode()
 		},
-		"plural": func(noun string) string {
-			if strings.HasSuffix(noun, "y") {
-				return strings.TrimSuffix(noun, "y") + "ies"
+		"plural": pluralNoun,
+		// counted is "1 source" or "7 sources".
+		"counted": func(n int, noun string) string {
+			if n == 1 {
+				return "1 " + noun
 			}
-			return noun + "s"
+			return strconv.Itoa(n) + " " + pluralNoun(noun)
 		},
 		"since": func(t time.Time) string { return strings.TrimSuffix(agoText(time.Since(t)), " ago") },
 		"title": func(s string) string {
@@ -767,26 +809,36 @@ func (u *ui) clients(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	page := clientsPage{Query: q, Show: show, Kind: r.URL.Query().Get("kind"), Round: round}
-	for _, x := range all {
-		if x.Active {
-			page.Answering++
-		} else if x.Configured {
-			page.Silent++
-		}
-		if !x.Configured {
-			page.Unconfigured++
-		}
-		match := (q == "" || strings.Contains(strings.ToLower(x.ID), q)) && (page.Kind == "" || strings.HasPrefix(x.ID, page.Kind+"-"))
-		switch show {
+	page.Noun = map[string]string{"source": "source", "db": "database", "transformer": "transformer", "sink": "sink"}[page.Kind]
+	if page.Noun == "" {
+		page.Noun = "client"
+	}
+	page.States = []facetOption{{Value: "", Label: "All"}, {Value: "answering", Label: "Answering"}, {Value: "silent", Label: "Not answering"}, {Value: "unconfigured", Label: "No configuration"}}
+	inState := func(x uiClient, state string) bool {
+		switch state {
+		case "answering":
+			return x.Active
 		case "silent":
-			match = match && x.Configured && !x.Active
+			return x.Configured && !x.Active
 		case "unconfigured":
-			match = match && !x.Configured
+			return !x.Configured
 		}
-		if match {
+		return true
+	}
+	for _, x := range all {
+		if q != "" && !strings.Contains(strings.ToLower(x.ID), q) || page.Kind != "" && !strings.HasPrefix(x.ID, page.Kind+"-") {
+			continue
+		}
+		for i := range page.States {
+			if inState(x, page.States[i].Value) {
+				page.States[i].Count++
+			}
+		}
+		if inState(x, show) {
 			page.Clients = append(page.Clients, x)
 		}
 	}
+	page.All = page.States[0].Count
 	if r.Header.Get("HX-Target") == "client-results" {
 		u.render(w, r, "client_results", "Clients", page)
 	} else {
@@ -1160,10 +1212,20 @@ func (u *ui) source(w http.ResponseWriter, r *http.Request, rest string) {
 }
 func (u *ui) issues(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
-	page := issuesPage{Scan: u.service.scanStatus(), Severity: q.Get("severity"), Type: q.Get("type"), Scope: q.Get("scope"), Owner: q.Get("owner"), SeverityCount: map[string]int{}}
+	page := issuesPage{Scan: u.service.scanStatus(), Severity: q.Get("severity"), Type: q.Get("type"), Scope: q.Get("scope"), Owner: q.Get("owner"), Query: strings.TrimSpace(q.Get("q")), SeverityCount: map[string]int{}}
 	docs, err := u.service.openIssues(r.Context())
 	if err != nil {
 		page.Error = err.Error()
+	}
+	if page.Query != "" {
+		needle := strings.ToLower(page.Query)
+		matching := []map[string]any{}
+		for _, d := range docs {
+			if strings.Contains(strings.ToLower(fmt.Sprint(d["scope"])), needle) || strings.Contains(strings.ToLower(issueOwnerName(d)), needle) {
+				matching = append(matching, d)
+			}
+		}
+		docs = matching
 	}
 	page.Total = len(docs)
 	page.Issues, page.Types, page.Severities, page.Owners = filterIssues(docs, page.Severity, page.Type, page.Scope, page.Owner)

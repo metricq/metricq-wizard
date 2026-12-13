@@ -28,6 +28,11 @@ type changesPage struct {
 	Token   string
 	Changes []*changeRecord
 	Error   string
+	// Query and Show (""/"problems") filter the list; States are the tabs
+	// with their counts among the changes matching the query.
+	Query, Show string
+	States      []facetOption
+	All         int
 }
 
 // modal makes HTMX show the response in the dialog instead of the element
@@ -151,7 +156,7 @@ func (u *ui) reconfigureNow(w http.ResponseWriter, r *http.Request, token string
 func (u *ui) changesList(w http.ResponseWriter, r *http.Request) {
 	token := r.URL.Query().Get("token")
 	changes, err := u.service.changes(r.Context(), token, 200)
-	page := changesPage{Token: token, Changes: changes}
+	page := filterChanges(changes, token, strings.TrimSpace(r.URL.Query().Get("q")), r.URL.Query().Get("show"))
 	if err != nil {
 		page.Error = err.Error()
 	}
@@ -160,6 +165,35 @@ func (u *ui) changesList(w http.ResponseWriter, r *http.Request) {
 		name = "change_panel"
 	}
 	u.render(w, r, name, "Changes", page)
+}
+
+// filterChanges keeps the changes whose summary, reason, user or document
+// ids contain the query and, with show "problems", that did not end ok.
+func filterChanges(changes []*changeRecord, token, query, show string) changesPage {
+	page := changesPage{Token: token, Query: query, Show: show, Changes: []*changeRecord{},
+		States: []facetOption{{Value: "", Label: "All"}, {Value: "problems", Label: "With problems"}}}
+	needle := strings.ToLower(query)
+	for _, c := range changes {
+		if needle != "" {
+			text := []string{c.Summary, c.Reason, c.User}
+			for _, d := range c.Docs {
+				text = append(text, d.ID)
+			}
+			if !strings.Contains(strings.ToLower(strings.Join(text, "\n")), needle) {
+				continue
+			}
+		}
+		problem := c.OutcomeLevel() != "ok"
+		page.States[0].Count++
+		if problem {
+			page.States[1].Count++
+		}
+		if show != "problems" || problem {
+			page.Changes = append(page.Changes, c)
+		}
+	}
+	page.All = page.States[0].Count
+	return page
 }
 
 func (u *ui) changeDetail(w http.ResponseWriter, r *http.Request, id string) {

@@ -3,15 +3,22 @@
 {{else if eq .Kind "db"}}<h1>Databases</h1><div class="page-meta">Open a database to see which metrics it stores, and which of them it does not receive.</div>
 {{else}}<h1>Clients</h1><div class="page-meta">Sources, transformers, databases and sinks in one place.</div>{{end}}</div></div>
 <div class="client-toolbar"><button class="btn btn-outline-secondary" hx-post="/clients/discover" hx-target="#client-job">Refresh discovery</button><span id="client-job"></span><details><summary>Create client</summary><form hx-put="/clients" class="search-row"><label>Token<input class="form-control" name="token" placeholder="sink-example" required maxlength="200"></label><button class="btn btn-primary">Review creation</button></form></details></div>
-<form id="client-filter" class="search-row" action="/clients" hx-get="/clients" hx-target="#client-results" hx-swap="morph:outerHTML" hx-disinherit="hx-swap hx-target" hx-push-url="true" hx-trigger="submit, change[event.target.tagName === 'SELECT']" hx-sync="this:replace">
-<label class="grow">Find client<input class="form-control" id="client-search" name="q" type="search" value="{{.Query}}" placeholder="Client token…"></label>
-<label>Type<select class="form-select" name="kind" id="client-kind"><option value="">All types</option><option value="source" {{if eq .Kind "source"}}selected{{end}}>Source</option><option value="transformer" {{if eq .Kind "transformer"}}selected{{end}}>Transformer</option><option value="db" {{if eq .Kind "db"}}selected{{end}}>Database</option><option value="sink" {{if eq .Kind "sink"}}selected{{end}}>Sink</option></select></label>
-<label>State<select class="form-select" name="show" id="client-state"><option value="">All states</option><option value="silent" {{if eq .Show "silent"}}selected{{end}}>Configured, not answering</option><option value="unconfigured" {{if eq .Show "unconfigured"}}selected{{end}}>Without configuration</option></select></label><button class="btn btn-primary">Search</button>
+<form id="client-filter" class="filter-form" action="/clients" hx-get="/clients" hx-target="#content" hx-swap="morph:innerHTML" hx-push-url="true" hx-trigger="input[event.target.type === 'search'] changed delay:250ms, change[event.target.type !== 'search'], submit" hx-sync="this:replace">
+  <div class="filter-bar">
+    <input class="form-control filter-search" id="client-search" name="q" type="search" value="{{.Query}}" placeholder="Filter {{plural .Noun}}…" aria-label="Filter {{plural .Noun}} by token" autocomplete="off">
+    <div class="state-tabs" role="radiogroup" aria-label="State">{{$show := .Show}}{{range .States}}
+      <input type="radio" class="btn-check" name="show" id="show-{{or .Value "all"}}" value="{{.Value}}" {{if eq .Value $show}}checked{{end}}>
+      <label class="sev-tab" for="show-{{or .Value "all"}}">{{.Label}} <span class="sev-count">{{.Count}}</span></label>{{end}}
+    </div>
+  </div>
+  {{if eq .Kind "source" "db"}}<input type="hidden" name="kind" value="{{.Kind}}">{{else}}<details class="filter-more" {{if .Kind}}open{{end}}><summary>More filters</summary>
+    <select class="form-select form-select-sm" name="kind" aria-label="Type"><option value="">All types</option><option value="transformer" {{if eq .Kind "transformer"}}selected{{end}}>Transformers</option><option value="sink" {{if eq .Kind "sink"}}selected{{end}}>Sinks</option><option value="source">Sources</option><option value="db">Databases</option></select>
+  </details>{{end}}
 </form>
 {{template "client_results" .}}
 {{end}}
 {{define "client_results"}}
-<section class="panel client-results" id="client-results" data-client-list><div class="panel-title"><span>{{len .Clients}} clients</span><span>{{if .Round}}Last discovery {{when .Round.Time}} · {{.Answering}} answered{{else}}No discovery recorded yet{{end}}</span></div><div class="table-scroll"><table class="table table-hover align-middle mb-0 data-table"><thead><tr><th>Client</th><th>Type</th><th>Host</th><th>Last seen</th><th>State</th></tr></thead><tbody>
+<section class="panel client-results" id="client-results" data-client-list><div class="results-head"><span class="results-count">{{if .Clients}}{{if ne (len .Clients) .All}}{{len .Clients}} of {{end}}{{counted .All .Noun}}{{else}}No {{plural .Noun}} match{{end}}</span><span class="results-count ms-auto">{{if .Round}}Last discovery {{when .Round.Time}}{{else}}No discovery recorded yet{{end}}</span></div><div class="table-scroll"><table class="table table-hover align-middle mb-0 data-table"><thead><tr><th>Client</th><th>Type</th><th>Host</th><th>Last seen</th><th>State</th></tr></thead><tbody>
 {{range .Clients}}<tr data-client-token="{{.ID}}"><td><a href="{{clientURL .ID}}" hx-get="{{clientURL .ID}}" hx-target="#content" hx-push-url="true"><b>{{.ID}}</b></a><span class="metric-description">{{.Version}}</span></td><td>{{.Type}}</td><td>{{.Hostname}}</td><td>{{if .LastSeenTime}}{{when .LastSeenTime}}{{else}}Not seen{{end}}</td><td>{{if .Active}}<span class="badge text-bg-success">Answering</span>{{else if .Discovered}}<span class="badge text-bg-danger">Not answering</span>{{else}}<span class="badge text-bg-light border">Not discovered</span>{{end}}{{if not .Configured}} <span class="badge text-bg-light border">No configuration</span>{{end}}</td></tr>{{else}}<tr><td colspan="5" class="empty-state text-center text-secondary py-4">No clients match these filters.</td></tr>{{end}}
 </tbody></table></div></section>
 {{end}}
@@ -23,7 +30,7 @@
       <input type="radio" class="btn-check" name="topology-measure" id="topology-count" value="count" checked><label class="btn btn-outline-secondary" for="topology-count">Metrics</label>
       <input type="radio" class="btn-check" name="topology-measure" id="topology-rate" value="rate"><label class="btn btn-outline-secondary" for="topology-rate">Values per second</label>
     </div>
-    <input class="form-control form-control-sm topology-search" type="search" placeholder="Filter by client…" aria-label="Show only matching clients and their connections" value="{{.TopologyFilter}}">
+    <input class="form-control form-control-sm topology-search" type="search" placeholder="Filter clients…" aria-label="Show only matching clients and their connections" value="{{.TopologyFilter}}">
     <select class="form-select form-select-sm topology-flow" aria-label="Connections of the filtered clients">
       <option value="direct"{{if ne .TopologyFlow "chain"}} selected{{end}}>with direct connections</option>
       <option value="chain"{{if eq .TopologyFlow "chain"}} selected{{end}}>with the whole data flow</option>

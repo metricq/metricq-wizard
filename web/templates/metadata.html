@@ -1,6 +1,11 @@
 {{define "metadata"}}
 <div class="page-head"><div><h1>Metadata quality</h1><div class="page-meta">How completely the metadata fields are filled, and which values they have. Metadata is maintained at the sources.</div></div></div>
-<section class="panel"><form class="form catalog-form" hx-get="/metadata" hx-target="#content" hx-push-url="true" hx-trigger="change"><div class="facets"><label>History<select class="form-select" name="history">{{$history := .History}}{{range historyOptions}}<option value="{{.Value}}" {{if eq .Value $history}}selected{{end}}>{{.Label}}</option>{{end}}</select></label></div></form></section>
+<form class="filter-form" action="/metadata" hx-get="/metadata" hx-target="#content" hx-swap="morph:innerHTML" hx-push-url="true" hx-trigger="change"><div class="filter-bar">
+  <div class="state-tabs" role="radiogroup" aria-label="History">{{$history := .History}}{{range historyOptions}}
+    <input type="radio" class="btn-check" name="history" id="meta-history-{{.Value}}" value="{{.Value}}" {{if eq .Value $history}}checked{{end}}>
+    <label class="sev-tab" for="meta-history-{{.Value}}">{{.Label}}</label>{{end}}
+  </div>
+</div></form>
 {{if .Error}}<section class="panel"><div class="list-item error">{{.Error}}</div></section>{{end}}
 <section class="panel"><div class="panel-title"><b>Coverage</b><span>{{.Coverage.Total}} metrics</span></div>
 <div class="table-scroll"><table class="meta"><thead><tr><th>Field</th><th>Metrics with value</th><th></th><th>Distinct values</th><th></th></tr></thead><tbody>

@@ -15,7 +15,7 @@ metrics; corrections are made at the producing source.
 
 ## Coverage
 
-For the chosen history (All, Undecided, Stored, Live only) the page shows, per taxonomy field,
+For the history chosen in the tabs (All, Undecided, Stored, Live only) the page shows, per taxonomy field,
 
 - how many metrics have a value (absolute, percent and as a bar),
 - how many distinct values there are, linked to the [field page](#values-and-similar-values),

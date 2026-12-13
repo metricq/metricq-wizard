@@ -17,7 +17,7 @@ scan answer with `202 Accepted` and a job placeholder.
 | GET | `/` | start page: [overview](../usage/overview.md) with counts, what needs attention, latest changes |
 | GET | `/nav/counts` | out-of-band badge for the sidebar (open errors); polled every 15 s, after every page change and every non-GET request |
 | GET | `/search/quick?q=…&scope=…` | findings of the [search dialog](../usage/overview.md#search), grouped by kind; `scope` is `metric`, `source`, `db`, `combined` or `client` |
-| GET | `/combined` | [combined metrics](../usage/metric-workshop.md#combined-metrics): one section per transformer, each loading its table |
+| GET | `/combined?q=&problems=1` | [combined metrics](../usage/metric-workshop.md#combined-metrics): one filter bar, one section per transformer, each loading its table with the filter |
 | GET | `/combined/<token>?q=&problems=1&offset=` | fragment: one page (50) of a transformer's combined metrics with worker state; `problems=1` only those without worker or with a worker error |
 
 ## Metric Library
@@ -61,7 +61,7 @@ scan answer with `202 Accepted` and a job placeholder.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/clients?q=&show=&kind=` | Client Overview, filtered by token substring and kind (`source`, `db`, `transformer`, `sink`); `show` is `silent` (configured, not answering) or `unconfigured` |
+| GET | `/clients?q=&show=&kind=` | Client Overview, filtered by token substring and kind (`source`, `db`, `transformer`, `sink`); `show` is `answering`, `silent` (configured, not answering) or `unconfigured`; the tabs count within `q` and `kind` |
 | PUT | `/clients` | create empty configuration; form `token` |
 | POST | `/clients/discover` | discovery job |
 | GET | `/clients/dependencies` | topology graph and dependency table; `client` presets the filter, `flow=chain` shows the whole data flow |
@@ -105,7 +105,7 @@ scan answer with `202 Accepted` and a job placeholder.
 | Method | Path | Purpose |
 | --- | --- | --- |
 | POST | `/changes/pending/<id>` | apply a reviewed change; form `reason`, `reconfigure_token` (repeated) |
-| GET | `/changes?token=` | change list (`panel=1`: panel for client pages) |
+| GET | `/changes?token=&q=&show=` | change list; `q` searches summary, reason, user and document ids, `show=problems` keeps changes that did not end ok (`panel=1`: panel for client pages) |
 | GET | `/changes/<id>` | change details |
 | POST | `/changes/<id>/rollback` | review of the rollback |
 
@@ -113,7 +113,7 @@ scan answer with `202 Accepted` and a job placeholder.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/problems?severity=&type=&scope=&owner=` (also `/cluster/health`) | issues and scan status; `scope` is `metric` or `client`, `owner` a client |
+| GET | `/problems?q=&severity=&type=&scope=&owner=` (also `/cluster/health`) | issues and scan status; `q` matches metric or client name and source, `scope` is `metric` or `client`, `owner` a client |
 | POST | `/cluster/health/scan` | start a scan now (job) |
 | DELETE | `/cluster/issues/<id>` | dismiss issue |
 | GET | `/jobs/<id>` | job status fragment |

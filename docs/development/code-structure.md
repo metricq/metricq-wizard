@@ -159,6 +159,14 @@ markup:
   titles, 18 dialog titles, 22 page titles, 28 overview figures. Bold is 600.
   `design.css` sets `small` and `code` to absolute sizes, because
   Bootstrap's relative `.875em` gave 11.4–12.25 px depending on the parent.
+- List pages filter with the same bar (`form.filter-form` > `.filter-bar`:
+  `.filter-search`, `.state-tabs` of `.btn-check` radios with `.sev-count`,
+  then `details.filter-more`), no labels above the fields and no submit
+  button. It is a GET form that morphs `#content` (`hx-swap="morph:innerHTML"`,
+  so the search field keeps its focus) and pushes the URL; empty filters are
+  left out of it (`ui.js`). A form that refreshes parts itself instead sets
+  `data-url-state`. The result count and the active filters that are not in
+  the bar (`.filter-chip` with ×) form the `.results-head` below.
 
 One scrollbar only: nothing inside a page scrolls vertically. Lists and
 tables grow with the page (long ones are paged on the server instead of

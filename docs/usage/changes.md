@@ -94,8 +94,11 @@ summary, reason, status and reconfigure results. The status shown combines
 the record's `status` with the reconfigure answers: *applied*, *saved,
 reconfigure failed* (documents written, a client did not take them over),
 *reconfigured* or *reconfigure failed* (a plain reconfigure without
-documents), *failed* or *applying*. Client and source pages show
-the changes of their configuration. A change page shows all details, including
+documents), *failed* or *applying*. The [filter bar](overview.md#filter-bar)
+searches summary, reason, user and document names, and the tabs *All / With
+problems* show the changes that did not end ok; both look at the newest 200
+changes. Client and source pages show the changes of their configuration;
+*All changes of …* opens the list filtered to that client, shown as a chip. A change page shows all details, including
 the before/after diff of every document.
 
 | Field | Content |

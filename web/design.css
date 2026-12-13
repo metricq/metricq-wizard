@@ -57,7 +57,7 @@ b, strong { font-weight: 600; }
 td, th, .kpi-value, .item-count, .sev-count, .issue-group-count { font-variant-numeric: tabular-nums; }
 
 /* Surfaces: hairline, no shadow, small radius */
-.panel, .metric-inspector, .tile, .catalog-search, #client-filter, .load-option, .kpi {
+.panel, .metric-inspector, .tile, .load-option, .kpi {
   box-shadow: none !important; border: 1px solid var(--line); border-radius: 6px; background: var(--surface);
 }
 .panel + .panel, .step + .step, .issue-group + .issue-group, .combinator-panel + .combinator-panel { margin-top: 24px; }
@@ -188,11 +188,6 @@ code { color: var(--ink-2); background: #eef1f4; padding: 0 3px; border-radius: 
 .attention-dot { background: var(--warn); }
 .attention-dot.error { background: var(--bad); }
 .attention-dot.info { background: var(--idle); }
-.severity-tabs { margin-bottom: 24px; gap: 6px; }
-.active-filter { margin-left: 12px; font-size: 13px; color: var(--ink-3); display: inline-flex; gap: 6px; align-items: baseline; }
-.active-filter b { color: var(--ink); font-weight: 500; }
-.active-filter a { font-size: 16px; line-height: 1; padding: 0 4px; color: var(--ink-3); text-decoration: none; }
-.active-filter a:hover { color: var(--bad); }
 .health-grid { grid-template-columns: minmax(0, 1fr) 240px; gap: 48px; }
 .issue-groups { border-top: 1px solid var(--line); }
 .issue-groups .issue-group { border: 0 !important; border-bottom: 1px solid var(--line) !important; border-radius: 0; background: none; margin: 0; }
@@ -235,14 +230,21 @@ details[open] > .issue-group-head::before { content: "›"; transform: rotate(90
 .n-warning { color: var(--ink-2); } .n-warning::before { background: var(--warn); }
 .n-info { color: var(--ink-3); } .n-info::before { background: var(--idle); }
 
-/* Metric list: one search bar, no form box */
-.catalog-search { background: none !important; border: 0 !important; padding: 0; margin-bottom: 16px; }
-.catalog-bar { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
-.catalog-bar #metric-search { flex: 1 1 320px; max-width: 520px; }
-.catalog-bar .state-tabs { margin: 0 0 0 auto; }
-.catalog-extra { margin-top: 8px; font-size: 13px; }
-.catalog-extra > summary { color: var(--ink-3); cursor: pointer; display: inline-block; }
-.catalog-extra[open] > summary { color: var(--ink); margin-bottom: 4px; }
+/* Filter bar, the same on every list page: search field, state tabs with
+   counts and More filters; no form box, no labels above the fields, it
+   filters while typing. The results head below says how many match and shows
+   the active filters as removable chips. */
+.filter-form { margin-bottom: 16px; }
+.filter-bar { display: flex; align-items: center; gap: 12px 16px; flex-wrap: wrap; }
+.filter-search { flex: 1 1 280px; max-width: 440px; }
+.filter-bar .state-tabs, .filter-bar .form-check { margin: 0; }
+.filter-more { margin-top: 8px; font-size: 13px; }
+.filter-more > summary { color: var(--ink-3); cursor: pointer; display: inline-block; }
+.filter-more[open] > summary { color: var(--ink); margin-bottom: 4px; }
+.filter-more .form-select { width: auto; min-width: 12rem; }
+.results-head.bare { padding: 0 0 10px; border-bottom: 0; min-height: 0; }
+.filter-chip span { color: var(--ink-3); }
+.filter-chip:hover span { color: var(--bad); }
 #catalog-loading { display: none; }
 #catalog-loading.htmx-request { display: inline-block; margin-top: 8px; }
 .results-head { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-bottom: 1px solid var(--line); min-height: 48px; }

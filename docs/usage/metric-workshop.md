@@ -92,9 +92,11 @@ metric opens the editor (`/workshop/combinators/<token>/<metric>`).
 Each combinator loads its table separately (`/combined/<token>`), so the
 worker states are requested in parallel and an unreachable combinator
 (3 s timeout) delays only its own table. A table shows 50 metrics per page,
-sorted by name; *Filter…* (all words must occur in the name) and *only with
-problems* (no worker or a worker error, if the worker state is known) work on
-all metrics of the combinator.
+sorted by name. One [filter bar](overview.md#filter-bar) above all
+combinators filters every table: *Filter combined metrics…* (all words must
+occur in the name) and the tabs *All / With problems* (no worker or a worker
+error, if the worker state is known). The filter is kept in the URL
+(`/combined?q=&problems=1`).
 
 ### Creating from a selection
 

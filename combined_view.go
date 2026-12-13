@@ -109,11 +109,14 @@ func containsWords(text string, words []string) bool {
 type combinedOverview struct {
 	Tokens []string
 	Error  string
+	// Query and OnlyProblems preset the filter bar from ?q= and ?problems=1.
+	Query        string
+	OnlyProblems bool
 }
 
 func (u *ui) combined(w http.ResponseWriter, r *http.Request) {
 	tokens, err := u.service.couch.ids(r.Context(), "config", "transformer-")
-	page := combinedOverview{Tokens: tokens}
+	page := combinedOverview{Tokens: tokens, Query: r.URL.Query().Get("q"), OnlyProblems: r.URL.Query().Get("problems") == "1"}
 	if err != nil {
 		page.Error = err.Error()
 	}

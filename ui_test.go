@@ -122,6 +122,31 @@ func TestTopologyGraphMarkup(t *testing.T) {
 	}
 }
 
+func TestFilterChangesCountsTabsWithinTheQuery(t *testing.T) {
+	changes := []*changeRecord{
+		{ID: "1", Summary: "Edit source-a", Status: changeApplied},
+		{ID: "2", Summary: "Edit source-a", Status: changeFailed},
+		{ID: "3", Summary: "Edit db-b", Status: changeApplied, Docs: []docChange{{ID: "db-b"}}},
+	}
+	p := filterChanges(changes, "", "SOURCE-a", "problems")
+	if p.States[0].Count != 2 || p.States[1].Count != 1 || len(p.Changes) != 1 || p.Changes[0].ID != "2" {
+		t.Fatalf("tabs %+v, changes %d", p.States, len(p.Changes))
+	}
+	if p := filterChanges(changes, "", "db-b", ""); len(p.Changes) != 1 || p.All != 1 {
+		t.Fatalf("document ids should match: %+v", p)
+	}
+}
+
+func TestIssuesPageWithKeepsOtherFilters(t *testing.T) {
+	p := issuesPage{Query: "rabbit", Severity: "warning", Owner: "source-a"}
+	if got := p.With("owner", ""); got != "/problems?q=rabbit&severity=warning" {
+		t.Fatalf("remove owner: %s", got)
+	}
+	if got := (issuesPage{}).With(); got != "/problems" {
+		t.Fatalf("no filters: %s", got)
+	}
+}
+
 func TestMetricSourceRejectsMissingOrInvalidValues(t *testing.T) {
 	for _, metadata := range []map[string]any{
 		{},

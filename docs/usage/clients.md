@@ -146,6 +146,9 @@ the review) and opens the client page. Tokens must be non-empty, at most 200 cha
 contain `/`, `\`, NUL or line breaks; an existing configuration is never
 overwritten.
 
-The overview uses a full-width table with token search, client-kind and status
-filters. **Create client** is collapsed until needed. Source clients open their
+The overview (and **Sources** / **Databases**, which are the same list for
+one kind) uses the common [filter bar](overview.md#filter-bar): the token
+filter, the tabs *All / Answering / Not answering / No configuration* with
+their counts, and on *All clients* the type under *More filters*.
+**Create client** is collapsed until needed. Source clients open their
 [structured source view](sources.md) through the same client route.

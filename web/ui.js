@@ -56,6 +56,26 @@
     if (verb !== 'get' || detail.target?.id === 'content') refreshCounts();
   });
   window.addEventListener('popstate', refreshCounts);
+  // A filter form that updates parts of the page itself (data-url-state)
+  // keeps its filters in the address, so the filtered view can be reloaded
+  // and linked like the other list pages.
+  const keepFilterInURL = (event) => {
+    const form = event.target.closest?.('form[data-url-state]');
+    if (!form) return;
+    const params = new URLSearchParams();
+    for (const [key, value] of new FormData(form)) if (value) params.append(key, value);
+    const query = params.toString();
+    history.replaceState(history.state, '', form.getAttribute('action') + (query ? '?' + query : ''));
+  };
+  document.addEventListener('input', keepFilterInURL);
+  document.addEventListener('change', keepFilterInURL);
+  // Filter forms send only the filters that are set, so the pushed address
+  // stays short (/problems?severity=info, not ?q=&severity=info).
+  document.addEventListener('htmx:configRequest', (event) => {
+    if (!event.detail.elt.matches?.('form.filter-form')) return;
+    const params = event.detail.parameters;
+    for (const key of [...params.keys()]) if (params.getAll(key).every((v) => v === '')) params.delete(key);
+  });
   // Selections belong to this browser tab's task, not every future session.
   const KEY = 'metricq-wizard-task-selection';
   const load = () => {

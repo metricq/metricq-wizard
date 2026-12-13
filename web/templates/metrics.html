@@ -5,16 +5,16 @@
 
 {{define "catalog"}}
 <div id="catalog">
-<form id="catalog-form" class="catalog-search" action="/metrics" hx-get="/metrics/results" hx-target="#catalog-results" hx-swap="morph:outerHTML" hx-disinherit="hx-swap hx-target" hx-trigger="submit, input[event.target.type === 'search'] delay:300ms, change[event.target.tagName === 'SELECT' || event.target.type === 'radio' || event.target.type === 'checkbox']" hx-sync="this:replace" hx-indicator="#catalog-loading">
-  <div class="catalog-bar">
-    <input id="metric-search" class="form-control" name="q" value="{{.Query}}" placeholder="Search metrics…" type="search" aria-label="Search metrics" autocomplete="off">
+<form id="catalog-form" class="filter-form" action="/metrics" hx-get="/metrics/results" hx-target="#catalog-results" hx-swap="morph:outerHTML" hx-disinherit="hx-swap hx-target" hx-trigger="submit, input[event.target.type === 'search'] delay:300ms, change[event.target.tagName === 'SELECT' || event.target.type === 'radio' || event.target.type === 'checkbox']" hx-sync="this:replace" hx-indicator="#catalog-loading">
+  <div class="filter-bar">
+    <input id="metric-search" class="form-control filter-search" name="q" value="{{.Query}}" placeholder="Filter metrics…" type="search" aria-label="Filter metrics" autocomplete="off">
     <label class="form-check mb-0 text-nowrap"><input class="form-check-input" type="checkbox" name="mode" value="text" {{if eq .Mode "text"}}checked{{end}}> <span class="form-check-label">in descriptions</span></label>
     <div class="state-tabs" role="radiogroup" aria-label="History">{{$history := .History}}{{range historyOptions}}
       <input type="radio" class="btn-check" name="history" id="history-{{.Value}}" value="{{.Value}}" {{if eq .Value $history}}checked{{end}}>
       <label class="sev-tab" for="history-{{.Value}}">{{.Label}}</label>{{end}}
     </div>
   </div>
-  <details class="catalog-extra" data-catalog-filters><summary>More filters</summary><div id="catalog-filters">{{template "catalog_filters" .}}</div></details>
+  <details class="filter-more" data-catalog-filters><summary>More filters</summary><div id="catalog-filters">{{template "catalog_filters" .}}</div></details>
   <span id="catalog-loading" class="htmx-indicator small text-secondary"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Loading…</span>
 </form>
 <div class="catalog-workspace">

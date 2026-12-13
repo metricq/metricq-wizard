@@ -14,14 +14,21 @@
 {{if .Scan.HistoryUnavailable}}<div class="alert alert-warning">The history service is unavailable; history checks were skipped.</div>{{end}}
 {{if .Error}}<div class="alert alert-danger">{{.Error}}</div>{{end}}
 {{$p := .}}
-<div class="severity-tabs" role="tablist">
-  {{range $s := severityList}}<a role="tab" class="sev-tab sev-{{if $s}}{{$s}}{{else}}all{{end}}" {{if eq $s $p.Severity}}aria-selected="true"{{end}} href="{{healthURL $s $p.Type $p.Scope $p.Owner}}" hx-get="{{healthURL $s $p.Type $p.Scope $p.Owner}}" hx-target="#content" hx-push-url="true">
-    {{if $s}}{{title $s}}{{else}}All{{end}} <span class="sev-count">{{index $p.SeverityCount $s}}</span></a>{{end}}
-  {{if or .Type .Scope .Owner}}<span class="active-filter">only {{with .Owner}}<b>{{.}}</b>{{end}}{{with .Type}} <b>{{.}}</b>{{end}}{{with .Scope}} <b>{{.}}s</b>{{end}}
-    <a href="{{healthURL .Severity "" "" ""}}" hx-get="{{healthURL .Severity "" "" ""}}" hx-target="#content" hx-push-url="true" aria-label="Clear filter" title="Clear filter">×</a></span>{{end}}
-</div>
+<form id="issue-filter" class="filter-form" action="/problems" hx-get="/problems" hx-target="#content" hx-swap="morph:innerHTML" hx-push-url="true" hx-trigger="input[event.target.type === 'search'] changed delay:250ms, change[event.target.type !== 'search'], submit" hx-sync="this:replace">
+  <div class="filter-bar">
+    <input class="form-control filter-search" id="issue-search" name="q" type="search" value="{{.Query}}" placeholder="Filter problems…" aria-label="Filter problems by metric, client or source" autocomplete="off">
+    <div class="state-tabs" role="radiogroup" aria-label="Severity">{{range $s := severityList}}
+      <input type="radio" class="btn-check" name="severity" id="severity-{{or $s "all"}}" value="{{$s}}" {{if eq $s $p.Severity}}checked{{end}}>
+      <label class="sev-tab" for="severity-{{or $s "all"}}">{{if $s}}{{title $s}}{{else}}All{{end}} <span class="sev-count">{{index $p.SeverityCount $s}}</span></label>{{end}}
+    </div>
+  </div>
+  {{with .Type}}<input type="hidden" name="type" value="{{.}}">{{end}}{{with .Scope}}<input type="hidden" name="scope" value="{{.}}">{{end}}{{with .Owner}}<input type="hidden" name="owner" value="{{.}}">{{end}}
+</form>
 
 <div class="health-grid">
+  <div>
+  <div class="results-head bare"><span class="results-count">{{if .Shown}}{{if ne .Shown .Total}}{{.Shown}} of {{end}}{{counted .Total "problem"}}{{else}}No problems{{end}}</span>
+    <span class="active-filters">{{with .Owner}}<a class="filter-chip" href="{{$p.With "owner" ""}}" hx-get="{{$p.With "owner" ""}}" hx-target="#content" hx-push-url="true">client: {{.}} <span aria-hidden="true">×</span></a>{{end}}{{with .Type}}<a class="filter-chip" href="{{$p.With "type" ""}}" hx-get="{{$p.With "type" ""}}" hx-target="#content" hx-push-url="true">type: {{.}} <span aria-hidden="true">×</span></a>{{end}}{{with .Scope}}<a class="filter-chip" href="{{$p.With "scope" ""}}" hx-get="{{$p.With "scope" ""}}" hx-target="#content" hx-push-url="true">only {{.}}s <span aria-hidden="true">×</span></a>{{end}}</span></div>
   <div class="issue-groups">
     {{range .Groups}}<details class="issue-group" {{if or (eq .Severity "error") $p.Type}}open{{end}}>
       <summary class="issue-group-head" title="{{.Type}}">
@@ -42,13 +49,14 @@
           <button type="button" hx-delete="/cluster/issues/{{path .ID}}" hx-target="closest li" hx-swap="outerHTML" title="Delete the issue; the next scan recreates it if the problem persists">Dismiss</button>
         </div>
       </li>{{end}}</ul>
-      {{if .More}}<a class="issue-more" href="{{healthURL $p.Severity .Type $p.Scope $p.Owner}}" hx-get="{{healthURL $p.Severity .Type $p.Scope $p.Owner}}" hx-target="#content" hx-push-url="true">Show all {{.Count}} →</a>{{end}}
-    </details>{{else}}<p class="empty-line">No problems{{if or .Severity .Type .Scope .Owner}} match this filter{{end}}.</p>{{end}}
+      {{if .More}}<a class="issue-more" href="{{$p.With "type" .Type}}" hx-get="{{$p.With "type" .Type}}" hx-target="#content" hx-push-url="true">Show all {{.Count}} →</a>{{end}}
+    </details>{{else}}<p class="empty-line">No problems{{if or .Severity .Type .Scope .Owner .Query}} match this filter{{end}}.</p>{{end}}
     {{if gt .Shown (len .Issues)}}<p class="text-secondary small mt-2">Showing the first {{len .Issues}} of {{.Shown}} problems; narrow the filter to see the rest.</p>{{end}}
+  </div>
   </div>
   <aside class="by-client">
     <h2 class="section-title">By client</h2>
-    {{range .Owners}}<a class="by-client-row {{if eq .Name $p.Owner}}active{{end}}" href="{{if eq .Name $p.Owner}}{{healthURL $p.Severity $p.Type $p.Scope ""}}{{else}}{{healthURL $p.Severity $p.Type $p.Scope .Name}}{{end}}" hx-get="{{if eq .Name $p.Owner}}{{healthURL $p.Severity $p.Type $p.Scope ""}}{{else}}{{healthURL $p.Severity $p.Type $p.Scope .Name}}{{end}}" hx-target="#content" hx-push-url="true">
+    {{range .Owners}}{{$href := $p.With "owner" .Name}}{{if eq .Name $p.Owner}}{{$href = $p.With "owner" ""}}{{end}}<a class="by-client-row {{if eq .Name $p.Owner}}active{{end}}" href="{{$href}}" hx-get="{{$href}}" hx-target="#content" hx-push-url="true">
       <span class="by-client-name">{{.Name}}</span>
       <span class="by-client-counts">{{if .Errors}}<span class="n-error">{{.Errors}}</span>{{end}}{{if .Warnings}}<span class="n-warning">{{.Warnings}}</span>{{end}}{{if .Info}}<span class="n-info">{{.Info}}</span>{{end}}</span>
     </a>{{else}}<p class="empty-line small">No problems.</p>{{end}}

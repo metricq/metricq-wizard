@@ -126,7 +126,11 @@
     document.dispatchEvent(new Event('wizard:selection-refresh'));
   };
   document.addEventListener('htmx:afterSwap', event => {
-    if (event.detail.target.id === 'content') { dirty = false; initialize(content); content.focus({ preventScroll: true }); }
+    if (event.detail.target.id === 'content') {
+      dirty = false; initialize(content);
+      // a filter bar morphs the page while typing: keep the focus in its field
+      if (!content.contains(document.activeElement)) content.focus({ preventScroll: true });
+    }
     if (event.detail.target.id === 'catalog-results') {
       const filters = document.querySelector('[data-catalog-filters]');
       if (filters) { delete filters.dataset.loaded; if (filters.open) filters.dispatchEvent(new Event('toggle')); }
