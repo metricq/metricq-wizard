@@ -18,7 +18,8 @@ Everything else is under **More** (collapsed; it opens by itself when one of
 its pages is shown): **Changes** ([Changes and rollback](changes.md)), **All
 clients**, **Topology** and **Metadata quality** ([Metadata](metadata.md)).
 
-A red badge at *Problems* counts the open errors; it refreshes every minute.
+A red badge at *Problems* counts the open errors; it refreshes every 15 seconds, on every page change
+and after every action (dismiss, re-check, apply).
 On narrow screens the sidebar opens with the ☰ button.
 
 ## Search

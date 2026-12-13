@@ -45,6 +45,17 @@
     toast(message);
   });
   document.addEventListener('htmx:sendError', unanswered);
+  // The sidebar badges (open errors) follow every change and page change at
+  // once, not only the periodic poll: a dismissed issue, a re-check, a scan
+  // result shown on the problems page.
+  const refreshCounts = () => document.body.dispatchEvent(new CustomEvent('wizard:counts'));
+  document.addEventListener('htmx:afterRequest', (event) => {
+    const detail = event.detail;
+    if (!detail.successful || detail.pathInfo?.requestPath === '/nav/counts') return;
+    const verb = (detail.requestConfig?.verb || 'get').toLowerCase();
+    if (verb !== 'get' || detail.target?.id === 'content') refreshCounts();
+  });
+  window.addEventListener('popstate', refreshCounts);
   // Selections belong to this browser tab's task, not every future session.
   const KEY = 'metricq-wizard-task-selection';
   const load = () => {

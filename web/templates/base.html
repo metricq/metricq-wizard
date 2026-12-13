@@ -34,7 +34,7 @@
     <div class="side-search">
       <button type="button" id="global-search" class="side-search-button" data-open-search aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14zm5-2 4 4"/></svg><span>Search</span><kbd>Ctrl K</kbd></button>
     </div>
-    <span hidden hx-get="/nav/counts" hx-trigger="load, every 60s" hx-swap="none"></span>
+    <span hidden hx-get="/nav/counts" hx-trigger="load, every 15s, wizard:counts from:body" hx-swap="none"></span>
     <nav class="side-nav">
       {{template "nav_link" (navItem "/" "^/$" "Overview" "M3 12l9-8 9 8v8a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" "")}}
       {{template "nav_link" (navItem "/problems" "^/(problems|cluster)" "Problems" "M3 12h4l3-7 4 14 3-7h4" "nav-count-problems")}}
