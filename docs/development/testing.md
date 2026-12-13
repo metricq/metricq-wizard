@@ -120,8 +120,11 @@ the browser tests, show on the pull request's commit.
 Dependabot (`.github/dependabot.yml`) proposes updates weekly for the Go
 modules, the GitHub Actions, the `golang` build image in the `Dockerfile` and
 the MkDocs packages in `requirements-docs.txt`. `metricq-go` is pinned to a
-pseudo-version of its master branch, which Dependabot does not update; update
-it with `go get github.com/metricq/metricq-go@master`.
+pseudo-version of its master branch, which Dependabot does not update:
+`.github/workflows/update-metricq-go.yml` moves it to the newest master
+commit every Monday (or on demand), runs `go vet` and `go test`, opens or
+updates the pull request from the branch `update-metricq-go` and dispatches
+`tests.yml` on it, like the vendor workflow.
 
 To reproduce the browser job next to a running development environment,
 start the same services under another project name with other ports (a

@@ -1,0 +1,64 @@
+name: Update metricq-go
+
+# metricq-go has no tagged releases; go.mod pins a pseudo-version of its
+# master branch, which Dependabot does not update. Every Monday this moves
+# it to the newest master commit and opens or updates a pull request.
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Update metricq-go to the newest master commit
+        id: update
+        run: |
+          go get github.com/metricq/metricq-go@master
+          go mod tidy
+          if git diff --quiet -- go.mod go.sum; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            git diff -- go.mod
+          fi
+
+      - name: Quick checks
+        if: steps.update.outputs.changed == 'true'
+        run: |
+          go vet ./...
+          go vet -tags browser ./...
+          go test ./...
+
+      - name: Create pull request
+        id: pr
+        if: steps.update.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v8
+        with:
+          commit-message: Update metricq-go to the newest master commit
+          title: Update metricq-go to the newest master commit
+          body: |
+            Moves `github.com/metricq/metricq-go` to the newest commit of its master branch (`go get github.com/metricq/metricq-go@master`). The full test run, including the browser tests against a MetricQ development environment, is started on this branch by the workflow.
+          branch: update-metricq-go
+          delete-branch: true
+
+      # GitHub holds the pull request's own runs for approval; a dispatch
+      # runs right away, and its checks show on the PR's commit.
+      - name: Run the tests on the branch
+        if: steps.pr.outputs.pull-request-operation == 'created' || steps.pr.outputs.pull-request-operation == 'updated'
+        run: gh workflow run tests.yml --ref update-metricq-go

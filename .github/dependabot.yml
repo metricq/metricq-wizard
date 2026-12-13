@@ -1,7 +1,7 @@
 version: 2
 updates:
   # Go modules; metricq-go is pinned to a master pseudo-version, which
-  # Dependabot does not update
+  # Dependabot does not update: see workflows/update-metricq-go.yml
   - package-ecosystem: "gomod"
     directory: "/"
     schedule:
