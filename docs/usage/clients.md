@@ -150,5 +150,6 @@ The overview (and **Sources** / **Databases**, which are the same list for
 one kind) uses the common [filter bar](overview.md#filter-bar): the token
 filter, the tabs *All / Answering / Not answering / No configuration* with
 their counts, and on *All clients* the type under *More filters*.
-**Create client** is collapsed until needed. Source clients open their
+*Refresh discovery* and **Create client** (a small form that opens below
+the button) sit in the page head. Source clients open their
 [structured source view](sources.md) through the same client route.

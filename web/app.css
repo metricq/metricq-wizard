@@ -61,9 +61,6 @@ details.form summary { cursor: pointer; font-weight: 600; }
 .rule-form:not([data-action="ignore-issues"]) .for-ignore-issues { display: none; }
 .rule-form:not([data-action="persist"]) .for-persist { display: none; }
 .rule-form:not([data-intervals="fixed"]) .for-fixed { display: none; }
-.client-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
-.client-toolbar details form { margin-top: 12px; }
-.client-results { margin-top: 18px; }
 pre, .editor { background: #fff; color: #1b2a38; border: 1px solid var(--bs-border-color); border-radius: 7px; padding: 15px; white-space: pre-wrap; word-break: break-word; }
 .editor { width: 100%; min-height: 12rem; resize: none; font-size: 13px; line-height: 1.6; }
 /* One scrollbar only: text areas grow with their content instead of scrolling */

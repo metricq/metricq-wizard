@@ -1,5 +1,5 @@
 {{define "metrics"}}
-<div class="page-head"><div><h1>Metrics</h1></div></div>
+<div class="page-head"><div><h1>Metrics</h1><div class="page-meta">All metrics declared in MetricQ; select metrics to store or combine them.</div></div></div>
 {{template "catalog" .}}
 {{end}}
 
@@ -13,8 +13,8 @@
       <input type="radio" class="btn-check" name="history" id="history-{{.Value}}" value="{{.Value}}" {{if eq .Value $history}}checked{{end}}>
       <label class="sev-tab" for="history-{{.Value}}">{{.Label}}</label>{{end}}
     </div>
+    <details class="filter-more" data-catalog-filters><summary>More filters</summary><div id="catalog-filters">{{template "catalog_filters" .}}</div></details>
   </div>
-  <details class="filter-more" data-catalog-filters><summary>More filters</summary><div id="catalog-filters">{{template "catalog_filters" .}}</div></details>
   <span id="catalog-loading" class="htmx-indicator small text-secondary"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Loading…</span>
 </form>
 <div class="catalog-workspace">

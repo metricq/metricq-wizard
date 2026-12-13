@@ -159,9 +159,15 @@ markup:
   titles, 18 dialog titles, 22 page titles, 28 overview figures. Bold is 600.
   `design.css` sets `small` and `code` to absolute sizes, because
   Bootstrap's relative `.875em` gave 11.4–12.25 px depending on the parent.
+- Pages do not jump: every page head is title, one line of `.page-meta` and
+  its actions on the right (further actions go there too, e.g. as a
+  `details.action-menu` with a dropdown form, never as an extra line), and
+  `html` reserves the scrollbar's room (`scrollbar-gutter: stable`), so the
+  centred content does not shift between short and long pages.
 - List pages filter with the same bar (`form.filter-form` > `.filter-bar`:
   `.filter-search`, `.state-tabs` of `.btn-check` radios with `.sev-count`,
-  then `details.filter-more`), no labels above the fields and no submit
+  then `details.filter-more` as the bar's last item, which takes its own line
+  only when opened), no labels above the fields and no submit
   button. It is a GET form that morphs `#content` (`hx-swap="morph:innerHTML"`,
   so the search field keeps its focus) and pushes the URL; empty filters are
   left out of it (`ui.js`). A form that refreshes parts itself instead sets

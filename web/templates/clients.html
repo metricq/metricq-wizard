@@ -1,8 +1,10 @@
 {{define "clients"}}
 <div class="page-head"><div>{{if eq .Kind "source"}}<h1>Sources</h1><div class="page-meta">Open a source to edit its devices, paths or channels and choose its metrics.</div>
 {{else if eq .Kind "db"}}<h1>Databases</h1><div class="page-meta">Open a database to see which metrics it stores, and which of them it does not receive.</div>
-{{else}}<h1>Clients</h1><div class="page-meta">Sources, transformers, databases and sinks in one place.</div>{{end}}</div></div>
-<div class="client-toolbar"><button class="btn btn-outline-secondary" hx-post="/clients/discover" hx-target="#client-job">Refresh discovery</button><span id="client-job"></span><details><summary>Create client</summary><form hx-put="/clients" class="search-row"><label>Token<input class="form-control" name="token" placeholder="sink-example" required maxlength="200"></label><button class="btn btn-primary">Review creation</button></form></details></div>
+{{else}}<h1>Clients</h1><div class="page-meta">Sources, transformers, databases and sinks in one place.</div>{{end}}</div>
+  <div class="page-actions"><span id="client-job" class="align-self-center small"></span><button class="btn btn-outline-secondary" hx-post="/clients/discover" hx-target="#client-job">Refresh discovery</button>
+    <details class="action-menu"><summary class="btn btn-outline-secondary">Create client</summary><form hx-put="/clients" class="action-menu-panel"><label class="form-label small text-secondary mb-1" for="new-client-token">Token of the new client</label><input class="form-control" id="new-client-token" name="token" placeholder="sink-example" required maxlength="200"><button class="btn btn-primary mt-2">Review creation</button></form></details></div>
+</div>
 <form id="client-filter" class="filter-form" action="/clients" hx-get="/clients" hx-target="#content" hx-swap="morph:innerHTML" hx-push-url="true" hx-trigger="input[event.target.type === 'search'] changed delay:250ms, change[event.target.type !== 'search'], submit" hx-sync="this:replace">
   <div class="filter-bar">
     <input class="form-control filter-search" id="client-search" name="q" type="search" value="{{.Query}}" placeholder="Filter {{plural .Noun}}…" aria-label="Filter {{plural .Noun}} by token" autocomplete="off">
@@ -10,10 +12,10 @@
       <input type="radio" class="btn-check" name="show" id="show-{{or .Value "all"}}" value="{{.Value}}" {{if eq .Value $show}}checked{{end}}>
       <label class="sev-tab" for="show-{{or .Value "all"}}">{{.Label}} <span class="sev-count">{{.Count}}</span></label>{{end}}
     </div>
+    {{if eq .Kind "source" "db"}}<input type="hidden" name="kind" value="{{.Kind}}">{{else}}<details class="filter-more" {{if .Kind}}open{{end}}><summary>More filters</summary>
+      <select class="form-select form-select-sm" name="kind" aria-label="Type"><option value="">All types</option><option value="transformer" {{if eq .Kind "transformer"}}selected{{end}}>Transformers</option><option value="sink" {{if eq .Kind "sink"}}selected{{end}}>Sinks</option><option value="source">Sources</option><option value="db">Databases</option></select>
+    </details>{{end}}
   </div>
-  {{if eq .Kind "source" "db"}}<input type="hidden" name="kind" value="{{.Kind}}">{{else}}<details class="filter-more" {{if .Kind}}open{{end}}><summary>More filters</summary>
-    <select class="form-select form-select-sm" name="kind" aria-label="Type"><option value="">All types</option><option value="transformer" {{if eq .Kind "transformer"}}selected{{end}}>Transformers</option><option value="sink" {{if eq .Kind "sink"}}selected{{end}}>Sinks</option><option value="source">Sources</option><option value="db">Databases</option></select>
-  </details>{{end}}
 </form>
 {{template "client_results" .}}
 {{end}}
