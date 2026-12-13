@@ -28,7 +28,7 @@
       <option value="direct"{{if ne .TopologyFlow "chain"}} selected{{end}}>with direct connections</option>
       <option value="chain"{{if eq .TopologyFlow "chain"}} selected{{end}}>with the whole data flow</option>
     </select>
-    <span class="topology-hint">Click a client to open it · hover shows its connections · drag or scroll to move, Ctrl + scroll to zoom</span>
+    <span class="topology-hint">Click a client to highlight its connections, double-click to open it · drag or scroll to move, Ctrl + scroll to zoom</span>
     <div class="btn-group btn-group-sm ms-auto" role="group" aria-label="Zoom">
       <button type="button" class="btn btn-outline-secondary" data-zoom="in" aria-label="Zoom in">+</button>
       <button type="button" class="btn btn-outline-secondary" data-zoom="out" aria-label="Zoom out">−</button>

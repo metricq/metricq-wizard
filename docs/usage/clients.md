@@ -50,9 +50,12 @@ queues) are drawn dashed.
   `1/interval`). Metrics without a rate count as 0/s; their number is shown
   below the graph and in the table. Each client shows the total it sends (or,
   for consumers, receives) in the chosen measure.
-- **Click** a client to open its page (Ctrl-click: new tab); **hover** dims
-  everything not connected to it and shows what it declares, sends and
-  receives; hovering an edge shows its metrics and values per second.
+- **Hover** a client to dim everything not connected to it and see what it
+  declares, sends and receives; hovering an edge shows its metrics and values
+  per second. A **click** keeps a client's connections highlighted (framed)
+  after the pointer leaves, until the client or the background is clicked
+  again. A **double click** opens the client's page (Ctrl-click: new tab;
+  Enter on a focused client opens it as well).
 - **Move** by dragging or scrolling, **zoom** with Ctrl + scroll or the
   buttons; *Fit* shows the whole graph. Names are hidden when zoomed far out.
 - **Filter by client** shows only the clients whose token contains all typed

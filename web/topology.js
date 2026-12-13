@@ -1,7 +1,8 @@
 // Topology graph: the data flow between MetricQ clients as a layered graph,
 // sources on the left, transformers in between, databases and other
 // consumers on the right. Edge widths show the number of metrics or the
-// values per second; a click on a client opens its page.
+// values per second; a click on a client highlights its connections until the
+// next click, a double click opens its page.
 (() => {
   if (window.metricqTopologyScan) { window.metricqTopologyScan(document); return; }
   const NS = 'http://www.w3.org/2000/svg';
@@ -160,6 +161,7 @@
       size = layout(nodes, edges, (canvas.clientHeight || 600) / (canvas.clientWidth || 1200));
       edgeEls = edges.map(edgeElement);
       nodeLayer.replaceChildren(...nodes.map(nodeElement));
+      if (pinned) pin(nodes.some(n => n.token === pinned) ? pinned : null);
       applyMeasure();
       fit(true);
     }
@@ -234,6 +236,8 @@
     window.addEventListener('pointerup', () => { drag = null; svg.classList.remove('dragging'); });
     // a drag that ends on a client must not open it
     svg.addEventListener('click', event => { if (moved) { event.preventDefault(); event.stopPropagation(); moved = false; } }, true);
+    // a click on the background releases a pinned highlight
+    svg.addEventListener('click', event => { if (!event.target.closest('.topology-node')) pin(null); });
     container.querySelectorAll('[data-zoom]').forEach(button => button.addEventListener('click', () => {
       const w = canvas.clientWidth / 2, h = canvas.clientHeight / 2;
       if (button.dataset.zoom === 'in') zoomAt(1.3, w, h);
@@ -252,7 +256,16 @@
     };
     const esc = text => String(text).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
     const kindName = {source: 'source', transformer: 'transformer', db: 'database', sink: 'consumer'};
+    // a click pins a client's highlight until another click; hovering
+    // previews other clients meanwhile
+    let pinned = null;
+    const pin = token => {
+      pinned = token;
+      nodes.forEach(n => n.el.classList.toggle('pinned', n.token === token));
+      focus(token);
+    };
     const focus = token => {
+      token = token || (nodes.some(n => n.token === pinned) ? pinned : null);
       svg.classList.toggle('focused', !!token);
       const related = new Set([token]);
       edgeEls.forEach(p => {
@@ -271,13 +284,23 @@
         if (n.declared) lines.push(`declares ${number.format(n.declared)} metrics · ${rateText(n.rate)}`);
         if (s.ins.length) lines.push(`receives ${measureText(measure, s.inValue)} from ${s.ins.length} client${s.ins.length === 1 ? '' : 's'}`);
         if (s.outs.length) lines.push(`sends ${measureText(measure, s.outValue)} to ${s.outs.length} client${s.outs.length === 1 ? '' : 's'}`);
-        lines.push(n.known ? '<em>click to open the client</em>' : '<em>anonymous consumer, no client page</em>');
+        lines.push(n.known ? '<em>click to highlight, double-click to open the client</em>' : '<em>anonymous consumer, no client page</em>');
         show(event, lines.join('<br>'));
       });
       group.addEventListener('pointermove', event => { if (!tooltip.hidden) show(event, tooltip.innerHTML); });
       group.addEventListener('pointerleave', () => { focus(null); tooltip.hidden = true; });
       group.addEventListener('focus', () => focus(n.token));
       group.addEventListener('blur', () => focus(null));
+      group.addEventListener('click', event => {
+        // keyboard (Enter, detail 0) and modified clicks keep the link behaviour
+        if (event.detail === 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) return;
+        event.preventDefault();
+        pin(pinned === n.token ? null : n.token);
+      });
+      if (n.known) group.addEventListener('dblclick', event => {
+        event.preventDefault();
+        location.assign(group.getAttribute('href'));
+      });
     }
     function bindEdge(path) {
       const e = path.__edge;

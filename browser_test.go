@@ -464,13 +464,32 @@ func TestBrowserTopology(t *testing.T) {
 		}
 	}
 
-	// a click on the client opens its page
-	wait := page.MustWaitNavigation()
+	// a click highlights the client and stays on the graph; it lasts after
+	// the pointer leaves, until a click on the background
+	before := page.MustInfo().URL
 	page.MustElement(`a.topology-node.match`).MustClick()
+	page.Mouse.MustMoveTo(5, 5)
+	e.settle(page)
+	if page.MustInfo().URL != before {
+		t.Fatalf("a single click on %s navigated to %s", source, page.MustInfo().URL)
+	}
+	if !page.MustHas(`.topology-svg.focused a.topology-node.match.pinned`) {
+		t.Errorf("a click on %s does not keep its connections highlighted", source)
+	}
+	box := page.MustElement(".topology-svg").MustShape().Box()
+	page.Mouse.MustMoveTo(box.X+3, box.Y+box.Height-3)
+	page.Mouse.MustClick(proto.InputMouseButtonLeft)
+	if page.MustHas(".topology-node.pinned") || page.MustHas(".topology-svg.focused") {
+		t.Errorf("a click on the background keeps the highlight")
+	}
+
+	// a double click opens its page
+	wait := page.MustWaitNavigation()
+	page.MustElement(`a.topology-node.match`).MustDoubleClick()
 	wait()
 	e.settle(page)
 	if !strings.HasSuffix(page.MustInfo().URL, "/clients/"+source) {
-		t.Fatalf("click on %s opened %s", source, page.MustInfo().URL)
+		t.Fatalf("double click on %s opened %s", source, page.MustInfo().URL)
 	}
 	e.layoutIntact(page)
 
