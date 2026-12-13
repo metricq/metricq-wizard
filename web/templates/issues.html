@@ -28,13 +28,14 @@
         <span class="attention-dot {{.Severity}}" aria-label="{{.Severity}}"></span>
         <b>{{.Title}}</b><span class="issue-group-count">{{.Count}}</span>
       </summary>
-      <div class="issue-group-explain">{{with .Meaning}}<p>{{.}}</p>{{end}}{{with .Action}}<p><b>What to do:</b> {{.}}</p>{{end}}</div>
-      <ul class="issue-rows">{{range .Items}}<li>
+      <div class="issue-group-explain">{{with .Finding}}<p class="issue-shared-finding">{{.}}</p>{{end}}{{with .Meaning}}<p>{{.}}</p>{{end}}{{with .Action}}<p><b>What to do:</b> {{.}}</p>{{end}}</div>
+      {{$same := .Finding}}<ul class="issue-rows">{{range .Items}}<li>
         <div class="issue-row-main">
-          {{if .Client}}<a class="metric-name" href="{{clientURL .Scope}}" hx-get="{{clientURL .Scope}}" hx-target="#content" hx-push-url="true">{{.Scope}}</a> <span class="text-secondary small">client</span>
-          {{else}}<a class="metric-name" href="/metrics/{{path .Scope}}" hx-get="/metrics/{{path .Scope}}" hx-target="#content" hx-push-url="true">{{breakable .Scope}}</a>{{if ne .Owner "(no source)"}} <span class="text-secondary small">{{.Owner}}</span>{{end}}{{end}}
-          <div class="issue-finding">{{.Finding}}{{with .Since}} · since {{.}}{{end}}</div>
+          {{if .Client}}<a class="metric-name" href="{{clientURL .Scope}}" hx-get="{{clientURL .Scope}}" hx-target="#content" hx-push-url="true">{{.Scope}}</a> <span class="issue-owner">client</span>
+          {{else}}<a class="metric-name" href="/metrics/{{path .Scope}}" hx-get="/metrics/{{path .Scope}}" hx-target="#content" hx-push-url="true">{{breakable .Scope}}</a>{{if ne .Owner "(no source)"}} <span class="issue-owner">{{.Owner}}</span>{{end}}{{end}}
+          {{if not $same}}<div class="issue-finding">{{.Finding}}</div>{{end}}
         </div>
+        {{with .Since}}<span class="issue-since" title="first seen">since {{.}}</span>{{end}}
         <div class="issue-row-actions">
           {{if not .Client}}<a href="/metrics/{{path .Scope}}/trace" hx-get="/metrics/{{path .Scope}}/trace" hx-target="#content" hx-push-url="true">Trace</a>
           <button type="button" hx-post="/metrics/{{path .Scope}}/scan" hx-swap="none" hx-disabled-elt="this" title="Run the health checks for this metric again">Re-check</button>{{end}}

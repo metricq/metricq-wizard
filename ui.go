@@ -202,6 +202,9 @@ type issueGroup struct {
 	Count                  int
 	Items                  []issueRow
 	More                   int
+	// Finding is set when all issues of a group (at least two) have the same
+	// finding; it is then shown once in the explanation, not in every row.
+	Finding string
 }
 
 type issueRow struct {
@@ -219,12 +222,15 @@ func groupIssues(docs []map[string]any, all bool) []issueGroup {
 	groups := []issueGroup{}
 	for _, d := range docs {
 		kind, severity := fmt.Sprint(d["type"]), fmt.Sprint(d["severity"])
+		e := explainIssue(d)
 		if len(groups) == 0 || groups[len(groups)-1].Type != kind || groups[len(groups)-1].Severity != severity {
-			e := explainIssue(d)
-			groups = append(groups, issueGroup{Type: kind, Severity: severity, Title: e.Title, Meaning: e.Meaning, Action: e.Action})
+			groups = append(groups, issueGroup{Type: kind, Severity: severity, Title: e.Title, Meaning: e.Meaning, Action: e.Action, Finding: e.Finding})
 		}
 		g := &groups[len(groups)-1]
 		g.Count++
+		if g.Finding != e.Finding {
+			g.Finding = ""
+		}
 		if !all && len(g.Items) >= issueGroupShown {
 			g.More++
 			continue
@@ -236,7 +242,12 @@ func groupIssues(docs []map[string]any, all bool) []issueGroup {
 			}
 		}
 		g.Items = append(g.Items, issueRow{Doc: d, ID: fmt.Sprint(d["id"]), Scope: fmt.Sprint(d["scope"]), Owner: issueOwnerName(d),
-			Client: d["scope_type"] == "client", Finding: explainIssue(d).Finding, Since: since})
+			Client: d["scope_type"] == "client", Finding: e.Finding, Since: since})
+	}
+	for i := range groups {
+		if groups[i].Count < 2 {
+			groups[i].Finding = ""
+		}
 	}
 	return groups
 }

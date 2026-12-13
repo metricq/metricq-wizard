@@ -31,3 +31,25 @@ func TestExplainStaleAndMissingSource(t *testing.T) {
 		t.Fatalf("unknown types fall back to a readable title: %+v", e)
 	}
 }
+
+func TestGroupIssuesSharedFinding(t *testing.T) {
+	missing := func(scope string, fields ...any) map[string]any {
+		return map[string]any{"type": "missing_metadata", "severity": "info", "scope": scope, "missing_metadata": fields}
+	}
+	// The shared finding is computed over all issues, also those beyond the
+	// rows shown on the overview.
+	docs := []map[string]any{}
+	for i := 0; i < issueGroupShown; i++ {
+		docs = append(docs, missing("a.b", "unit"))
+	}
+	if g := groupIssues(docs, false); g[0].Finding != "Missing: unit." {
+		t.Fatalf("same findings should be shared: %+v", g[0].Finding)
+	}
+	docs = append(docs, missing("a.c", "rate"))
+	if g := groupIssues(docs, false); g[0].Finding != "" || g[0].More != 1 {
+		t.Fatalf("a hidden different finding must disable sharing: %q, more %d", g[0].Finding, g[0].More)
+	}
+	if g := groupIssues(docs[:1], false); g[0].Finding != "" {
+		t.Fatalf("a single issue keeps its finding in the row: %q", g[0].Finding)
+	}
+}

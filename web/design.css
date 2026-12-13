@@ -201,17 +201,29 @@ code { color: var(--ink-2); background: #eef1f4; padding: 0 3px; border-radius: 
 details[open] > .issue-group-head::before { content: "›"; transform: rotate(90deg); }
 .issue-group-head .attention-dot { margin-top: 0; }
 .issue-group-head b { font-weight: 600; }
-.issue-group-explain { padding: 0 0 12px 37px; max-width: 760px; color: var(--ink-2); }
-.issue-group-explain p { margin: 0 0 4px; }
-.issue-rows { border-top: 0; margin-left: 37px; margin-bottom: 8px; }
-.issue-rows li { padding: 8px 0; border-bottom: 0; border-top: 1px solid var(--line); align-items: baseline; }
-.issue-rows li:hover { background: none; }
-.issue-finding { font-size: 13px; color: var(--ink-3); }
-.issue-row-actions { gap: 14px; font-size: 13px; }
-.issue-row-actions a, .issue-row-actions button { background: none; border: 0; padding: 0; color: var(--ink-3); text-decoration: none; font: inherit; }
-.issue-rows li:hover .issue-row-actions a, .issue-rows li:hover .issue-row-actions button, .issue-row-actions :focus-visible { color: var(--accent); }
+/* Opened group: the explanation as a quiet note, then calm one-line rows
+   (name, source, age); the row actions appear on hover or focus. */
+.issue-group-explain { margin: 0 0 8px 29px; padding: 10px 14px; max-width: 760px; color: var(--ink-2); font-size: 13px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
+.issue-group-explain:empty { display: none; }
+.issue-group-explain p { margin: 0; }
+.issue-group-explain p + p { margin-top: 4px; }
+.issue-rows { border-top: 0; margin: 0 0 8px 21px; }
+.issue-rows li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; padding: 5px 8px; border: 0; border-radius: 6px; }
+.issue-rows li:hover { background: #eef1f4; }
+.issue-row-main { flex: 1 1 240px; min-width: 0; }
+.issue-rows .metric-name { color: var(--ink); font-weight: 400; text-decoration: none; }
+.issue-rows .metric-name:hover { color: var(--accent); text-decoration: underline; }
+.issue-shared-finding { color: var(--ink); font-weight: 500; }
+.issue-owner { margin-left: 6px; font-size: 12px; color: var(--ink-3); white-space: nowrap; }
+.issue-finding { font-size: 12px; color: var(--ink-3); }
+.issue-since { font-size: 12px; color: var(--ink-3); white-space: nowrap; }
+.issue-rows li { position: relative; }
+.issue-row-actions { position: absolute; top: 5px; right: 8px; gap: 14px; padding-left: 16px; font-size: 13px; background: #eef1f4; opacity: 0; }
+.issue-rows li:hover .issue-row-actions, .issue-row-actions:focus-within { opacity: 1; }
+@media (hover: none) { .issue-row-actions { position: static; padding: 0; background: none; opacity: 1; } }
+.issue-row-actions a, .issue-row-actions button { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: none; font: inherit; }
 .issue-row-actions button:hover, .issue-row-actions a:hover { text-decoration: underline; }
-.issue-more { padding: 4px 0 12px 37px; font-weight: 500; }
+.issue-more { display: inline-block; padding: 4px 0 12px 29px; font-weight: 500; }
 .empty-line { color: var(--ink-3); padding: 16px 0; margin: 0; }
 .by-client .section-title { margin-top: 0; }
 .by-client-row { padding: 6px 8px; margin: 0 -8px; border-bottom: 0; border-radius: 6px; font-size: 13px; }

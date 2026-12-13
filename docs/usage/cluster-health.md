@@ -100,12 +100,14 @@ The page shows the open issues **grouped by type and
 severity**: one row per group with a status dot, its title and count (the
 issue type is the row's tooltip); opened, it shows what it means and what
 to do — stated once for all affected metrics or clients — and below it the
-affected ones, each with what the check found (with the concrete values, e.g.
-the age of the newest value or the missing fields) and since when. Error groups
+affected ones, one line each with source and since when, and what the check
+found (with the concrete values, e.g. the age of the newest value or the
+missing fields). When all issues of a group found the same, the finding is
+stated once above the list instead of in every line. Error groups
 are expanded. A group shows its first 15 entries; *Show all* filters the page to
-that type. Every entry links to the metric or client and offers *Trace*
-(metrics), *Re-check* (see below) and *Dismiss*, which deletes the issue; the
-next scan recreates it if the problem persists.
+that type. Every entry links to the metric or client and, on hover or keyboard
+focus, offers *Trace* (metrics), *Re-check* (see below) and *Dismiss*, which
+deletes the issue; the next scan recreates it if the problem persists.
 
 Pages read the open issues from memory, refreshed after every scan, re-check
 and dismiss; the issue database is not read on every keystroke of a search.
