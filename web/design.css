@@ -258,7 +258,7 @@ details[open] > .issue-group-head::before { content: "›"; transform: rotate(90
 .filter-more[open] { flex-basis: 100%; }
 .filter-more > summary { color: var(--ink-3); cursor: pointer; display: inline-block; }
 .filter-more[open] > summary { color: var(--ink); margin-bottom: 4px; }
-.filter-more .form-select { width: auto; min-width: 12rem; }
+.filter-more > .form-select { width: auto; min-width: 12rem; }
 .results-head.bare { padding: 0 0 10px; border-bottom: 0; min-height: 0; }
 .filter-chip span { color: var(--ink-3); }
 .filter-chip:hover span { color: var(--bad); }

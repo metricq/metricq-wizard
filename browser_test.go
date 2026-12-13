@@ -305,7 +305,11 @@ func TestBrowserCombinedMetric(t *testing.T) {
 	e.configFixture(token, map[string]any{"metrics": map[string]any{}})
 
 	page := e.open("/combined")
-	e.click(page, `a[href="/workshop/combinators/`+token+`/_new"]`)
+	// with several combinators, New combined metric asks for the combinator
+	if page.MustHas(".page-actions details.action-menu") {
+		e.click(page, ".page-actions details.action-menu > summary")
+	}
+	e.click(page, `.page-actions a[href="/workshop/combinators/`+token+`/_new"]`)
 	e.layoutIntact(page)
 	if !page.MustHas(".expression-tree .expression-node") {
 		t.Fatal("expression editor not initialised")

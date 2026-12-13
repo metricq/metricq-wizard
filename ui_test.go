@@ -54,6 +54,8 @@ func TestUITemplatesRender(t *testing.T) {
 		{"changes", changesPage{Changes: []*changeRecord{{ID: "change-1", Summary: "Edit x", Status: "applied", User: "alice"}}}},
 		{"change_panel", changesPage{Token: "x"}},
 		{"change_detail", changeResultPage{Change: &changeRecord{ID: "change-1", Summary: "Edit x", Status: "applied", Docs: []docChange{{DB: "config", ID: "x", Before: map[string]any{"a": 1.0}, Result: "ok"}}}}},
+		{"combined", combinedOverview{Tokens: []string{"transformer-a"}}},
+		{"combined", combinedOverview{Tokens: []string{"transformer-a", "transformer-b"}, Query: "x", OnlyProblems: true}},
 		{"metadata", metadataPage{History: "all", Coverage: coverage{Total: 10, Fields: []fieldCoverage{{"site", 4, 2}, {"room", 10, 3}}}, Required: map[string]bool{"site": true}}},
 		{"metadata_field", metadataFieldPage{Field: "room", History: "all", Values: []facetValue{{"r1", 2}}, Similar: [][]facetValue{{{"Lab", 2}, {"lab", 1}}}}},
 		{"metric_detail", metricPage{Name: "m", Metadata: map[string]any{"site": "b"}}},

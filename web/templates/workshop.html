@@ -29,7 +29,9 @@
 
 {{define "combined"}}
 <div class="page-head">
-  <div><h1>Combined metrics</h1><div class="page-meta"><span>Metrics computed from other metrics by a combinator. To create one from a selection, select the inputs under Metrics and choose <b>Combine…</b>.</span></div></div>
+  <div><h1>Combined metrics</h1><div class="page-meta"><span>Metrics computed from other metrics by a combinator. To start from a selection, select the inputs under Metrics and choose <b>Combine…</b></span></div></div>
+  {{if eq (len .Tokens) 1}}{{with index .Tokens 0}}<div class="page-actions"><a class="btn btn-outline-secondary" href="/workshop/combinators/{{path .}}/_new" hx-get="/workshop/combinators/{{path .}}/_new" hx-target="#content" hx-push-url="true">{{icon "plus"}}New combined metric</a></div>{{end}}
+  {{else if .Tokens}}<div class="page-actions"><details class="action-menu"><summary class="btn btn-outline-secondary">{{icon "plus"}}New combined metric</summary><div class="action-menu-panel"><div class="form-label small text-secondary mb-1">In which combinator?</div>{{range .Tokens}}<a class="d-block py-1" href="/workshop/combinators/{{path .}}/_new" hx-get="/workshop/combinators/{{path .}}/_new" hx-target="#content" hx-push-url="true">{{.}}</a>{{end}}</div></details></div>{{end}}
 </div>
 {{with .Error}}<p class="text-danger">The combinator configurations could not be read: {{.}}</p>{{end}}
 {{if .Tokens}}<form id="combined-filter" class="filter-form" action="/combined" data-url-state onsubmit="return false">
@@ -45,7 +47,6 @@
 <section class="combinator-block">
   <div class="table-tools">
     <h2 class="section-title m-0">{{.}} <a class="small fw-normal ms-2" href="{{clientURL .}}" hx-get="{{clientURL .}}" hx-target="#content" hx-swap="innerHTML" hx-push-url="true">client</a></h2>
-    <a class="btn btn-sm btn-outline-secondary ms-auto" href="/workshop/combinators/{{path .}}/_new" hx-get="/workshop/combinators/{{path .}}/_new" hx-target="#content" hx-swap="innerHTML" hx-push-url="true">{{icon "plus"}}New combined metric</a>
   </div>
   <div class="combined-rows" hx-get="/combined/{{path .}}" hx-include="#combined-filter" hx-trigger="load" hx-swap="outerHTML"><p class="text-secondary">Loading its metrics and worker states…</p></div>
 </section>

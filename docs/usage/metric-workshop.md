@@ -86,7 +86,8 @@ transformer's configuration ([Metadata ownership](../architecture/metadata-owner
 **Combined** in the sidebar (`/combined`) lists every `transformer-*` configuration with the
 metrics in its `metrics` map: name, how it is computed in short (*sum of 2
 metrics*, *a − b*), unit, worker state and a link to its
-[trace](metric-library.md#trace). *+ New combined metric* or a click on a
+[trace](metric-library.md#trace). *+ New combined metric* in the page head
+(with several combinators it first asks in which one) or a click on a
 metric opens the editor (`/workshop/combinators/<token>/<metric>`).
 
 Each combinator loads its table separately (`/combined/<token>`), so the
