@@ -50,8 +50,15 @@ queues) are drawn dashed.
   `1/interval`). Metrics without a rate count as 0/s; their number is shown
   below the graph and in the table. Each client shows the total it sends (or,
   for consumers, receives) in the chosen measure.
+- **Measured messages**: next to that total, each client shows the data
+  messages per second RabbitMQ measures right now (average of the last
+  minute, read when the page opens) — what a source or transformer publishes,
+  what a database or other consumer receives. A message carries one or more
+  values of one metric, so compared with the values per second this shows
+  how the client chunks its data. RabbitMQ counts per client, not per edge;
+  clients whose data connection has no recognizable name show no sent rate.
 - **Hover** a client to dim everything not connected to it and see what it
-  declares, sends and receives; hovering an edge shows its metrics and values
+  declares, sends and receives, measured messages included; hovering an edge shows its metrics and values
   per second. A **click** keeps a client's connections highlighted (framed)
   after the pointer leaves, until the client or the background is clicked
   again. A **double click** opens the client's page (Ctrl-click: new tab;

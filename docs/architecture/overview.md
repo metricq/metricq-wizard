@@ -62,6 +62,15 @@ derives them from the bindings of the `metricq.data` exchange in
 binding's destination queue `<token>[-<suffix>]-data` is mapped to the longest
 known client token (from `config` and the wizard's discovery answers).
 
+The topology page also reads the measured message rates, averaged over the
+last minute (`msg_rates_age=60`), from `/connections`, `/channels` and
+`/queues/<vhost>` (`measured.go`). A client *publishes* what the channels of
+its data connection publish — found by the connection name
+`data connection <token>` (any case) or `transformer output <token>` — and
+*receives* what is published into its data queues, mapped like the bindings.
+RabbitMQ counts per channel and queue, not per binding, so there is no
+measured rate per edge.
+
 ## Web layer
 
 `/` and all page routes are served by the UI handler, which renders templates

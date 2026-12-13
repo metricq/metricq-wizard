@@ -6,7 +6,7 @@
 (() => {
   if (window.metricqTopologyScan) { window.metricqTopologyScan(document); return; }
   const NS = 'http://www.w3.org/2000/svg';
-  const NODE_W = 220, NODE_H = 26, ROW_GAP = 8, COL_GAP = 170, SUB_GAP = 14, MIN_ROWS = 16;
+  const NODE_W = 260, NODE_H = 26, ROW_GAP = 8, COL_GAP = 170, SUB_GAP = 14, MIN_ROWS = 16;
   const el = (name, attrs = {}) => {
     const element = document.createElementNS(NS, name);
     Object.entries(attrs).forEach(([key, value]) => element.setAttribute(key, value));
@@ -14,7 +14,8 @@
   };
   const number = new Intl.NumberFormat();
   const compact = new Intl.NumberFormat(undefined, {notation: 'compact', maximumFractionDigits: 1});
-  const rateText = hz => hz <= 0 ? '0/s' : hz < 1 ? `${Number(hz.toPrecision(2))}/s` : `${compact.format(hz)}/s`;
+  const small = new Intl.NumberFormat(undefined, {maximumSignificantDigits: 2});
+  const rateText = hz => hz <= 0 ? '0/s' : hz < 1 ? `${small.format(hz)}/s` : `${compact.format(hz)}/s`;
   const measureText = (measure, value) => measure === 'rate' ? rateText(value) : `${number.format(value)} metric${value === 1 ? '' : 's'}`;
   const shorten = (text, max = 30) => text.length > max ? `${text.slice(0, max - 1)}…` : text;
 
@@ -143,6 +144,7 @@
       group.classList.toggle('match', matched.has(n.token));
       n.el = group;
       n.valueEl = value;
+      n.labelEl = label;
       bindNode(group);
       return group;
     };
@@ -173,6 +175,14 @@
       const ins = edges.filter(e => e.consumer === n.token), outs = edges.filter(e => e.source === n.token);
       return {ins, outs, inValue: ins.reduce((s, e) => s + valueOf(e), 0), outValue: outs.reduce((s, e) => s + valueOf(e), 0)};
     };
+    // shorten the token so it does not run into the value on the right
+    function fitLabel(n) {
+      const label = n.labelEl;
+      label.textContent = n.token;
+      const avail = NODE_W - 12 - 10 - n.valueEl.getComputedTextLength();
+      const width = label.getComputedTextLength();
+      if (width > avail && width > 0) label.textContent = shorten(n.token, Math.max(6, Math.floor(n.token.length * avail / width)));
+    }
     function applyMeasure() {
       const max = Math.max(...edges.map(valueOf), Number.MIN_VALUE);
       edgeEls.forEach(p => p.setAttribute('stroke-width', (1.2 + 15 * Math.sqrt(valueOf(p.__edge) / max)).toFixed(2)));
@@ -181,9 +191,17 @@
         const s = sums(n);
         const v = s.outs.length ? s.outValue : s.inValue;
         n.valueEl.textContent = measure === 'rate' ? rateText(v) : compact.format(v);
+        // measured messages: what a sender publishes, what a consumer receives
+        const msgs = s.outs.length ? n.sent : n.received;
+        if (msgs !== undefined) {
+          const tspan = el('tspan', {class: 'node-msgs'});
+          tspan.textContent = ` · ${rateText(msgs).replace('/s', '')} msg/s`;
+          n.valueEl.append(tspan);
+        }
+        fitLabel(n);
       });
       const unrated = edges.reduce((s, e) => s + (e.unrated || 0), 0);
-      const parts = [note];
+      const parts = [note, graph.measured_error];
       if (measure === 'rate' && unrated) parts.push(`${number.format(unrated)} bound metrics have no rate in their metadata and count as 0/s.`);
       status.textContent = parts.filter(Boolean).join(' · ');
     }
@@ -284,6 +302,10 @@
         if (n.declared) lines.push(`declares ${number.format(n.declared)} metrics · ${rateText(n.rate)}`);
         if (s.ins.length) lines.push(`receives ${measureText(measure, s.inValue)} from ${s.ins.length} client${s.ins.length === 1 ? '' : 's'}`);
         if (s.outs.length) lines.push(`sends ${measureText(measure, s.outValue)} to ${s.outs.length} client${s.outs.length === 1 ? '' : 's'}`);
+        const measured = [];
+        if (n.sent !== undefined) measured.push(`publishes ${rateText(n.sent)}`);
+        if (n.received !== undefined) measured.push(`receives ${rateText(n.received)}`);
+        if (measured.length) lines.push(`messages measured by RabbitMQ: ${measured.join(' · ')}`);
         lines.push(n.known ? '<em>click to highlight, double-click to open the client</em>' : '<em>anonymous consumer, no client page</em>');
         show(event, lines.join('<br>'));
       });

@@ -28,6 +28,7 @@ database_view.go     readable view of a db-* configuration (settings, stored met
 combined_view.go     Combined page: combinator sections, paged combined metrics with worker state
 source_locate.go     ranks source configuration entries by name parts shared with a metric
 rate.go              declared and measured sampling rate, rate text
+measured.go          measured message rates per client from the RabbitMQ API (topology nodes)
 issue_explain.go     plain-text explanation of every health issue type
 trace.go             metric dependency trace (graph from combinator configs, bindings, issues)
 combinator.go        gombinator worker state, combinator health checks, codex links

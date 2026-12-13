@@ -173,6 +173,7 @@ main { padding-bottom: 96px; }
 .topology-node.kind-sink .kind-bar { fill: var(--t-sink); }
 .topology-node text { fill: #263746; font: 12px system-ui, sans-serif; pointer-events: none; }
 .topology-node .node-value { fill: #6b7c8a; font-size: 11px; }
+.topology-node .node-msgs { fill: #1b587e; }
 a.topology-node { cursor: pointer; }
 a.topology-node:hover rect:first-child, a.topology-node:focus rect:first-child { stroke: #1b587e; stroke-width: 1.5; }
 .topology-node.unknown rect:first-child { stroke-dasharray: 3 2; }

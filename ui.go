@@ -145,6 +145,10 @@ type topologyNode struct {
 	Token    string  `json:"token"`
 	Declared int     `json:"declared"`
 	Rate     float64 `json:"rate"`
+	// Sent and Received are the data messages per second RabbitMQ measures
+	// right now (measured.go), filled per page view; nil if unknown.
+	Sent     *float64 `json:"sent,omitempty"`
+	Received *float64 `json:"received,omitempty"`
 	// Known: a configured or discovered client with a page of its own (not
 	// an anonymous consumer).
 	Known bool `json:"known"`
@@ -153,6 +157,23 @@ type topologyNode struct {
 type topologyGraph struct {
 	Nodes []topologyNode   `json:"nodes"`
 	Edges []dependencyEdge `json:"edges"`
+	// MeasuredError says why the measured message rates are missing.
+	MeasuredError string `json:"measured_error,omitempty"`
+}
+
+// withMeasured returns a copy of the nodes with the measured message rates.
+func withMeasured(nodes []topologyNode, m measuredMessages) []topologyNode {
+	out := make([]topologyNode, len(nodes))
+	for i, n := range nodes {
+		if rate, ok := m.Sent[n.Token]; ok {
+			n.Sent = &rate
+		}
+		if rate, ok := m.Received[n.Token]; ok {
+			n.Received = &rate
+		}
+		out[i] = n
+	}
+	return out
 }
 
 // clientMetricsShown caps the metric lists on a client page; the rest is in
@@ -877,6 +898,22 @@ func (u *ui) clientDependencies(w http.ResponseWriter, r *http.Request) {
 	t.mu.Unlock()
 	if page.DependencyTime.IsZero() && page.DependencyError == "" {
 		page.DependencyError = "The topology is computed by the health scan, the first one a minute after the wizard starts (or Problems → Scan now)."
+	}
+	if len(page.Graph.Nodes) > 0 {
+		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+		measured, err := func() (measuredMessages, error) {
+			tokens, err := u.service.knownClientTokens(ctx)
+			if err != nil {
+				return measuredMessages{}, err
+			}
+			return u.service.measuredMessageRates(ctx, tokens)
+		}()
+		cancel()
+		if err != nil {
+			page.Graph.MeasuredError = "Measured message rates unavailable: " + err.Error()
+		} else {
+			page.Graph.Nodes = withMeasured(page.Graph.Nodes, measured)
+		}
 	}
 	u.render(w, r, "client_dependencies", "Dependencies", page)
 }
