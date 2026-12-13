@@ -437,7 +437,8 @@ func newUI(service *service, assets *staticAssets) (*ui, error) {
 		},
 		"plural": pluralNoun,
 		// counted is "1 source" or "7 sources".
-		"icon": buttonIcon,
+		"icon":         buttonIcon,
+		"metricqFacet": metricqFacet,
 		"counted": func(n int, noun string) string {
 			if n == 1 {
 				return "1 " + noun

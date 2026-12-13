@@ -26,12 +26,17 @@
 
 {{define "catalog_filters"}}
 {{if .Error}}<div class="alert alert-warning py-1 small" role="alert">Filter suggestions unavailable: {{.Error}}</div>{{end}}
-<div class="row g-2 mt-1">
+<div class="facet-group"><div class="facet-group-title">MetricQ</div><div class="row g-2">
 <div class="col-6 col-md-3 col-lg-2"><label class="form-label small text-secondary mb-1">Archived</label><select class="form-select form-select-sm" name="archived"><option value="">Any</option><option value="yes" {{if eq .Archived "yes"}}selected{{end}}>Archived</option><option value="no" {{if eq .Archived "no"}}selected{{end}}>Not archived</option></select></div>
 <div class="col-6 col-md-3 col-lg-2"><label class="form-label small text-secondary mb-1">Hidden</label><select class="form-select form-select-sm" name="hidden"><option value="">Any</option><option value="yes" {{if eq .Hidden "yes"}}selected{{end}}>Hidden</option><option value="no" {{if eq .Hidden "no"}}selected{{end}}>Not hidden</option></select></div>
-{{range .Facets}}<div class="col-6 col-md-3 col-lg-2"><label class="form-label small text-secondary mb-1">{{.Label}}</label><input class="form-control form-control-sm" name="{{.Field}}" value="{{.Selected}}" list="facet-{{.Field}}" placeholder="Any" data-filter-value></div>{{end}}
-</div><div id="catalog-suggestions">{{template "catalog_suggestions" .}}</div><button class="btn btn-sm btn-outline-primary mt-2">Apply filters</button>
+{{range .Facets}}{{if metricqFacet .Field}}{{template "catalog_facet" .}}{{end}}{{end}}
+</div></div>
+<div class="facet-group"><div class="facet-group-title">Data center</div><div class="row g-2">
+{{range .Facets}}{{if not (metricqFacet .Field)}}{{template "catalog_facet" .}}{{end}}{{end}}
+</div></div><div id="catalog-suggestions">{{template "catalog_suggestions" .}}</div><button class="btn btn-sm btn-outline-primary mt-2">Apply filters</button>
 {{end}}
+
+{{define "catalog_facet"}}<div class="col-6 col-md-3 col-lg-2"><label class="form-label small text-secondary mb-1" for="facet-input-{{.Field}}">{{.Label}}</label><input class="form-control form-control-sm" id="facet-input-{{.Field}}" name="{{.Field}}" value="{{.Selected}}" list="facet-{{.Field}}" placeholder="Any" data-filter-value></div>{{end}}
 
 {{define "catalog_results"}}
 <section class="panel" id="catalog-results" data-catalog-query="{{.Return}}">

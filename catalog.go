@@ -14,8 +14,23 @@ import (
 )
 
 // taxonomyFields are the metadata fields the manager can filter and suggest
-// (Manager.SUGGESTABLE_FIELDS).
-var taxonomyFields = []string{"site", "room", "rack", "feed", "asset_type", "asset_id", "location_code", "scope", "metric_type", "circuit", "position", "phase", "source", "cluster", "system", "service", "team", "criticality"}
+// (Manager.SUGGESTABLE_FIELDS), in the order More filters shows them: the
+// data-centre fields by topic (location, power, asset, organisation), then
+// source, which belongs to the MetricQ group (metricqFacet).
+var taxonomyFields = []string{
+	"site", "room", "rack", "position", "location_code",
+	"feed", "circuit", "phase",
+	"asset_type", "asset_id", "metric_type", "scope",
+	"cluster", "system", "service", "team", "criticality",
+	"source",
+}
+
+// metricqFacet reports whether a catalog filter is about the metric in
+// MetricQ (who produces and stores it, its problems) rather than about what
+// is measured in the data centre.
+func metricqFacet(field string) bool {
+	return field == "f.source" || field == "database" || field == "issue"
+}
 
 // searchableFields are the metadata fields metrics.search matches text in
 // (Manager.SEARCHABLE_FIELDS).

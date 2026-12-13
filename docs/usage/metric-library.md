@@ -30,7 +30,10 @@ not marked.
 
 Search field, *in descriptions* and the History tabs form one bar above the
 results; the search applies while typing (after a short pause), the other
-controls immediately. **More filters** expands the less frequent controls and
+controls immediately. **More filters** expands the less frequent controls in
+two groups — *MetricQ* (archived, hidden, source, database, issue: the
+metric in MetricQ) and *Data center* (what is measured: location, power,
+asset and organisation fields, in that order) — and
 loads value suggestions on demand; its text fields apply with *Apply filters*
 or Enter. Active filters appear next to the result count and can be removed
 individually; when nothing matches, a link resets search and filters.
