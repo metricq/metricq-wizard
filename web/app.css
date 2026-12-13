@@ -77,6 +77,8 @@ textarea.form-control { field-sizing: content; resize: none; overflow: hidden; }
 .meta td:first-child { color: var(--bs-secondary-color); }
 .meta input:not([type=checkbox]), .meta select { padding: 6px; min-width: 90px; }
 .data-table .select-column { width: 42px; padding: 12px; }
+/* a click on the row toggles its checkbox (ui.js) */
+tbody tr:has(> td.select-column input[type="checkbox"]:not(:disabled)) { cursor: pointer; }
 .data-table td:last-child, .data-table td:nth-last-child(2) { white-space: nowrap; }
 .table-scroll { overflow-x: auto; }
 .metric-name { font-weight: 600; overflow-wrap: anywhere; }

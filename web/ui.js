@@ -115,6 +115,19 @@
     }
   });
 
+  // A click anywhere in a table row with a checkbox column toggles that
+  // checkbox, except on the row's own controls and links or when the click
+  // ends a text selection.
+  document.addEventListener('click', (event) => {
+    if (event.defaultPrevented || event.button !== 0) return;
+    const row = event.target.closest?.('tbody tr');
+    const box = row?.querySelector(':scope > td.select-column input[type="checkbox"]');
+    if (!box || box.disabled) return;
+    if (event.target.closest('a, button, input, select, textarea, label, summary, details, [contenteditable], [data-no-row-toggle]')) return;
+    if (String(window.getSelection?.() || '').trim()) return;
+    box.click(); // fires change like a direct click
+  });
+
   document.addEventListener('click', async (event) => {
     const button = event.target.closest('[data-select-all], [data-selection-action], [data-selection-show], [data-selection-clear], [data-selection-remove], [data-load-selection], [data-selection-dialog]');
     if (!button) return;

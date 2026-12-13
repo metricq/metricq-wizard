@@ -521,9 +521,23 @@ func TestBrowserCatalogSelection(t *testing.T) {
 	}
 	names := []string{}
 	for _, box := range boxes[:2] {
-		name := *box.MustAttribute("data-select-metric")
-		names = append(names, name)
-		e.click(page, `[data-select-metric="`+name+`"]`)
+		names = append(names, *box.MustAttribute("data-select-metric"))
+	}
+	// the first by its checkbox, the second by a click elsewhere in its row
+	e.click(page, `[data-select-metric="`+names[0]+`"]`)
+	page.MustElementByJS(`n => document.querySelector('[data-select-metric="' + n + '"]').closest('tr').querySelector('td:last-child')`, names[1]).MustClick()
+	e.settle(page)
+	if !boxes[1].MustProperty("checked").Bool() {
+		t.Errorf("a click in the row of %s does not tick its checkbox", names[1])
+	}
+	// a click on the metric name opens its details instead
+	if len(boxes) > 2 {
+		third := *boxes[2].MustAttribute("data-select-metric")
+		page.MustElementByJS(`n => document.querySelector('[data-select-metric="' + n + '"]').closest('tr').querySelector('a.metric-name')`, third).MustClick()
+		e.settle(page)
+		if boxes[2].MustProperty("checked").Bool() {
+			t.Errorf("a click on the name of %s ticks its checkbox", third)
+		}
 	}
 	count := func() string { return page.MustElement("#selection-bar [data-selection-count]").MustText() }
 	if bar := page.MustElement("#selection-bar"); !bar.MustVisible() || count() != "2 metrics" {

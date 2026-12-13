@@ -27,7 +27,8 @@ select the others in [Metrics](metric-library.md) (for example under
 Step 2, *Check the intervals*, shows the loaded metrics with how many can
 still be stored and how many are already stored (locked). The filter narrows
 the table, *hide stored* hides the locked rows, and the header checkbox checks
-or unchecks all visible rows that can be stored. Each row shows the metric
+or unchecks all visible rows that can be stored; a click anywhere in a row
+outside its inputs toggles that row. Each row shows the metric
 with its source below (and, when stored, the database), the declared rate, and
 the editable intervals *Finest* (`interval_min`), *Coarsest* (`interval_max`)
 and *Factor* (`interval_factor`). Intervals are written exactly and short,

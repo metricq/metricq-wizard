@@ -43,7 +43,8 @@ them with the configured ones checked. Each row shows the metric name the
 source will declare (linked to the metric), plugin-specific columns, and inputs
 for editable values such as the BACnet interval or the HTTP unit. Rows that are
 configured but no longer offered are marked *not offered*. The filter narrows
-the table; the header checkbox selects or deselects all visible rows.
+the table; the header checkbox selects or deselects all visible rows, and a
+click anywhere in a row outside its inputs toggles that row.
 *Review selection…* writes exactly the checked metrics. *Rediscover* asks again.
 
 The wizard only asks a source that answered the last discovery; for a silent

@@ -71,7 +71,8 @@ metrics, the total is a lower bound (`5000+`): make the term longer.
 ## Selection
 
 Metrics are collected in a **selection** that survives navigation: tick the
-checkbox of a row, the header checkbox for the whole page, *Select all …* (next to the result count)
+checkbox of a row (or click anywhere in the row outside its links; this
+works in every table with a checkbox column), the header checkbox for the whole page, *Select all …* (next to the result count)
 for every match of the current search (at most 20,000), or *In selection* on a
 metric page. The selection is stored in session storage for the current browser tab.
 The bar reports how many selected metrics are outside the visible results.
