@@ -59,6 +59,8 @@ func TestUITemplatesRender(t *testing.T) {
 		{"metadata", metadataPage{History: "all", Coverage: coverage{Total: 10, Fields: []fieldCoverage{{"site", 4, 2}, {"room", 10, 3}}}, Required: map[string]bool{"site": true}}},
 		{"metadata_field", metadataFieldPage{Field: "room", History: "all", Values: []facetValue{{"r1", 2}}, Similar: [][]facetValue{{{"Lab", 2}, {"lab", 1}}}}},
 		{"metric_detail", metricPage{Name: "m", Metadata: map[string]any{"site": "b"}}},
+		{"metric_undeclared", metricPage{Name: "m"}},
+		{"metric_undeclared", metricPage{Name: "m", Panel: true}},
 		{"overview", overviewPage{Metrics: 10, Undecided: 2, Clients: 3, Answering: 2, Silent: 1, Errors: 1, Attention: []attentionItem{{Severity: "error", Title: "No recent data", Scope: "m", Href: "/metrics/m"}}, Changes: []*changeRecord{{ID: "c1", Summary: "s", Status: "failed", Time: "2026-10-05T10:00:00Z"}}}},
 		{"overview", overviewPage{MetricsError: true}},
 		{"combined", combinedOverview{Tokens: []string{"transformer-c"}}},

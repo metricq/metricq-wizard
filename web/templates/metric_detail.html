@@ -1,3 +1,24 @@
+{{define "metric_undeclared"}}{{if .Panel}}
+<div class="inspector-heading d-flex justify-content-between align-items-center text-secondary small"><span>Metric details</span><button type="button" class="btn-close" data-close-inspector aria-label="Close metric details"></button></div>
+<h2>{{.Name}}</h2><p class="text-secondary">Not declared: MetricQ has no metadata for this metric.</p>
+{{else}}
+<div class="page-head">
+  <div>
+    <a class="crumb" href="{{if .Back}}{{.Back}}{{else}}/metrics{{end}}" hx-get="{{if .Back}}{{.Back}}{{else}}/metrics{{end}}" hx-target="#content" hx-push-url="true" data-catalog-back>Metrics</a>
+    <h1 class="metric-title">{{breakable .Name}}</h1>
+    <div class="page-meta"><span class="text-secondary">not declared</span></div>
+  </div>
+</div>
+<section class="panel">
+  <div class="panel-title"><b>Not declared</b></div>
+  <p>MetricQ has no metadata for this metric: no source has declared it. A metric from a source configuration appears once the source has been reconfigured with it and declares it; until then it is neither listed under Metrics nor can it be stored or combined.</p>
+  <p class="mb-0">
+    <a class="btn btn-outline-secondary" href="/metrics?q={{urlquery .Name}}" hx-get="/metrics?q={{urlquery .Name}}" hx-target="#content" hx-push-url="true">Search under Metrics</a>
+    <a class="btn btn-outline-secondary ms-1" href="/metrics/{{path .Name}}/trace" hx-get="/metrics/{{path .Name}}/trace" hx-target="#content" hx-push-url="true">Trace dependencies</a>
+  </p>
+</section>
+{{end}}{{end}}
+
 {{define "metric_detail"}}
 <div class="page-head">
   <div>

@@ -29,7 +29,7 @@ scan answer with `202 Accepted` and a job placeholder.
 | GET | `/metrics/results?…` | results fragment for the same parameters (including offset), sets `HX-Push-Url` |
 | POST | `/metrics/lifecycle` | bulk action; form `metric` (repeated), `action`, optional `return` (catalog query string; default: the current page) |
 | GET | `/metrics/filters?…` | lazily loaded facet suggestions for the catalog query |
-| GET | `/metrics/<name>` | metric page; `panel=1` returns the catalog inspector; `back` carries a catalog URL |
+| GET | `/metrics/<name>` | metric page; `panel=1` returns the catalog inspector; `back` carries a catalog URL. A metric without metadata (e.g. linked from a source configuration before the source declared it) gets a *Not declared* page with a search and a trace link (status 404 when opened directly, 200 for htmx so it is swapped in) |
 | GET, POST | `/metrics/<name>/definition` | source definition editor / review; POST fields `source`, `config_hash`, `description`, `unit`, `back` |
 | POST | `/metrics/<name>/lifecycle` | single-metric action; form `action` |
 | GET | `/metrics/<name>/consumers` | consumers panel |

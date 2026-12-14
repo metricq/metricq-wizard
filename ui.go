@@ -74,6 +74,8 @@ type metricPage struct {
 	// SourceState is "answering", "silent" or "unknown" (not a known client).
 	SourceState string
 	Historic    bool
+	// Panel: rendered in the catalog's side panel (metric_undeclared).
+	Panel bool
 }
 
 // buttonIcons is the fixed icon set for buttons, always shown before the
@@ -744,11 +746,21 @@ func (u *ui) metricResults(w http.ResponseWriter, r *http.Request) {
 }
 func (u *ui) metric(w http.ResponseWriter, r *http.Request, name string) {
 	m, err := u.service.metric(r.Context(), name)
-	if err != nil {
-		apiError(w, 404, err)
+	back := metricBack(r.URL.Query().Get("back"))
+	if errors.Is(err, errMetricNotDeclared) {
+		// a page, not an error: links from source configurations lead to
+		// metrics the source has not declared (yet); htmx swaps only 2xx
+		if r.Header.Get("HX-Request") != "true" {
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			w.WriteHeader(http.StatusNotFound)
+		}
+		u.render(w, r, "metric_undeclared", name, metricPage{Name: name, Back: back, Panel: r.URL.Query().Get("panel") == "1"})
 		return
 	}
-	back := metricBack(r.URL.Query().Get("back"))
+	if err != nil {
+		apiError(w, 502, err)
+		return
+	}
 	source, _ := metricSource(m)
 	if r.URL.Query().Get("panel") == "1" {
 		u.render(w, r, "metric_inspector", name, metricPage{Name: name, Source: source, Metadata: m, Back: back})

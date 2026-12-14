@@ -167,10 +167,14 @@ func (s *service) metric(ctx context.Context, name string) (map[string]any, erro
 	}
 	m, ok := metrics[name]
 	if !ok {
-		return nil, fmt.Errorf("metric not found")
+		return nil, errMetricNotDeclared
 	}
 	return m, nil
 }
+
+// errMetricNotDeclared: the manager knows no metadata for the metric.
+var errMetricNotDeclared = errors.New("metric not declared")
+
 func (s *service) metricsByNames(ctx context.Context, names []string) (map[string]map[string]any, error) {
 	if len(names) == 0 {
 		return map[string]map[string]any{}, nil
