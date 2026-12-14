@@ -74,8 +74,10 @@ type metricPage struct {
 	// SourceState is "answering", "silent" or "unknown" (not a known client).
 	SourceState string
 	Historic    bool
-	// Panel: rendered in the catalog's side panel (metric_undeclared).
-	Panel bool
+	// Panel: rendered in the catalog's side panel; Prefix: the name without
+	// its last part, to find its siblings (metric_undeclared).
+	Panel  bool
+	Prefix string
 }
 
 // buttonIcons is the fixed icon set for buttons, always shown before the
@@ -754,7 +756,11 @@ func (u *ui) metric(w http.ResponseWriter, r *http.Request, name string) {
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			w.WriteHeader(http.StatusNotFound)
 		}
-		u.render(w, r, "metric_undeclared", name, metricPage{Name: name, Back: back, Panel: r.URL.Query().Get("panel") == "1"})
+		page := metricPage{Name: name, Back: back, Panel: r.URL.Query().Get("panel") == "1"}
+		if i := strings.LastIndex(name, "."); i > 0 {
+			page.Prefix = name[:i]
+		}
+		u.render(w, r, "metric_undeclared", name, page)
 		return
 	}
 	if err != nil {
