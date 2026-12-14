@@ -40,8 +40,11 @@ detect if the configuration was changed by someone else since it was loaded.
 
 When an item is selected, the wizard asks it which metrics it offers and shows
 them with the configured ones checked. Each row shows the metric name the
-source will declare (linked to the metric), plugin-specific columns, and inputs
-for editable values such as the BACnet interval or the HTTP unit. Rows that are
+source will declare (linked to the metric page only if MetricQ already knows
+the metric), plugin-specific columns, and inputs for editable values such as
+the BACnet interval or the HTTP unit. Values in these columns (the HTTP
+*Value at endpoint*, OpenBMC sensor values) are read by the wizard directly
+from the device for the selection; they are not data in MetricQ. Rows that are
 configured but no longer offered are marked *not offered*. The filter narrows
 the table; the header checkbox selects or deselects all visible rows, and a
 click anywhere in a row outside its inputs toggles that row.

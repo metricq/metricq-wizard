@@ -57,6 +57,8 @@ type pluginMetric struct {
 	Values map[string]string
 	// Missing: configured, but the device/endpoint does not offer it (any more).
 	Missing bool
+	// Declared: MetricQ has metadata for Name (set by the workbench).
+	Declared bool
 }
 
 type pluginMetricList struct {

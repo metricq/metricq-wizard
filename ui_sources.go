@@ -297,9 +297,20 @@ func (u *ui) sourceMetricsPane(w http.ResponseWriter, r *http.Request, token, id
 		pane.Error = err.Error()
 	}
 	pane.Total = len(pane.List.Metrics)
+	names := []string{}
 	for _, m := range pane.List.Metrics {
 		if m.Active {
 			pane.Active++
+		}
+		if m.Name != "" {
+			names = append(names, m.Name)
+		}
+	}
+	// only metrics MetricQ knows get a link to their page; the others are
+	// candidates read from the device by the wizard, not data in MetricQ
+	if declared, err := u.service.metricsByNames(r.Context(), names); err == nil {
+		for i := range pane.List.Metrics {
+			_, pane.List.Metrics[i].Declared = declared[pane.List.Metrics[i].Name]
 		}
 	}
 	u.render(w, r, "source_metrics_pane", token, pane)

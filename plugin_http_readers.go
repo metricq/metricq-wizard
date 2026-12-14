@@ -19,7 +19,7 @@ import (
 var sidecoolerDataTypes = []string{"number", "absolute", "absolute_kilo", "state"}
 
 func httpColumns(reader string) []pluginColumn {
-	columns := []pluginColumn{{Key: "value", Label: "Current value"}}
+	columns := []pluginColumn{{Key: "value", Label: "Value at endpoint"}}
 	if reader == httpReadSidecooler {
 		columns = append(columns, pluginColumn{Key: "data_type", Label: "Data type", Editable: true, Type: "select", Options: sidecoolerDataTypes})
 	}
