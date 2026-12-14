@@ -43,6 +43,10 @@ Left over:
   support; missing fields may require source-code changes.
 - Coverage of a filtered set is limited to 50,000 metrics (the manager reads
   their documents).
+- The HTTP workbench fetches paths from the wizard itself, which fails where
+  sources sit behind firewalls the wizard cannot pass. Concept for a
+  source-independent replacement:
+  [Configuration preview by the source](../concept/source-preview.md).
 
 ## Phase 4: Inbox and rules — removed
 

@@ -45,6 +45,7 @@ nav:
       - Vision: concept/vision.md
       - Workflows: concept/workflows.md
       - UX review: concept/ux-review.md
+      - Configuration preview by the source: concept/source-preview.md
   - Usage:
       - Navigation: usage/overview.md
       - Typical tasks: usage/tasks.md
