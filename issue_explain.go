@@ -102,7 +102,7 @@ func explainIssueAt(doc map[string]any, now time.Time) issueExplanation {
 		return issueExplanation{
 			Title:   "Invalid metric name",
 			Finding: "The name does not match the naming rules.",
-			Meaning: "Names must be dot-separated components of letters, digits and underscores, each starting with a letter. Other tools may reject or mangle such names.",
+			Meaning: "Names must be at least two non-empty dot-separated components, starting with a letter, hyphens only inside a component, at most 255 bytes, without `*`, `#`, `/`, `%`, `?` or whitespace (RabbitMQ routing key rules). Other tools may reject or mangle such names.",
 			Action:  "Change the name in the producing source's configuration. Renaming creates a new metric; the old one stays until archived.",
 		}
 	case "missing_taxonomy":
