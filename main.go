@@ -95,5 +95,5 @@ func newHandler(svc *service, cfg config) (http.Handler, error) {
 	if auth.enabled() {
 		log.Printf("basic auth enabled for %d users", len(auth.users))
 	}
-	return logging(auth.wrap(sameSite(mux))), nil
+	return logging(assets.withBuild(auth.wrap(sameSite(mux)))), nil
 }

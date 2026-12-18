@@ -8,21 +8,42 @@
     t.classList.toggle('text-bg-dark', !error);
     bootstrap.Toast.getOrCreateInstance(t, { delay: 6000 }).show();
   };
-  // The login of an authenticating proxy (Shibboleth, OAuth2 proxy) expired:
-  // say so in a banner that stays, above any open dialog (top layer).
-  let expiredShown = false;
-  const sessionExpired = () => {
-    if (expiredShown) return;
-    expiredShown = true;
+  // A banner that stays, above any open dialog (top layer), with a reload
+  // button; shown once per page.
+  let bannerShown = false;
+  const reloadBanner = (html, label) => {
+    if (bannerShown) return;
+    bannerShown = true;
     const bar = document.createElement('div');
     bar.className = 'alert alert-warning session-expired shadow';
     bar.setAttribute('role', 'alert');
     bar.setAttribute('popover', 'manual');
-    bar.innerHTML = '<b>Your login has expired.</b> <span>Reload the page to log in again; input not yet saved on this page is lost.</span> <button type="button" class="btn btn-sm btn-warning">Reload and log in</button>';
+    bar.innerHTML = html + ' <button type="button" class="btn btn-sm btn-warning"></button>';
+    bar.querySelector('button').textContent = label;
     bar.querySelector('button').addEventListener('click', () => location.reload());
     document.body.appendChild(bar);
     try { bar.showPopover(); } catch (_) { /* without popover support it is a fixed element */ }
   };
+  // The login of an authenticating proxy (Shibboleth, OAuth2 proxy) expired.
+  const sessionExpired = () => reloadBanner('<b>Your login has expired.</b> <span>Reload the page to log in again; input not yet saved on this page is lost.</span>', 'Reload and log in');
+  // A tab opened before the wizard was updated keeps its old scripts while
+  // HTMX swaps in HTML of the new version; the two need not fit (a button
+  // that does nothing). Every answer names its build (X-Wizard-Build): on a
+  // mismatch a page change becomes a full page load, anything else is not
+  // swapped in and a banner asks to reload.
+  const build = document.querySelector('meta[name="wizard-build"]')?.content;
+  document.addEventListener('htmx:beforeSwap', (event) => {
+    const xhr = event.detail.xhr;
+    const served = xhr.getResponseHeader('X-Wizard-Build');
+    if (!build || !served || served === build) return;
+    event.detail.shouldSwap = false;
+    const verb = (event.detail.requestConfig?.verb || 'get').toLowerCase();
+    if (verb === 'get' && event.detail.target?.id === 'content' && xhr.responseURL) {
+      location.assign(xhr.responseURL);
+      return;
+    }
+    reloadBanner('<b>The wizard was updated.</b> <span>This page still runs the previous version; reload it to continue. Input not yet saved on this page is lost.</span>', 'Reload');
+  });
   // A request without an answer: either the wizard is down, or the proxy's
   // login expired and it redirected to its identity provider, which the
   // browser blocks for background requests. /api/session tells them apart.

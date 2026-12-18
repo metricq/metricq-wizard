@@ -400,6 +400,7 @@ func newUI(service *service, assets *staticAssets) (*ui, error) {
 	files := assets.files
 	funcs := template.FuncMap{
 		"asset": assets.url,
+		"build": func() string { return assets.build },
 		"withoutFilter": func(query, field string) string {
 			q, _ := url.ParseQuery(query)
 			q.Del(field)

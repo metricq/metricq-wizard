@@ -35,6 +35,7 @@ The unit tests need no running services. They cover:
 | `source_locate_test.go` | locating a metric in a generic source configuration |
 | `trace_test.go` | dependency trace: missing inputs upstream, running workers, recursion downstream, cycles, folded causes |
 | `ui_search_test.go` | search dialog: client matching, kind and scope, template |
+| `static_test.go` | asset caching by content hash, no templates served, every asset referenced with its hash, the build id (changes with templates, marks every answer) |
 | `plugin_http_readers_test.go` | OpenBMC sensors as one item (discovery, units, save, removal), sidecooler pages (pairs, detection, data types) |
 | `plugins_ipmi_test.go` | host list expansion, IPMI host groups and sensor checks, HTTP host lists and login checks, JSON lists and Redfish keys, discovery logins (basic, cookie, Redfish with session close) against a test server |
 

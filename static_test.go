@@ -113,3 +113,22 @@ func TestBaseLayoutVersionsAssets(t *testing.T) {
 		}
 	}
 }
+
+// The build id changes with any frontend file, templates included, and
+// marks every answer, so a tab of an older build can tell (ui.js).
+func TestBuildMarksAnswers(t *testing.T) {
+	files := fstest.MapFS{"ui.js": {Data: []byte("a()")}, "templates/base.html": {Data: []byte("v1")}}
+	before := newStaticAssets(files, false).build
+	files["templates/base.html"] = &fstest.MapFile{Data: []byte("v2")}
+	a := newStaticAssets(files, false)
+	if len(before) != 12 || a.build == before {
+		t.Fatalf("build %q → %q", before, a.build)
+	}
+	if newStaticAssets(files, true).build != a.build {
+		t.Fatal("the build must not depend on the development mode")
+	}
+	w := serveAsset(a.withBuild(http.NotFoundHandler()), http.MethodGet, "/anything", nil)
+	if w.Header().Get("X-Wizard-Build") != a.build {
+		t.Fatalf("header = %q", w.Header().Get("X-Wizard-Build"))
+	}
+}

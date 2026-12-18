@@ -87,6 +87,16 @@ a new release changes the hash and so the URL. Requests without it are
 revalidated (`no-cache` with an ETag, 304 when unchanged). With `WEB_DIR`
 every file is read again on each request and sent with `no-store`.
 
+Because navigation only swaps page fragments, a browser tab opened before an
+update keeps the old scripts while it receives HTML of the new version, and
+the two need not fit together. Every answer therefore carries the
+`X-Wizard-Build` header, a hash over all files in `web/` including the
+templates, and every page has the build it was loaded with in
+`<meta name="wizard-build">`. When they differ (`ui.js`), a page change
+becomes a full page load of the requested URL. Any other answer, such as a
+review dialog, is not swapped in; a banner says that the wizard was updated
+and offers *Reload*.
+
 Every write is planned, reviewed and applied as a
 [change](../usage/changes.md) (`changes.go`, `operations.go`). Long-running
 actions (client discovery, health scan) return `202 Accepted` with

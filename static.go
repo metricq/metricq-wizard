@@ -23,6 +23,12 @@ type staticAssets struct {
 	files fs.FS
 	live  bool
 	cache map[string]staticFile
+	// build identifies the frontend (scripts, styles and templates) the
+	// process serves. Every answer carries it (X-Wizard-Build), every page
+	// has it in <meta name="wizard-build">: a tab opened before an update
+	// keeps its old scripts while HTMX swaps in new HTML, and reloads when
+	// the two differ (ui.js).
+	build string
 }
 
 type staticFile struct {
@@ -32,18 +38,31 @@ type staticFile struct {
 
 func newStaticAssets(files fs.FS, live bool) *staticAssets {
 	a := &staticAssets{files: files, live: live, cache: map[string]staticFile{}}
-	if !live {
-		_ = fs.WalkDir(files, ".", func(p string, d fs.DirEntry, err error) error {
-			if err != nil || d.IsDir() || isTemplate(p) {
-				return nil
-			}
-			if f, ok := a.load(p); ok {
-				a.cache[p] = f
-			}
+	build := sha256.New()
+	_ = fs.WalkDir(files, ".", func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
 			return nil
-		})
-	}
+		}
+		f, ok := a.load(p)
+		if !ok {
+			return nil
+		}
+		build.Write([]byte(p + "\x00" + f.hash + "\x00"))
+		if !live && !isTemplate(p) {
+			a.cache[p] = f
+		}
+		return nil
+	})
+	a.build = hex.EncodeToString(build.Sum(nil)[:6])
 	return a
+}
+
+// withBuild marks every answer with the frontend build it belongs to.
+func (a *staticAssets) withBuild(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Wizard-Build", a.build)
+		next.ServeHTTP(w, r)
+	})
 }
 
 func isTemplate(name string) bool { return strings.HasPrefix(name, "templates/") }
