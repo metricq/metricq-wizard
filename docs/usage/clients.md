@@ -37,10 +37,12 @@ graph: an edge from a source to a consumer for every metric whose metadata
 the second client on `metricq.data`. Wildcard bindings (`#`) are not counted
 here.
 
-The graph is drawn in columns from left to right: sources, then clients that
-consume and declare metrics themselves (transformers such as combinators, by
-their longest path from a source), and on the right databases (`db-…`) and
-other consumers. A column with many clients wraps into sub-columns so the
+The graph is drawn in three columns from left to right: sources, then clients
+that consume and declare metrics themselves (transformers such as
+combinators), and on the right databases (`db-…`) and other consumers. All
+transformers stand one below another in the middle column, also when one feeds
+another: such an edge arcs on the right of the column, and a transformer fed
+by others follows them directly, so a chain reads from top to bottom. A column with many clients wraps into sub-columns so the
 graph keeps the shape of the page; its edges leave at the right of the whole
 column. Clients that are only consumers without a client entry (anonymous
 queues) are drawn dashed.

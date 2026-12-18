@@ -26,24 +26,15 @@
     return 'sink';
   }
 
-  // Layers: the longest path from a client without inputs; consumers that
-  // forward nothing go to the last layer so all of them line up on the right.
+  // Columns by kind: sources, transformers (one column, also when one feeds
+  // another: their edges arc on the right of the column), then databases and
+  // other consumers.
+  const COLUMN = {source: 0, transformer: 1, db: 2, sink: 2};
   function layout(nodes, edges, aspect) {
     const out = new Map(), inc = new Map();
     nodes.forEach(n => { out.set(n.token, []); inc.set(n.token, []); });
     edges.forEach(e => { out.get(e.source)?.push(e.consumer); inc.get(e.consumer)?.push(e.source); });
-    const layer = new Map(nodes.map(n => [n.token, 0]));
-    for (let pass = 0; pass < nodes.length; pass++) {
-      let changed = false;
-      edges.forEach(e => {
-        if (e.source === e.consumer) return;
-        const next = layer.get(e.source) + 1;
-        if (next > layer.get(e.consumer) && next < nodes.length) { layer.set(e.consumer, next); changed = true; }
-      });
-      if (!changed) break;
-    }
-    const last = Math.max(1, ...nodes.filter(n => n.kind !== 'db' && n.kind !== 'sink').map(n => layer.get(n.token) + 1));
-    nodes.forEach(n => { if (n.kind === 'db' || n.kind === 'sink') layer.set(n.token, last); });
+    const layer = new Map(nodes.map(n => [n.token, COLUMN[n.kind] ?? 1]));
     const columns = [];
     nodes.forEach(n => { const l = layer.get(n.token); (columns[l] ||= []).push(n); });
     const filled = columns.filter(Boolean);
@@ -62,6 +53,24 @@
         const centers = new Map(col.map(n => [n.token, center(n)]));
         col.sort((a, b) => centers.get(a.token) - centers.get(b.token) || b.weight - a.weight);
       });
+      index();
+    }
+    // a transformer fed by other transformers follows them directly, so a
+    // chain reads from top to bottom; otherwise the order above is kept
+    const middle = columns[1];
+    if (middle && middle.length > 1) {
+      const inColumn = new Set(middle.map(n => n.token));
+      const ups = n => inc.get(n.token).filter(t => inColumn.has(t) && t !== n.token);
+      const ordered = [], placed = new Set();
+      const place = n => {
+        if (placed.has(n.token)) return;
+        placed.add(n.token);
+        ordered.push(n);
+        middle.filter(m => !placed.has(m.token) && ups(m).includes(n.token) && ups(m).every(t => placed.has(t))).forEach(place);
+      };
+      middle.filter(n => ups(n).length === 0).forEach(place);
+      middle.forEach(place); // cycles
+      middle.splice(0, middle.length, ...ordered);
       index();
     }
     // A long column (hundreds of sources) wraps into sub-columns so the
@@ -122,9 +131,14 @@
       const a = byToken.get(e.source), b = byToken.get(e.consumer);
       const x1 = a.outX, y1 = a.y + NODE_H / 2, x2 = b.inX, y2 = b.y + NODE_H / 2;
       const bend = Math.max(60, Math.abs(x2 - x1) / 2);
-      const d = x2 > x1
-        ? `M ${x1} ${y1} C ${x1 + bend} ${y1} ${x2 - bend} ${y2} ${x2} ${y2}`
-        : `M ${x1} ${y1} C ${x1 + 160} ${y1 + 80} ${x2 - 160} ${y2 + 80} ${x2} ${y2}`; // backwards: loop below
+      // within a column (transformer to transformer): an arc on its right,
+      // wider for clients further apart
+      const arc = Math.min(COL_GAP - 20, 40 + Math.abs(y2 - y1) / 4);
+      const d = a.outX === b.outX
+        ? `M ${x1} ${y1} C ${x1 + arc} ${y1} ${x1 + arc} ${y2} ${x1} ${y2}`
+        : x2 > x1
+          ? `M ${x1} ${y1} C ${x1 + bend} ${y1} ${x2 - bend} ${y2} ${x2} ${y2}`
+          : `M ${x1} ${y1} C ${x1 + 160} ${y1 + 80} ${x2 - 160} ${y2 + 80} ${x2} ${y2}`; // backwards: loop below
       const path = el('path', {d, class: `topology-edge kind-${a.kind}`});
       path.__edge = e;
       bindEdge(path);
