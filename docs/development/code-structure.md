@@ -6,7 +6,7 @@ The wizard is a single Go `main` package plus the embedded `web/` directory.
 main.go              startup; newHandler: routing of /api/*, static assets, UI, auth (also used by browser_test.go)
 config.go            environment configuration
 service.go           MetricQ agent, manager RPCs, discovery, RabbitMQ bindings, consumer mapping
-couch.go             minimal CouchDB client (ids, revs, listPrefix, listFields, each, list, get, put, delete)
+couch.go             minimal CouchDB client (ids, revs, listPrefix, listFields, each, list, get, getRaw, put, delete)
 handlers.go          JSON API: metrics, clients, backups, live WebSocket
 admin_handlers.go    JSON API: sources, issues
 expression.go        combinator expression validation, evaluation and construction
@@ -28,7 +28,8 @@ ui_search.go         UI: search dialog findings (clients and metrics, grouped by
 ui_selection.go      UI: selection review page (selected metrics with source, rate, history, database)
 database_view.go     readable view of a db-* configuration (settings, stored metrics, intervals)
 combined_view.go     Combined page: combinator sections, paged combined metrics with worker state
-source_locate.go     ranks source configuration entries by name parts shared with a metric
+source_locate.go     ranks source configuration entries by name parts shared with a metric (exact for SNMP, IPMI, BACnet)
+jsonorder.go         key order of stored JSON objects: read in order, write without reordering
 rate.go              declared and measured sampling rate, rate text
 measured.go          measured message rates per client from the RabbitMQ API (topology nodes)
 issue_explain.go     plain-text explanation of every health issue type

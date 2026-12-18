@@ -104,6 +104,69 @@ func bacnetSubstitute(template string, values map[string]string) string {
 	})
 }
 
+// bacnetNaming turns object and device names into metric names as the
+// source does: vendorSpecificMapping replaces a whole name, then the
+// vendorSpecificNameSubstitutions replace parts of it one after another, in
+// the order of the configuration. Descriptions get the
+// vendorSpecificDescriptionSubstitutions after their template is filled.
+type bacnetNaming struct {
+	mapping                     map[string]string
+	nameSubst, descriptionSubst [][2]string
+}
+
+func newBacnetNaming(cfg map[string]any, order keyOrder) bacnetNaming {
+	pairs := func(key string) [][2]string {
+		m := mapAt(cfg, key)
+		out := [][2]string{}
+		for _, k := range order.keys(m, key) {
+			out = append(out, [2]string{k, valueText(m[k])})
+		}
+		return out
+	}
+	n := bacnetNaming{mapping: map[string]string{}, nameSubst: pairs("vendorSpecificNameSubstitutions"), descriptionSubst: pairs("vendorSpecificDescriptionSubstitutions")}
+	for k, v := range mapAt(cfg, "vendorSpecificMapping") {
+		n.mapping[k] = valueText(v)
+	}
+	return n
+}
+
+func substituteAll(s string, pairs [][2]string) string {
+	for _, p := range pairs {
+		s = strings.ReplaceAll(s, p[0], p[1])
+	}
+	return s
+}
+
+func (n bacnetNaming) name(raw string) string {
+	if mapped, ok := n.mapping[raw]; ok {
+		raw = mapped
+	}
+	return substituteAll(raw, n.nameSubst)
+}
+
+// metric fills the metric and description templates of a device for one
+// object; values holds objectName, objectDescription and, if known,
+// deviceName and deviceDescription, as the source has them.
+func (n bacnetNaming) metric(metricTemplate, descriptionTemplate string, values map[string]string) (name, description string) {
+	name = bacnetNameCleaner.Replace(bacnetSubstitute(metricTemplate, values))
+	description = substituteAll(bacnetDescriptionCleaner.Replace(bacnetSubstitute(descriptionTemplate, values)), n.descriptionSubst)
+	return name, description
+}
+
+var bacnetDescriptionCleaner = strings.NewReplacer("'", ".", "`", ".", "´", ".")
+
+// bacnetDeviceName is the device's object name as the source uses it in
+// metric names. The source reports a mapped name as "mapped (orig: name)".
+func (n bacnetNaming) deviceName(reported string) string {
+	if i := strings.LastIndex(reported, " (orig: "); i >= 0 && strings.HasSuffix(reported, ")") {
+		reported = reported[i+len(" (orig: ") : len(reported)-1]
+	}
+	if reported == "" || reported == "N/A" {
+		return ""
+	}
+	return n.name(reported)
+}
+
 func (bacnetPlugin) Items(ctx context.Context, env pluginEnv, cfg map[string]any) ([]pluginItem, error) {
 	devices := mapAt(cfg, "devices")
 	names := map[string]string{}
@@ -219,6 +282,18 @@ func (bacnetPlugin) Metrics(ctx context.Context, env pluginEnv, cfg map[string]a
 	} else {
 		objects = answer
 	}
+	naming := newBacnetNaming(cfg, env.order(ctx))
+	deviceValues := map[string]string{}
+	if len(objects) > 0 && strings.Contains(metricTemplate+descriptionTemplate, "deviceName") {
+		nameCtx, cancel := context.WithTimeout(ctx, 4*time.Second)
+		answer, err := env.rpc(nameCtx, "source_bacnet.get_device_name_from_ip", map[string]any{"ips": []any{id}})
+		cancel()
+		if info, ok := answer[id].(map[string]any); err == nil && ok {
+			if name := naming.deviceName(valueText(info["device_name"])); name != "" {
+				deviceValues["deviceName"] = name
+			}
+		}
+	}
 	seen := map[string]bool{}
 	for objectID, raw := range objects {
 		info, ok := raw.(map[string]any)
@@ -227,14 +302,22 @@ func (bacnetPlugin) Metrics(ctx context.Context, env pluginEnv, cfg map[string]a
 		}
 		seen[objectID] = true
 		objectType, _, _ := strings.Cut(objectID, "-")
-		values := map[string]string{"objectName": valueText(info["objectName"]), "objectDescription": valueText(info["description"])}
+		// the source prefers the vendor-specific address (property 3000)
+		objectName := valueText(info["objectName"])
+		if vendor := valueText(info["3000"]); vendor != "" {
+			objectName = vendor
+		}
+		values := map[string]string{"objectName": naming.name(objectName), "objectDescription": valueText(info["description"])}
+		for k, v := range deviceValues {
+			values[k] = v
+		}
+		name, description := naming.metric(metricTemplate, descriptionTemplate, values)
 		interval, active := configured[objectID]
 		if interval <= 0 {
 			interval = 60
 		}
-		list.Metrics = append(list.Metrics, pluginMetric{ID: objectID, Active: active,
-			Name:   bacnetNameCleaner.Replace(bacnetSubstitute(metricTemplate, values)),
-			Values: map[string]string{"type": objectType, "description": bacnetSubstitute(descriptionTemplate, values), "interval": strconv.FormatInt(interval, 10)}})
+		list.Metrics = append(list.Metrics, pluginMetric{ID: objectID, Active: active, Name: name,
+			Values: map[string]string{"type": objectType, "description": description, "interval": strconv.FormatInt(interval, 10)}})
 	}
 	for objectID, interval := range configured {
 		if seen[objectID] {
@@ -311,9 +394,9 @@ func (bacnetPlugin) GlobalFields(cfg map[string]any) []fieldSpec {
 		{Key: "bacnetReaderObjectIdentifier", Label: "Reader object identifier", Type: "number", Value: valueText(cfg["bacnetReaderObjectIdentifier"])},
 		{Key: "devicePrefix", Label: "Device name filter", Help: "regular expression; discovery lists only matching devices", Type: "text", Value: valueText(cfg["devicePrefix"])},
 		{Key: "discoverObjectTypeFilter", Label: "Discovered object types", Help: "comma separated, e.g. analogInput,analogValue", Type: "text", Value: filter},
-		{Key: "vendorSpecificNameSubstitutions", Label: "Name substitutions", Help: "JSON object; replaces matching parts of object names", Type: "json", Value: valueText(cfg["vendorSpecificNameSubstitutions"])},
+		{Key: "vendorSpecificNameSubstitutions", Label: "Name substitutions", Help: "JSON object; replaces matching parts of object and device names after the mapping, one after another in the stored order (new entries are appended)", Type: "json", Value: valueText(cfg["vendorSpecificNameSubstitutions"])},
 		{Key: "vendorSpecificDescriptionSubstitutions", Label: "Description substitutions", Help: "JSON object; replaces matching parts of descriptions", Type: "json", Value: valueText(cfg["vendorSpecificDescriptionSubstitutions"])},
-		{Key: "vendorSpecificMapping", Label: "Name and description mapping", Help: "JSON object; replaces whole names and descriptions", Type: "json", Value: valueText(cfg["vendorSpecificMapping"])},
+		{Key: "vendorSpecificMapping", Label: "Name mapping", Help: "JSON object; replaces whole object and device names, before the substitutions", Type: "json", Value: valueText(cfg["vendorSpecificMapping"])},
 	}
 }
 

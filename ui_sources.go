@@ -98,6 +98,10 @@ func (u *ui) pluginEnv(ctx context.Context, token string) pluginEnv {
 	env.fetchHTTP = func(ctx context.Context, baseURL, path string, login httpLogin) ([]byte, error) {
 		return fetchHTTPBody(ctx, u.service.cfg.RequestTimeout, baseURL, path, login)
 	}
+	env.keyOrder = func(ctx context.Context) keyOrder {
+		raw, _ := u.service.couch.getRaw(ctx, "config", token)
+		return keyOrderOf(raw)
+	}
 	return env
 }
 
@@ -142,6 +146,16 @@ func (u *ui) sourceWorkbenchPage(w http.ResponseWriter, r *http.Request, token s
 		page.ItemsError = err.Error()
 	}
 	page.Global = plugin.GlobalFields(cfg)
+	if _, ok := plugin.(bacnetPlugin); ok {
+		// the order of the substitutions matters: show them as stored
+		raw, _ := u.service.couch.getRaw(ctx, "config", token)
+		order := keyOrderOf(raw)
+		for i, f := range page.Global {
+			if f.Type == "json" {
+				page.Global[i].Value = orderedText(cfg[f.Key], order, f.Key)
+			}
+		}
+	}
 	page.Backups, _ = u.backups(ctx, token)
 	if doc := u.service.discoveredClient(ctx, token); doc != nil {
 		page.Discovery = doc

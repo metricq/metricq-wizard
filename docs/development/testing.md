@@ -26,7 +26,8 @@ The unit tests need no running services. They cover:
 | `client_workflow_test.go` | client token validation |
 | `source_definition_test.go` | HTTP mapping, grouped/ambiguous rejection, source and config conflicts, config-only writes and backups, declaration status, editor/review route and safe catalog return URLs |
 | `source_workflow_test.go` | LMGD metric choices for `cycle` and `gapless` |
-| `plugins_test.go`, `plugins_more_test.go` | plugin choice, BACnet/HTTP/generic items and metrics, SNMP hosts and collections (objects, rename with references, removal in use), Modbus registers and group checks, locating SNMP hosts |
+| `plugins_test.go`, `plugins_more_test.go` | plugin choice, BACnet/HTTP/generic items and metrics, BACnet names as the source builds them (mapping, ordered substitutions, vendor address, device name) and located from the metadata, SNMP hosts and collections (objects, rename with references, removal in use), Modbus registers and group checks, locating SNMP hosts |
+| `jsonorder_test.go` | reading the key order of a stored document, writing it back without reordering (new keys follow), ordered settings text |
 | `combined_view_test.go` | Combined page: filters and paging per combinator |
 | `database_view_test.go` | readable database view and its paging |
 | `issue_explain_test.go` | an explanation for every checked issue type, stale and missing sources |

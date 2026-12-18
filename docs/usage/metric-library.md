@@ -133,7 +133,10 @@ mark live-only, delete metadata).
 many parts of the metric name their keys and string values share (names are
 derived by each source, so this is a hint, not a proof) and links to the item
 in the source workbench; the best entry is shown in full, and without any
-resembling entry the whole configuration. For a combined metric it shows the
+resembling entry the whole configuration. A BACnet metric is found exactly,
+through the `device`, `objectType` and `objectInstance` the source declares
+in its metadata: its name passes through mapping and substitutions and may
+share nothing with the configuration. For a combined metric it shows the
 combinator entry and links to its editor. The result appears below the
 header.
 

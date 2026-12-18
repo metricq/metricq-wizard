@@ -84,6 +84,16 @@ type pluginEnv struct {
 	// fetchHTTP reads the page at path below baseURL (scheme and host),
 	// logging in as the HTTP source does (HTTP discovery).
 	fetchHTTP func(ctx context.Context, baseURL, path string, login httpLogin) ([]byte, error)
+	// keyOrder reads the key order of the stored configuration, for objects
+	// whose order matters (BACnet substitutions); nil or empty if unknown.
+	keyOrder func(ctx context.Context) keyOrder
+}
+
+func (e pluginEnv) order(ctx context.Context) keyOrder {
+	if e.keyOrder == nil {
+		return nil
+	}
+	return e.keyOrder(ctx)
 }
 
 var errPluginUnsupported = errors.New("not supported for this source type")

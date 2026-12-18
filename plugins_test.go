@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/url"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -58,6 +59,48 @@ func TestBACnetSaveMetricsGroupsByTypeAndInterval(t *testing.T) {
 	want := `[{"interval":60,"objectInstance":"1-2,4","objectType":"analogInput"},{"interval":10,"objectInstance":"5","objectType":"analogValue"}]`
 	if string(got) != want {
 		t.Fatalf("groups = %s\nwant     %s", got, want)
+	}
+}
+
+// Names as the source builds them: mapping, then the substitutions one after
+// another in stored order, the vendor-specific address first, the device
+// name through the same steps; descriptions get their own substitutions.
+func TestBACnetMetricsNamedLikeTheSource(t *testing.T) {
+	raw := `{"devices":{"10.0.0.1":{"metricId":"$deviceName.$objectName","description":"$objectDescription of $deviceName","objectGroups":[{"objectType":"analogInput","objectInstance":"1","interval":30}]}},
+	  "vendorSpecificMapping":{"LZR'E00'CurrPh1":"LZR'E00'B81'L1"},
+	  "vendorSpecificNameSubstitutions":{"B0301":"B03.01","B03.":"X.","'B01´BN":".B01_BN"},
+	  "vendorSpecificDescriptionSubstitutions":{"Temp":"Temperature"}}`
+	cfg := cfgFrom(t, raw)
+	env := pluginEnv{
+		keyOrder: func(context.Context) keyOrder { return keyOrderOf([]byte(raw)) },
+		rpc: func(_ context.Context, function string, payload map[string]any) (map[string]any, error) {
+			if function == "source_bacnet.get_device_name_from_ip" {
+				return map[string]any{"10.0.0.1": map[string]any{"device_name": "DEV'B0301 (orig: DEV'B0301)"}}, nil
+			}
+			return map[string]any{
+				"analogInput-1": map[string]any{"objectName": "ignored", "3000": "LZR'E00'CurrPh1", "description": "Temp"},
+				"analogInput-2": map[string]any{"objectName": "LZR'B01´BN'B0301", "description": "x"},
+			}, nil
+		}}
+	list, err := bacnetPlugin{}.Metrics(context.Background(), env, cfg, "10.0.0.1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	byID := map[string]pluginMetric{}
+	for _, m := range list.Metrics {
+		byID[m.ID] = m
+	}
+	// B0301 → B03.01 first, then B03. → X.: the stored order counts
+	if m := byID["analogInput-1"]; m.Name != "DEV.X.01.LZR.E00.B81.L1" || m.Values["description"] != "Temperature of DEV.X.01" {
+		t.Errorf("mapped vendor address: %q, %q", m.Name, m.Values["description"])
+	}
+	if m := byID["analogInput-2"]; m.Name != "DEV.X.01.LZR.B01_BN.X.01" {
+		t.Errorf("substituted name: %q", m.Name)
+	}
+	// the reverse way: the metadata the source declares leads to the object group
+	hits := locateMetricInConfig("source-bacnet", cfg, "DEV.X.01.LZR.E00.B81.L1", map[string]any{"device": "10.0.0.1", "objectType": "analogInput", "objectInstance": json.Number("1")})
+	if len(hits) != 1 || strings.Join(hits[0].Path, "/") != "devices/10.0.0.1/objectGroups/0" || hits[0].URL != sourceItemURL("source-bacnet", "10.0.0.1") {
+		t.Errorf("located: %+v", hits)
 	}
 }
 

@@ -39,9 +39,20 @@ type configHit struct {
 // locateInConfig finds the entries of a source configuration whose keys and
 // string values share tokens with the metric name.
 func locateInConfig(token string, config map[string]any, metric string) []configHit {
+	return locateMetricInConfig(token, config, metric, nil)
+}
+
+// locateMetricInConfig is locateInConfig with the metric's metadata, which
+// lets sources that declare where a metric comes from be matched exactly.
+func locateMetricInConfig(token string, config map[string]any, metric string, metadata map[string]any) []configHit {
 	// Some sources build names from parts that share no tokens with the
-	// entry (SNMP collections, expanded host lists); they are matched exactly.
+	// entry (SNMP collections, expanded host lists, BACnet names rewritten
+	// by substitutions); they are matched exactly.
 	switch pluginFor(token, config).(type) {
+	case bacnetPlugin:
+		if hits := locateBACnetObject(token, config, metadata); len(hits) > 0 {
+			return hits
+		}
 	case snmpPlugin:
 		if hits := locateSNMPHost(token, config, metric); len(hits) > 0 {
 			return hits
@@ -162,6 +173,37 @@ func locateSNMPHost(token string, config map[string]any, metric string) []config
 
 // locateIPMIGroup finds the host group that declares metric as
 // <one of its expanded names>.<sensor key>.
+// locateBACnetObject finds the device and object group of a BACnet metric
+// from the metadata the source declares with it (device, objectType,
+// objectInstance): its name passes through the mapping and substitutions
+// and may share nothing with the configuration.
+func locateBACnetObject(token string, config map[string]any, metadata map[string]any) []configHit {
+	ip, objectType := valueText(metadata["device"]), valueText(metadata["objectType"])
+	instance, err := strconv.ParseInt(valueText(metadata["objectInstance"]), 10, 64)
+	device, ok := mapAt(config, "devices")[ip].(map[string]any)
+	if ip == "" || !ok {
+		return nil
+	}
+	hit := configHit{Group: "devices", Key: ip, Path: []string{"devices", ip}, Matched: []string{"device " + ip}, Score: 1, URL: sourceItemURL(token, ip)}
+	if err == nil && objectType != "" {
+		groups, _ := device["objectGroups"].([]any)
+		for i, raw := range groups {
+			group, _ := raw.(map[string]any)
+			if valueText(group["objectType"]) != objectType {
+				continue
+			}
+			for _, n := range unpackRange(valueText(group["objectInstance"])) {
+				if int64(n) == instance {
+					hit.Path = []string{"devices", ip, "objectGroups", strconv.Itoa(i)}
+					hit.Matched = append(hit.Matched, fmt.Sprintf("%s %d", objectType, instance))
+					hit.Score = 2
+				}
+			}
+		}
+	}
+	return []configHit{hit}
+}
+
 func locateIPMIGroup(token string, config map[string]any, metric string) []configHit {
 	hits := []configHit{}
 	for i, raw := range ipmiGroups(config) {
@@ -255,8 +297,8 @@ func configItem(config map[string]any, group, key string) any {
 // also for a metric without metadata); otherwise the metadata's source.
 func (u *ui) metricSourceConfig(w http.ResponseWriter, r *http.Request, name string) {
 	page := sourceLocation{Name: name, Source: r.URL.Query().Get("client")}
+	metadata, _ := u.service.metric(r.Context(), name)
 	if page.Source == "" {
-		metadata, _ := u.service.metric(r.Context(), name)
 		page.Source, _ = metricSource(metadata)
 	}
 	if page.Source == "" {
@@ -268,7 +310,7 @@ func (u *ui) metricSourceConfig(w http.ResponseWriter, r *http.Request, name str
 		page.Entry = metrics[name]
 	} else {
 		config = stripCouch(config)
-		page.Hits = locateInConfig(page.Source, config, name)
+		page.Hits = locateMetricInConfig(page.Source, config, name, metadata)
 		if len(page.Hits) > 0 {
 			best := page.Hits[0]
 			page.Entry = configItem(config, best.Group, best.Key)

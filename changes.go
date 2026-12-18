@@ -155,6 +155,27 @@ func sameContent(a, b map[string]any) bool {
 	return string(ja) == string(jb)
 }
 
+// putKeepingOrder writes a document with the keys of its objects in the
+// order of the stored revision (new keys follow, sorted), so a change does
+// not reorder what it did not touch. Clients may depend on that order, e.g.
+// the BACnet source's name substitutions.
+func (s *service) putKeepingOrder(ctx context.Context, db, id string, doc map[string]any) error {
+	var order keyOrder
+	if db == "config" {
+		if raw, err := s.couch.getRaw(ctx, db, id); err == nil {
+			order = keyOrderOf(raw)
+		}
+	}
+	if len(order) == 0 {
+		return s.couch.put(ctx, db, id, doc)
+	}
+	body, err := marshalOrdered(doc, order)
+	if err != nil {
+		return err
+	}
+	return s.couch.request(ctx, "PUT", "/"+db+"/"+escaped(id), json.RawMessage(body), nil)
+}
+
 // loadDoc returns the content (without _id/_rev) and revision of a document,
 // or nil content if it does not exist.
 func (s *service) loadDoc(ctx context.Context, db, id string) (map[string]any, string, error) {
@@ -501,7 +522,7 @@ func (s *service) applyChange(ctx context.Context, plan *changePlan, user, reaso
 			if d.rev != "" {
 				doc["_rev"] = d.rev
 			}
-			err = s.couch.put(ctx, d.DB, d.ID, doc)
+			err = s.putKeepingOrder(ctx, d.DB, d.ID, doc)
 		}
 		if err != nil {
 			d.Result = err.Error()

@@ -249,6 +249,14 @@ func (c *couch) get(ctx context.Context, db, id string) (map[string]any, error) 
 	err := c.request(ctx, "GET", "/"+db+"/"+escaped(id), nil, &d)
 	return d, err
 }
+
+// getRaw returns a document as stored, for the order of its keys.
+func (c *couch) getRaw(ctx context.Context, db, id string) ([]byte, error) {
+	var raw json.RawMessage
+	err := c.request(ctx, "GET", "/"+db+"/"+escaped(id), nil, &raw)
+	return raw, err
+}
+
 func (c *couch) put(ctx context.Context, db, id string, document map[string]any) error {
 	return c.request(ctx, "PUT", "/"+db+"/"+escaped(id), document, nil)
 }

@@ -60,7 +60,10 @@ Applying a change
    the legacy wizard plus `x-wizard-change: <change id>`) — if that fails,
    nothing is written and the change is recorded as `failed`,
 4. writes the documents in order; a failing write stops the change, which is
-   recorded as `failed` with the result of each document,
+   recorded as `failed` with the result of each document. A configuration
+   keeps the key order of its stored revision (new keys follow, sorted):
+   clients may depend on it, e.g. the BACnet source applies its name
+   substitutions in that order,
 5. reconfigures the selected clients in parallel (20 s timeout each) and
    records each answer,
 6. updates the record to `applied`.
