@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 	"time"
@@ -13,6 +14,15 @@ func TestExplainIssueCoversAllCheckedTypes(t *testing.T) {
 		if e.Title == "" || e.Meaning == "" || e.Action == "" || strings.Contains(e.Title, "_") {
 			t.Errorf("%s: incomplete explanation %+v", kind, e)
 		}
+	}
+}
+
+// Issue documents read back from SQLite hold json.Number, not float64.
+func TestExplainRateMismatchFromStoredIssue(t *testing.T) {
+	doc := map[string]any{"type": "rate_mismatch", "declared_rate": json.Number("0.2"), "measured_rate": json.Number("0.138"), "samples": json.Number("20"), "window_seconds": json.Number("150")}
+	finding := explainIssue(doc).Finding
+	if !strings.Contains(finding, "Declared every 5 s") || !strings.Contains(finding, "measured every 7.") {
+		t.Errorf("finding: %q", finding)
 	}
 }
 

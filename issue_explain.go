@@ -163,8 +163,9 @@ func explainIssueAt(doc map[string]any, now time.Time) issueExplanation {
 			Action:  "Stop the producer or its metric, or unarchive the metric.",
 		}
 	case "rate_mismatch":
-		declared, _ := doc["declared_rate"].(float64)
-		measured, _ := doc["measured_rate"].(float64)
+		// numbers come back from the issue database as json.Number
+		declared := numberOr(doc["declared_rate"], 0)
+		measured := numberOr(doc["measured_rate"], 0)
 		e := issueExplanation{
 			Title:   "Sampling rate differs from the metadata",
 			Finding: fmt.Sprintf("Declared %s, measured %s; %v samples in the last %s.", rateText(declared), rateText(measured), doc["samples"], periodText(numberOr(doc["window_seconds"], 0))),
