@@ -36,7 +36,7 @@ that still finds it.
 | --- | --- | --- |
 | `missing_historic` | warning | `historic` is not a boolean (undecided metric) |
 | `missing_metadata` | error if `source` is missing, otherwise info | missing positive `rate`, or missing/empty `description`, `unit` or `source`; the fields are listed in `missing_metadata`. Not raised (nor `missing_taxonomy`) for names a `db-*` configuration stores under a name of its own (`"input"` differs from the name): the manager declares those, no source can fix them |
-| `invalid_name` | info | the name does not match `([a-zA-Z][a-zA-Z0-9_]*\.)+[a-zA-Z][a-zA-Z0-9_]*` |
+| `invalid_name` | info | the name does not match at least two non-empty dot-separated components (a `-` only inside a component, never at its start or end), the first character a letter, at most 255 bytes (UTF-8; the AMQP routing key limit), and none of `*`, `#`, `/`, `%`, `?`, whitespace or control characters (`*` and `#` are wildcards in RabbitMQ topic bindings). Umlauts, digits, `_` and `-` are fine |
 | `missing_taxonomy` | info | a field of `WIZARD_REQUIRED_FIELDS` has no value; listed in `missing_fields` ([Metadata](metadata.md#coverage)) |
 
 ### History of historic metrics

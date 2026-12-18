@@ -9,12 +9,13 @@ import (
 	"math"
 	"net/http"
 	"net/url"
-	"regexp"
 	"sort"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	metricq "github.com/metricq/metricq-go"
 )
@@ -249,7 +250,39 @@ func (c *issueChecker) set(ctx context.Context, active bool, issueType, severity
 	c.store.set(ctx, active, issueType, severity, scopeType, scope, extra)
 }
 
-var validMetricName = regexp.MustCompile(`^([a-zA-Z][a-zA-Z0-9_]*\.)+[a-zA-Z][a-zA-Z0-9_]*$`)
+// maxMetricNameBytes is the AMQP limit for a routing key (short string); the
+// metric name is the routing key on metricq.data.
+const maxMetricNameBytes = 255
+
+// validMetricName reports whether name is a usable metric name: at most 255
+// bytes of UTF-8, at least two non-empty dot-separated components (a
+// hyphen is only allowed inside a component, not at its start or end), the first
+// starting with a letter, and none of the characters that are wildcards in
+// RabbitMQ topic bindings (* #), whitespace or control characters, or
+// characters that need escaping in the management API URL (/ % ?).
+func validMetricName(name string) bool {
+	if len(name) > maxMetricNameBytes || !utf8.ValidString(name) {
+		return false
+	}
+	if first, _ := utf8.DecodeRuneInString(name); !unicode.IsLetter(first) {
+		return false
+	}
+	for _, r := range name {
+		if unicode.IsSpace(r) || unicode.IsControl(r) || strings.ContainsRune("*#/%?", r) {
+			return false
+		}
+	}
+	parts := strings.Split(name, ".")
+	if len(parts) < 2 {
+		return false
+	}
+	for _, p := range parts {
+		if p == "" || p[0] == '-' || p[len(p)-1] == '-' {
+			return false
+		}
+	}
+	return true
+}
 
 func positiveNumber(value any) bool {
 	switch v := value.(type) {
@@ -464,7 +497,7 @@ func (s *service) checkMetadata(ctx context.Context, c *issueChecker, name strin
 		// a database's own name for another metric: no source to fix it
 		c.set(ctx, false, "missing_metadata", "info", "metric", name, m, nil)
 		c.set(ctx, false, "missing_taxonomy", "info", "metric", name, m, nil)
-		c.set(ctx, !validMetricName.MatchString(name), "invalid_name", "info", "metric", name, m, map[string]any{"source": source})
+		c.set(ctx, !validMetricName(name), "invalid_name", "info", "metric", name, m, map[string]any{"source": source})
 		return
 	}
 	if !positiveNumber(m["rate"]) {
@@ -482,7 +515,7 @@ func (s *service) checkMetadata(ctx context.Context, c *issueChecker, name strin
 		}
 	}
 	c.set(ctx, len(missing) > 0, "missing_metadata", severity, "metric", name, m, map[string]any{"source": source, "missing_metadata": missing})
-	c.set(ctx, !validMetricName.MatchString(name), "invalid_name", "info", "metric", name, m, map[string]any{"source": source})
+	c.set(ctx, !validMetricName(name), "invalid_name", "info", "metric", name, m, map[string]any{"source": source})
 	missingFields := []string{}
 	for _, field := range s.cfg.RequiredFields {
 		if value, ok := m[field]; !ok || value == nil || value == "" {
