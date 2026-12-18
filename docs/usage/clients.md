@@ -41,8 +41,10 @@ The graph is drawn in three columns from left to right: sources, then clients
 that consume and declare metrics themselves (transformers such as
 combinators), and on the right databases (`db-…`) and other consumers. All
 transformers stand one below another in the middle column, also when one feeds
-another: such an edge arcs on the right of the column, and a transformer fed
-by others follows them directly, so a chain reads from top to bottom. A column with many clients wraps into sub-columns so the
+another, and a transformer fed by others follows them directly, so a chain
+reads from top to bottom. Metrics always leave a client on its right and
+enter a client on its left; an edge within a column (transformer to
+transformer, database to a consumer beside it) is therefore drawn as an S. A column with many clients wraps into sub-columns so the
 graph keeps the shape of the page; its edges leave at the right of the whole
 column. Clients that are only consumers without a client entry (anonymous
 queues) are drawn dashed.

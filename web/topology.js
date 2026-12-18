@@ -130,15 +130,14 @@
     const edgeElement = e => {
       const a = byToken.get(e.source), b = byToken.get(e.consumer);
       const x1 = a.outX, y1 = a.y + NODE_H / 2, x2 = b.inX, y2 = b.y + NODE_H / 2;
-      const bend = Math.max(60, Math.abs(x2 - x1) / 2);
-      // within a column (transformer to transformer): an arc on its right,
-      // wider for clients further apart
-      const arc = Math.min(COL_GAP - 20, 40 + Math.abs(y2 - y1) / 4);
-      const d = a.outX === b.outX
-        ? `M ${x1} ${y1} C ${x1 + arc} ${y1} ${x1 + arc} ${y2} ${x1} ${y2}`
-        : x2 > x1
-          ? `M ${x1} ${y1} C ${x1 + bend} ${y1} ${x2 - bend} ${y2} ${x2} ${y2}`
-          : `M ${x1} ${y1} C ${x1 + 160} ${y1 + 80} ${x2 - 160} ${y2 + 80} ${x2} ${y2}`; // backwards: loop below
+      // metrics always leave a client on its right and enter on its left;
+      // within a column or backwards (database to a consumer beside it,
+      // transformer to transformer) that makes an S, wider for clients
+      // further apart
+      const bend = x2 > x1
+        ? Math.max(60, (x2 - x1) / 2)
+        : Math.min(COL_GAP - 20, 60 + Math.abs(y2 - y1) / 4);
+      const d = `M ${x1} ${y1} C ${x1 + bend} ${y1} ${x2 - bend} ${y2} ${x2} ${y2}`;
       const path = el('path', {d, class: `topology-edge kind-${a.kind}`});
       path.__edge = e;
       bindEdge(path);
