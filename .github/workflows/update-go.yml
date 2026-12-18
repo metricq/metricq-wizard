@@ -1,0 +1,69 @@
+name: Update Go
+
+# CI builds with the Go release in go.mod's toolchain line, the image with
+# the golang build image in the Dockerfile; both name the same patch
+# release. Every Monday this moves both to the newest patch release of that
+# Go minor version (go get toolchain@patch), which is how fixes for the
+# standard library reach CI and the published image, and opens or updates a
+# pull request. A new minor version (go and toolchain lines, Dockerfile) is
+# changed by hand.
+
+on:
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Move to the newest patch release
+        id: update
+        run: |
+          go get toolchain@patch
+          version=$(sed -n 's/^toolchain go//p' go.mod)
+          sed -i "s/^FROM golang:[0-9.]*-alpine/FROM golang:${version}-alpine/" Dockerfile
+          if git diff --quiet -- go.mod Dockerfile; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git diff -- go.mod Dockerfile
+          # Docker Hub publishes the image some hours after the Go release;
+          # without it the image job would fail, so wait for the next run.
+          if ! docker manifest inspect "golang:${version}-alpine" > /dev/null; then
+            echo "::error::golang:${version}-alpine is not published yet; run this workflow again later"
+            exit 1
+          fi
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+      - name: Create pull request
+        id: pr
+        if: steps.update.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v8
+        with:
+          commit-message: Update Go to ${{ steps.update.outputs.version }}
+          title: Update Go to ${{ steps.update.outputs.version }}
+          body: |
+            Moves the toolchain line in `go.mod` and the golang build image in the `Dockerfile` to Go ${{ steps.update.outputs.version }}, the newest patch release (`go get toolchain@patch`). Patch releases often fix vulnerabilities in the standard library; see the [release history](https://go.dev/doc/devel/release). Merging rebuilds and publishes the image. The full test run, including govulncheck and the browser tests, is started on this branch by the workflow.
+          branch: update-go
+          delete-branch: true
+
+      # GitHub holds the pull request's own runs for approval; a dispatch
+      # runs right away, and its checks show on the PR's commit.
+      - name: Run the tests on the branch
+        if: steps.pr.outputs.pull-request-operation == 'created' || steps.pr.outputs.pull-request-operation == 'updated'
+        run: gh workflow run tests.yml --ref update-go

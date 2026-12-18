@@ -2,6 +2,8 @@ module github.com/metricq/metricq-wizard
 
 go 1.26.0
 
+toolchain go1.26.12
+
 require (
 	github.com/go-rod/rod v0.116.2
 	github.com/metricq/metricq-go v0.0.0-20261201093455-d350b18738fa

@@ -1,0 +1,28 @@
+name: Vulnerability check
+
+# The vulncheck job of tests.yml runs only on a change; new advisories
+# appear without one. Every Monday, after update-go.yml, this runs
+# govulncheck on main again. A failed run is the alert: GitHub notifies whoever
+# last changed the schedule below, and the run shows red in the Actions tab. The fix is
+# usually a pull request already open by update-go.yml or Dependabot.
+
+on:
+  schedule:
+    - cron: "0 8 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  govulncheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...

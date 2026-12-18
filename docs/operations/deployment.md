@@ -16,6 +16,11 @@ browser tests pass ([Continuous integration](../development/testing.md#continuou
 | `1.2.3`, `1.2` | the version tag `v1.2.3` |
 | `sha-<commit>` | every published build, to pin a deployment |
 
+An image is only rebuilt by a new commit or tag. Fixes in a Go patch release
+reach `main` as a pull request of the weekly Go update
+([Vulnerabilities and updates](../development/testing.md#vulnerabilities-and-updates)); after merging it, pull
+`latest` again.
+
 The repository is private, so the package is too: pulling needs
 `docker login ghcr.io` with a token that has `read:packages`.
 

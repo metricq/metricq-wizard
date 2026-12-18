@@ -2,6 +2,7 @@ name: Tests
 
 # unit and browser test; image builds the container image once both pass and
 # publishes it to ghcr.io for pushes to main and version tags (v*).
+# vulncheck runs govulncheck (also weekly without a push: vulncheck.yml).
 on:
   push:
     branches: ["main"]
@@ -45,6 +46,22 @@ jobs:
 
       - name: Vendored libraries
         run: scripts/update-vendor.sh --verify
+
+  vulncheck:
+    # Fails on a known vulnerability that the code can reach, in a module or
+    # in the standard library of the Go release that go.mod's toolchain line
+    # names. Not a prerequisite of image: a new advisory without a fix must
+    # not stop publishing.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
 
   browser:
     # Clicks through the UI (browser_test.go) against a MetricQ started from
