@@ -31,9 +31,18 @@ At scale:
   hits come from configuration ids only, not documents.
 - The metric page reads only `db-*` configurations from an in-memory copy kept
   by revision, open issues from a cache and the bindings from a 30 s cache.
-- The trace reads issues and bindings once per request; values are fetched
-  per visible row, so a combined metric with hundreds of inputs costs as many
-  requests as rows are opened.
+- The trace keeps an index of all combinator expressions (`transformer-*`
+  configurations, compared by revision, only changed ones read again) and of
+  the consumers of every metric (rebuilt when the 30 s bindings cache is
+  read again). Bindings are resolved to clients once per queue, not once per
+  binding: 300 000 bindings on 300 queues with 400 clients take 5 ms instead
+  of 1.8 s (`BenchmarkConsumerIndex`), which also speeds up the topology and
+  the consumers of a metric. Values are fetched per visible row, so a
+  combined metric with hundreds of inputs costs as many requests as rows are
+  opened.
+- The trace answers with a `Server-Timing` header (steps `index`,
+  `upstream`, `downstream`, `last-value`, in milliseconds; shown by the
+  browser's developer tools) and logs traces slower than 2 s with these steps.
 
 - For a stored metric the trace asks for its last value first; if it is
   recent, the verdict says the metric delivers data and upstream errors (such

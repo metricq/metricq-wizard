@@ -1026,12 +1026,13 @@ func buildDependencyEdges(sources map[string]string, rates map[string]float64, b
 	tokens = append([]string(nil), tokens...)
 	sort.Slice(tokens, func(i, j int) bool { return len(tokens[i]) > len(tokens[j]) })
 	edges := map[[2]string]*dependencyEdge{}
+	resolve := consumerResolver(tokens)
 	for _, binding := range bindings {
 		source := sources[binding.RoutingKey]
 		if source == "" || !clientSet[source] {
 			continue
 		}
-		consumer, _ := resolveConsumerToken(binding.Destination, tokens)
+		consumer, _ := resolve(binding.Destination)
 		if consumer == "" {
 			continue
 		}

@@ -4,9 +4,11 @@ import (
 	"context"
 	"fmt"
 	"html/template"
+	"log"
 	"net/http"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -103,29 +105,11 @@ func (u *ui) loadTraceGraph(ctx context.Context) (*traceGraph, error) {
 			return found
 		},
 	}
-	transformers, err := configsByPrefix(ctx, u.service.couch, "transformer-")
-	if err != nil {
+	var err error
+	if g.derived, g.usedBy, err = u.service.traceDerived(ctx); err != nil {
 		return nil, err
 	}
-	for _, doc := range transformers {
-		token := fmt.Sprint(doc["id"])
-		metrics, _ := doc["metrics"].(map[string]any)
-		for name, raw := range metrics {
-			entry, _ := raw.(map[string]any)
-			expression, ok := entry["expression"]
-			if !ok {
-				continue
-			}
-			inputs := uniqueStrings(expressionInputs(expression))
-			g.derived[name] = derivedMetric{Token: token, Inputs: inputs}
-			for _, input := range inputs {
-				g.usedBy[input] = append(g.usedBy[input], name)
-			}
-		}
-	}
-	for input := range g.usedBy {
-		sort.Strings(g.usedBy[input])
-	}
+	g.consumers, g.wildcard = u.service.traceConsumers(ctx)
 	if clients, _, err := u.clientList(ctx); err == nil {
 		for _, c := range clients {
 			g.clients[c.ID] = c
@@ -139,21 +123,141 @@ func (u *ui) loadTraceGraph(ctx context.Context) (*traceGraph, error) {
 			}
 		}
 	}
-	if rows, err := u.service.rabbitBindings(ctx); err == nil {
-		tokens, _ := u.service.knownClientTokens(ctx)
-		for _, row := range rows {
-			token, ok := resolveConsumerToken(row.Destination, tokens)
-			if !ok {
+	return g, nil
+}
+
+// traceIndexCache keeps what every trace needs and what is expensive to
+// rebuild on a large cluster: the combinator expressions of all
+// transformer-* configurations (MBs of JSON) and the consumers of every
+// metric from the hundreds of thousands of bindings. The maps are replaced,
+// never changed, so running traces can keep reading them.
+type traceIndexCache struct {
+	mu sync.Mutex
+	// revs and perToken: the transformer configurations as last read
+	revs     map[string]string
+	perToken map[string]map[string]derivedMetric
+	derived  map[string]derivedMetric
+	usedBy   map[string][]string
+	// consumers and wildcard were built from the bindings read at
+	// bindingsAt and the client tokens tokensKey
+	bindingsAt time.Time
+	tokensKey  string
+	consumers  map[string][]string
+	wildcard   []string
+}
+
+// traceDerived returns the combined metrics with their inputs and the
+// reverse index. Like the db-* cache it compares revisions, so it is always
+// current (also after changes made outside the wizard) and reads only the
+// transformer configurations that changed.
+func (s *service) traceDerived(ctx context.Context) (map[string]derivedMetric, map[string][]string, error) {
+	revs, err := s.couch.revs(ctx, "config", "transformer-")
+	if err != nil {
+		return nil, nil, err
+	}
+	c := &s.traceIndex
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	changed := c.perToken == nil || len(revs) != len(c.revs)
+	for id, rev := range revs {
+		if c.revs[id] != rev {
+			changed = true
+			break
+		}
+	}
+	if !changed {
+		return c.derived, c.usedBy, nil
+	}
+	perToken := map[string]map[string]derivedMetric{}
+	if c.perToken == nil {
+		all, err := configsByPrefix(ctx, s.couch, "transformer-")
+		if err != nil {
+			return nil, nil, err
+		}
+		for _, doc := range all {
+			token := fmt.Sprint(doc["id"])
+			perToken[token] = derivedOf(token, doc)
+		}
+	} else {
+		for id, rev := range revs {
+			if old, ok := c.perToken[id]; ok && c.revs[id] == rev {
+				perToken[id] = old
 				continue
 			}
-			if row.RoutingKey == "#" {
-				g.wildcard = append(g.wildcard, token)
-			} else if row.RoutingKey != "" {
-				g.consumers[row.RoutingKey] = append(g.consumers[row.RoutingKey], token)
+			doc, err := s.couch.get(ctx, "config", id)
+			if isNotFound(err) {
+				continue
+			}
+			if err != nil {
+				return nil, nil, err
+			}
+			perToken[id] = derivedOf(id, doc)
+		}
+	}
+	derived, usedBy := map[string]derivedMetric{}, map[string][]string{}
+	for _, token := range sortedKeys(perToken) {
+		for name, d := range perToken[token] {
+			derived[name] = d
+			for _, input := range d.Inputs {
+				usedBy[input] = append(usedBy[input], name)
 			}
 		}
 	}
-	return g, nil
+	for input := range usedBy {
+		sort.Strings(usedBy[input])
+	}
+	c.revs, c.perToken, c.derived, c.usedBy = revs, perToken, derived, usedBy
+	return derived, usedBy, nil
+}
+
+// derivedOf lists the metrics a transformer configuration derives by an
+// expression, with their inputs.
+func derivedOf(token string, doc map[string]any) map[string]derivedMetric {
+	out := map[string]derivedMetric{}
+	metrics, _ := doc["metrics"].(map[string]any)
+	for name, raw := range metrics {
+		entry, _ := raw.(map[string]any)
+		expression, ok := entry["expression"]
+		if !ok {
+			continue
+		}
+		out[name] = derivedMetric{Token: token, Inputs: uniqueStrings(expressionInputs(expression))}
+	}
+	return out
+}
+
+// traceConsumers returns the consuming clients of each metric and those
+// bound to everything ("#"), rebuilt only when the bindings were read again
+// (bindingCacheTTL) or the known clients changed. Without bindings the trace
+// shows no consumers.
+func (s *service) traceConsumers(ctx context.Context) (map[string][]string, []string) {
+	rows, at, err := s.rabbitBindingsAt(ctx)
+	if err != nil {
+		return map[string][]string{}, nil
+	}
+	tokens, _ := s.knownClientTokens(ctx)
+	key := strings.Join(tokens, "\n")
+	c := &s.traceIndex
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.consumers != nil && at.Equal(c.bindingsAt) && key == c.tokensKey {
+		return c.consumers, c.wildcard
+	}
+	consumers, wildcard := map[string][]string{}, []string{}
+	resolve := consumerResolver(tokens)
+	for _, row := range rows {
+		token, ok := resolve(row.Destination)
+		if !ok {
+			continue
+		}
+		if row.RoutingKey == "#" {
+			wildcard = append(wildcard, token)
+		} else if row.RoutingKey != "" {
+			consumers[row.RoutingKey] = append(consumers[row.RoutingKey], token)
+		}
+	}
+	c.bindingsAt, c.tokensKey, c.consumers, c.wildcard = at, key, consumers, wildcard
+	return consumers, wildcard
 }
 
 func uniqueStrings(in []string) []string {
@@ -429,14 +533,19 @@ func (u *ui) metricTrace(w http.ResponseWriter, r *http.Request, name string) {
 		return
 	}
 	ctx := r.Context()
+	timing := newStepTiming()
 	graph, err := u.loadTraceGraph(ctx)
+	timing.step("index")
 	if err != nil {
+		timing.report(w, "trace "+name)
 		u.render(w, r, "metric_trace_result", "Trace "+name, tracePage{Name: name, Back: back, Error: err.Error()})
 		return
 	}
 	metadata, _ := u.service.metric(ctx, name)
 	up := graph.upstream(ctx, name, metadata, 0, map[string]bool{})
+	timing.step("upstream")
 	down := graph.downstream(ctx, name, metadata, 0, map[string]bool{})
+	timing.step("downstream")
 	page := tracePage{Name: name, Back: back, Up: up, Down: down, UpErrors: up.errors(), DownErrors: down.errors(), Limited: graph.nodes >= traceMaxNodes}
 	page.Causes = up.causes()
 	// Whether the metric delivers data now outweighs every upstream signal:
@@ -448,13 +557,51 @@ func (u *ui) metricTrace(w http.ResponseWriter, r *http.Request, name string) {
 		if !last.Timestamp.IsZero() && last.Answered.Sub(last.Timestamp) <= allowedAge(metadata)+last.Answered.Sub(last.Started) {
 			page.FreshAt = last.Timestamp
 		}
+		timing.step("last-value")
 	}
 	if len(page.Causes) > traceCauseLimit {
 		page.Causes, page.MoreCauses = page.Causes[:traceCauseLimit], len(page.Causes)-traceCauseLimit
 	}
 	up.fold()
 	down.fold()
+	timing.report(w, "trace "+name)
 	u.render(w, r, "metric_trace_result", "Trace "+name, page)
+}
+
+// traceSlowLog: traces slower than this are logged with their steps, to
+// find what is slow on a large cluster.
+const traceSlowLog = 2 * time.Second
+
+// stepTiming measures the steps of a request for the Server-Timing header
+// (shown by the browser's developer tools) and the log.
+type stepTiming struct {
+	start, last time.Time
+	steps       []string
+	reported    bool
+}
+
+func newStepTiming() *stepTiming {
+	now := time.Now()
+	return &stepTiming{start: now, last: now}
+}
+
+func (t *stepTiming) step(name string) {
+	now := time.Now()
+	t.steps = append(t.steps, fmt.Sprintf("%s;dur=%.1f", name, float64(now.Sub(t.last).Microseconds())/1000))
+	t.last = now
+}
+
+// report sets the header (before the answer is written) and logs a slow
+// request; only the first call counts.
+func (t *stepTiming) report(w http.ResponseWriter, what string) {
+	if t.reported {
+		return
+	}
+	t.reported = true
+	w.Header().Set("Server-Timing", strings.Join(t.steps, ", "))
+	if total := time.Since(t.start); total > traceSlowLog {
+		log.Printf("%s took %s: %s", what, total.Round(time.Millisecond), strings.Join(t.steps, ", "))
+	}
 }
 
 // metricLastValue answers the newest stored value of a metric as a small

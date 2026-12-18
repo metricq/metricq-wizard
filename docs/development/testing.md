@@ -33,7 +33,7 @@ The unit tests need no running services. They cover:
 | `rate_test.go` | rate text, declared rate, rate mismatch and its explanation, round-robin rate check set |
 | `review_fixes_test.go` | database assignment (list-form configs, stored metrics), same-site check for writes, rollback keeping concurrent updates and other fields, safe return URLs, constant-time auth for unknown users, facet cache key (search text and mode), restricting facet counts to search results |
 | `source_locate_test.go` | locating a metric in a generic source configuration |
-| `trace_test.go` | dependency trace: missing inputs upstream, running workers, recursion downstream, cycles, folded causes; the page answers with its placeholder without building the trace |
+| `trace_test.go` | dependency trace: missing inputs upstream, running workers, recursion downstream, cycles, folded causes; the page answers with its placeholder without building the trace; the trace index follows revisions and bindings, the per-queue consumer resolver; `BenchmarkConsumerIndex` (per binding against per queue) |
 | `ui_search_test.go` | search dialog: client matching, kind and scope, template |
 | `static_test.go` | asset caching by content hash, no templates served, every asset referenced with its hash, the build id (changes with templates, marks every answer) |
 | `plugin_nsca_test.go` | NSCA sink: plugin and workbench choice, check summaries, metrics with overrides (untick, add), check form (unchanged form keeps the check, range order, durations, rename, postprocessing, new check), global settings (nested sections, override patterns) |

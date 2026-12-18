@@ -2,10 +2,12 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"net/http/httptest"
 	"os"
 	"strings"
 	"testing"
+	"time"
 )
 
 func testTraceGraph() *traceGraph {
@@ -66,6 +68,94 @@ func TestTracePageAnswersBeforeTheTrace(t *testing.T) {
 	if w.Code != 200 || !strings.Contains(body, `hx-get="/metrics/a.x/trace?part=result&amp;back=%2Fmetrics%3Fq%3Da"`) || !strings.Contains(body, "spinner-border") {
 		t.Fatalf("%d\n%s", w.Code, body)
 	}
+}
+
+// The trace index reads transformer configurations only when their revision
+// changes, and builds the consumers again only for new bindings.
+func TestTraceIndexFollowsRevisionsAndBindings(t *testing.T) {
+	s, fake := testService(t)
+	ctx := context.Background()
+	expr := func(inputs ...any) map[string]any {
+		return map[string]any{"expression": map[string]any{"operation": "sum", "inputs": inputs}}
+	}
+	fake.dbs["config"]["transformer-a"] = map[string]any{"_id": "transformer-a", "_rev": "1-a", "metrics": map[string]any{"t.sum": expr("x.a", "x.b")}}
+	fake.dbs["config"]["transformer-b"] = map[string]any{"_id": "transformer-b", "_rev": "1-b", "metrics": map[string]any{"t.twice": expr("t.sum", "x.a")}}
+	fake.dbs["config"]["source-x"] = map[string]any{"_id": "source-x", "_rev": "1-x"}
+	derived, usedBy, err := s.traceDerived(ctx)
+	if err != nil || derived["t.sum"].Token != "transformer-a" || strings.Join(usedBy["x.a"], ",") != "t.sum,t.twice" || len(derived) != 2 {
+		t.Fatalf("derived=%v usedBy=%v err=%v", derived, usedBy, err)
+	}
+	// same revision: not read again (the edited content stays unseen)
+	fake.dbs["config"]["transformer-b"]["metrics"] = map[string]any{}
+	if derived, _, _ = s.traceDerived(ctx); derived["t.twice"].Token == "" {
+		t.Fatal("an unchanged revision was read again")
+	}
+	// new revision of a, b removed
+	fake.dbs["config"]["transformer-a"] = map[string]any{"_id": "transformer-a", "_rev": "2-a", "metrics": map[string]any{"t.sum": expr("x.c")}}
+	delete(fake.dbs["config"], "transformer-b")
+	derived, usedBy, _ = s.traceDerived(ctx)
+	if len(derived) != 1 || usedBy["x.a"] != nil || strings.Join(usedBy["x.c"], ",") != "t.sum" {
+		t.Fatalf("after change: derived=%v usedBy=%v", derived, usedBy)
+	}
+
+	rows := []rabbitBinding{{Source: "metricq.data", Destination: "db-a-data", RoutingKey: "x.a"}, {Source: "metricq.data", Destination: "sink-all-1234", RoutingKey: "#"}, {Source: "metricq.data", Destination: "db-a-data", RoutingKey: "x.b"}}
+	fake.dbs["config"]["db-a"] = map[string]any{"_id": "db-a", "_rev": "1"}
+	fake.dbs["config"]["sink-all"] = map[string]any{"_id": "sink-all", "_rev": "1"}
+	s.bindings.rows, s.bindings.loaded = rows, time.Now()
+	consumers, wildcard := s.traceConsumers(ctx)
+	if strings.Join(consumers["x.a"], ",") != "db-a" || strings.Join(wildcard, ",") != "sink-all" {
+		t.Fatalf("consumers=%v wildcard=%v", consumers, wildcard)
+	}
+	// the same bindings: the index is reused, not rebuilt
+	s.bindings.rows = append([]rabbitBinding{}, rows[:1]...)
+	if again, _ := s.traceConsumers(ctx); len(again["x.b"]) != 1 {
+		t.Fatal("index rebuilt for the same bindings")
+	}
+	// bindings read again: rebuilt
+	s.bindings.loaded = time.Now().Add(time.Millisecond)
+	if again, _ := s.traceConsumers(ctx); len(again["x.b"]) != 0 {
+		t.Fatalf("index not rebuilt for new bindings: %v", again)
+	}
+}
+
+func TestConsumerResolverMatchesResolveConsumerToken(t *testing.T) {
+	tokens := []string{"db-a", "db-a-long", "sink-x"}
+	resolve := consumerResolver(tokens)
+	for _, queue := range []string{"db-a-data", "db-a-long-data", "sink-x-77", "unknown-data", "db-a-data"} {
+		got, ok := resolve(queue)
+		want, wantOK := resolveConsumerToken(queue, tokens)
+		if got != want || ok != wantOK {
+			t.Errorf("%s: %s %v, want %s %v", queue, got, ok, want, wantOK)
+		}
+	}
+}
+
+// BenchmarkConsumerIndex: 300k bindings on 300 queues, 400 client tokens,
+// resolved per binding (as before) and per queue.
+func BenchmarkConsumerIndex(b *testing.B) {
+	tokens := make([]string, 400)
+	for i := range tokens {
+		tokens[i] = fmt.Sprintf("db-cluster-%03d", i)
+	}
+	rows := make([]rabbitBinding, 300000)
+	for i := range rows {
+		rows[i] = rabbitBinding{Destination: fmt.Sprintf("db-cluster-%03d-data", i%300), RoutingKey: fmt.Sprintf("m.%d", i)}
+	}
+	b.Run("per-binding", func(b *testing.B) {
+		for n := 0; n < b.N; n++ {
+			for _, r := range rows {
+				resolveConsumerToken(r.Destination, tokens)
+			}
+		}
+	})
+	b.Run("per-queue", func(b *testing.B) {
+		for n := 0; n < b.N; n++ {
+			resolve := consumerResolver(tokens)
+			for _, r := range rows {
+				resolve(r.Destination)
+			}
+		}
+	})
 }
 
 func TestTraceUpstreamFindsMissingInput(t *testing.T) {

@@ -33,6 +33,7 @@ type service struct {
 	issueCache   issueCache
 	bindings     bindingCache
 	dbConfigs    dbConfigCache
+	traceIndex   traceIndexCache
 	topology     topologyState
 	jobs         jobStore
 	facets       facetCache
@@ -301,17 +302,24 @@ func rabbitGet(ctx context.Context, u string, out any) error {
 // rabbitBindings returns all bindings of the data exchange, at most
 // bindingCacheTTL old.
 func (s *service) rabbitBindings(ctx context.Context) ([]rabbitBinding, error) {
+	rows, _, err := s.rabbitBindingsAt(ctx)
+	return rows, err
+}
+
+// rabbitBindingsAt also tells when the bindings were read, so indexes built
+// from them can be kept until they are read again.
+func (s *service) rabbitBindingsAt(ctx context.Context) ([]rabbitBinding, time.Time, error) {
 	s.bindings.mu.Lock()
 	defer s.bindings.mu.Unlock()
 	if s.bindings.rows != nil && time.Since(s.bindings.loaded) < bindingCacheTTL {
-		return s.bindings.rows, nil
+		return s.bindings.rows, s.bindings.loaded, nil
 	}
 	var rows []rabbitBinding
 	if err := rabbitGet(ctx, s.rabbitBindingsURL(), &rows); err != nil {
-		return nil, err
+		return nil, time.Time{}, err
 	}
 	s.bindings.rows, s.bindings.loaded = rows, time.Now()
-	return rows, nil
+	return rows, s.bindings.loaded, nil
 }
 
 // queueBindings returns the data exchange bindings of one queue; for a
@@ -341,9 +349,10 @@ func (s *service) consumers(ctx context.Context, metric string) ([]string, error
 		return nil, err
 	}
 	set := map[string]bool{}
+	resolve := consumerResolver(tokens)
 	for _, r := range rows {
 		if r.RoutingKey == metric || r.RoutingKey == "#" {
-			if token, ok := resolveConsumerToken(r.Destination, tokens); ok {
+			if token, ok := resolve(r.Destination); ok {
 				set[token] = true
 			}
 		}
@@ -383,6 +392,25 @@ func (s *service) knownClientTokens(ctx context.Context) ([]string, error) {
 		return len(tokens[i]) > len(tokens[j])
 	})
 	return tokens, nil
+}
+
+// consumerResolver resolves queue names like resolveConsumerToken, each
+// distinct queue once: hundreds of thousands of bindings share a few hundred
+// queues, and each lookup scans all tokens.
+func consumerResolver(tokens []string) func(destination string) (string, bool) {
+	type answer struct {
+		token string
+		ok    bool
+	}
+	known := map[string]answer{}
+	return func(destination string) (string, bool) {
+		a, seen := known[destination]
+		if !seen {
+			a.token, a.ok = resolveConsumerToken(destination, tokens)
+			known[destination] = a
+		}
+		return a.token, a.ok
+	}
 }
 
 func resolveConsumerToken(destination string, tokens []string) (string, bool) {
