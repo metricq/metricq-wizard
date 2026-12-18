@@ -1,4 +1,6 @@
-FROM golang:1.26-alpine AS build
+# Same Go release as the toolchain line in go.mod;
+# .github/workflows/update-go.yml moves both to the newest patch release.
+FROM golang:1.26.12-alpine AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download

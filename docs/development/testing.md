@@ -109,6 +109,38 @@ tag `v*` and every pull request.
   and publishes it to `ghcr.io/metricq/metricq-wizard` from `main` and version
   tags (pull requests and other branches only build it); see
   [Deployment](../operations/deployment.md#container).
+- **vulncheck:** runs [govulncheck](https://go.dev/doc/security/vuln/)
+  (`go run golang.org/x/vuln/cmd/govulncheck@latest ./...`) and fails on a
+  known vulnerability the code can reach, in a module or in the standard
+  library of the Go release CI uses. It is not a prerequisite of *image*, so
+  a new advisory without a fix does not stop publishing.
+
+To reproduce the browser job next to a running development environment,
+start the same services under another project name with other ports (a
+compose override with `ports: !override`) and point `METRICQ_SERVER`,
+`COUCHDB_URL` and `RABBITMQ_API_URL` at them.
+
+### Vulnerabilities and updates
+
+New advisories appear without a change to the repository, so
+`.github/workflows/vulncheck.yml` runs the same check on `main` every Monday
+(or on demand). There is no issue or pull request for its result: the failed
+run is the alert (GitHub notifies whoever last changed the workflow's
+schedule, and the run shows red under *Actions*), and the fix usually is an
+open pull request of `update-go.yml` or Dependabot already.
+
+`go.mod` has two lines: `go` is the oldest Go release the code needs,
+`toolchain` the release CI builds and tests with (`actions/setup-go` reads it
+with `go-version-file: go.mod`). The `golang` build image in the `Dockerfile`
+names the same patch release, so the published image and CI agree.
+`.github/workflows/update-go.yml` moves both to the newest patch release of
+that Go minor version every Monday (or on demand): `go get toolchain@patch`,
+then the image tag; once Docker Hub has that image (otherwise the run fails
+and the next one retries) it opens or updates the pull request from the
+branch `update-go` and dispatches `tests.yml` on it. Go patch releases fix
+vulnerabilities in the standard library, and merging the pull request
+rebuilds the image with them. A new minor version (`go`, `toolchain` and the
+`Dockerfile`) is changed by hand.
 
 `.github/workflows/update-vendor.yml` keeps the [vendored
 libraries](code-structure.md#frontend) current: every Monday (or on demand)
@@ -120,18 +152,13 @@ workflow dispatches `tests.yml` on that branch itself; its checks, including
 the browser tests, show on the pull request's commit.
 
 Dependabot (`.github/dependabot.yml`) proposes updates weekly for the Go
-modules, the GitHub Actions, the `golang` build image in the `Dockerfile` and
-the MkDocs packages in `requirements-docs.txt`. `metricq-go` is pinned to a
-pseudo-version of its master branch, which Dependabot does not update:
+modules, the GitHub Actions and the MkDocs packages in
+`requirements-docs.txt`. `metricq-go` is pinned to a pseudo-version of its
+master branch, which Dependabot does not update:
 `.github/workflows/update-metricq-go.yml` moves it to the newest master
 commit every Monday (or on demand), runs `go vet` and `go test`, opens or
 updates the pull request from the branch `update-metricq-go` and dispatches
 `tests.yml` on it, like the vendor workflow.
-
-To reproduce the browser job next to a running development environment,
-start the same services under another project name with other ports (a
-compose override with `ports: !override`) and point `METRICQ_SERVER`,
-`COUCHDB_URL` and `RABBITMQ_API_URL` at them.
 
 ## Manual testing against a local MetricQ
 

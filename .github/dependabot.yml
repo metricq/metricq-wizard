@@ -10,15 +10,12 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
-  # golang build image in the Dockerfile
-  - package-ecosystem: "docker"
-    directory: "/"
-    schedule:
-      interval: "weekly"
   # MkDocs and its plugins (requirements-docs.txt)
   - package-ecosystem: "pip"
     directory: "/"
     schedule:
       interval: "weekly"
 # The vendored frontend libraries in web/vendor are not a package manager's;
-# .github/workflows/update-vendor.yml keeps them current.
+# .github/workflows/update-vendor.yml keeps them current. The Go toolchain
+# (go.mod's toolchain line and the golang build image in the Dockerfile) is
+# kept at the newest patch release by .github/workflows/update-go.yml.
