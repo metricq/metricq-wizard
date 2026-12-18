@@ -716,9 +716,16 @@ func TestBrowserTraceShowsConfiguration(t *testing.T) {
 
 	page = e.open("/metrics/" + metric + "/trace")
 	e.layoutIntact(page)
-	// the traced metric itself: its combinator entry
-	e.clickText(page, ".trace-root > .trace-node > .trace-config > summary", "^combinator entry$")
-	entry, err := page.Timeout(10 * time.Second).Element(".trace-root > .trace-node > .trace-config pre.config-entry")
+	// the traced metric itself, shown once above the trees
+	if n := len(page.MustElements(".trace-self > .trace-node")); n != 1 {
+		t.Errorf("the metric itself is shown %d times above the trees", n)
+	}
+	if names := page.MustElements(".trace-root:not(.trace-self) > .trace-node > .trace-head .trace-name"); len(names) > 0 && names[0].MustText() == metric {
+		t.Errorf("a tree starts with the traced metric again")
+	}
+	// its combinator entry
+	e.clickText(page, ".trace-self > .trace-node > .trace-config > summary", "^combinator entry$")
+	entry, err := page.Timeout(10 * time.Second).Element(".trace-self > .trace-node > .trace-config pre.config-entry")
 	if err != nil {
 		t.Fatalf("combinator entry not shown: %v", err)
 	}
@@ -726,13 +733,13 @@ func TestBrowserTraceShowsConfiguration(t *testing.T) {
 		t.Errorf("combinator entry:\n%s", text)
 	}
 	// its input: the configuration of the source, if the metric names one
-	summaries := page.MustElements(".trace-tree .trace-tree .trace-config > summary")
+	summaries := page.MustElements(".trace-root:not(.trace-self) .trace-config > summary")
 	if len(summaries) == 0 {
 		t.Logf("input %s names no source; only the combinator entry was checked", input)
 	} else {
 		summaries[0].MustClick()
 		e.settle(page)
-		slot := page.MustElement(".trace-tree .trace-tree .trace-config .trace-config-slot")
+		slot := page.MustElement(".trace-root:not(.trace-self) .trace-config .trace-config-slot")
 		if text := slot.MustText(); strings.Contains(text, "Loading") || text == "" {
 			t.Errorf("source configuration of %s not loaded: %q", input, text)
 		}

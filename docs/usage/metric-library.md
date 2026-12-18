@@ -181,12 +181,15 @@ combinator definitions and the consumers between traces and checks the
 configurations' revisions each time, so a trace never shows an outdated
 expression; consumers follow the bindings within 30 s.
 
+- **This metric**: the metric itself, once: its source or combinator, its
+  problems, its configuration and the clients consuming it.
 - **Depends on**: for a combined metric, the inputs of its expression in the
-  `transformer-*` configurations, recursively; for a plain metric, its source.
+  `transformer-*` configurations, recursively; for a plain metric a line
+  saying that its values come directly from its source.
 - **Used by**: combined metrics whose expressions use the metric, recursively,
-  and the clients consuming each metric (RabbitMQ bindings, as in
+  and the clients consuming each of them (RabbitMQ bindings, as in
   *Consumers*). A combinator is shown through the metrics it derives, not as a
-  consumer.
+  consumer. The error counts next to both headings count only these rows.
 
 Each node can fold out its configuration, loaded when opened:
 *combinator entry* for a combined metric (its expression, unit and

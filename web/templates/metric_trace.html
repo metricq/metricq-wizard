@@ -16,11 +16,12 @@
     <div class="trace-config-slot text-secondary small">Loading the configuration…</div>
   </details>{{end}}
   {{if .Consumers}}<div class="trace-consumers">consumed by {{range $i, $c := .Consumers}}{{if $i}}, {{end}}<a href="{{clientURL $c}}" hx-get="{{clientURL $c}}" hx-target="#content" hx-push-url="true">{{$c}}</a>{{end}}</div>{{end}}
-  {{if or .Children .Quiet}}<ul class="trace-tree">{{range .Children}}{{template "trace_node" .}}{{end}}
-  {{if .Quiet}}<li class="trace-node"><details class="trace-quiet"><summary>{{len .Quiet}} {{if .Children}}more {{end}}without problems</summary><ul class="trace-tree">{{range .Quiet}}{{template "trace_node" .}}{{end}}</ul></details></li>{{end}}
-  </ul>{{end}}
+  {{if or .Children .Quiet}}<ul class="trace-tree">{{template "trace_children" .}}</ul>{{end}}
 </li>
 {{end}}
+
+{{define "trace_children"}}{{range .Children}}{{template "trace_node" .}}{{end}}
+{{if .Quiet}}<li class="trace-node"><details class="trace-quiet"><summary>{{len .Quiet}} {{if .Children}}more {{end}}without problems</summary><ul class="trace-tree">{{range .Quiet}}{{template "trace_node" .}}{{end}}</ul></details></li>{{end}}{{end}}
 
 {{define "metric_trace"}}
 <div class="page-head">
@@ -51,10 +52,14 @@
 {{else}}<p class="trace-ok"><span class="trace-status" aria-hidden="true"></span>Nothing upstream explains missing data. If values below are old, the problem is in a database or a dashboard.</p>{{end}}
 </section>
 {{if .Limited}}<p class="text-secondary">The trace is large and was cut off; trace from a node further down to see more.</p>{{end}}
+<h2 class="section-title">This metric</h2>
+<ul class="trace-tree trace-root trace-self">{{template "trace_node" .Self}}</ul>
 <h2 class="section-title">Depends on <span class="section-count">{{if .UpErrors}}{{.UpErrors}} with errors{{end}}</span></h2>
-<ul class="trace-tree trace-root">{{template "trace_node" .Up}}</ul>
+{{if or .Up.Children .Up.Quiet}}<ul class="trace-tree trace-root">{{template "trace_children" .Up}}</ul>
+{{else}}<p class="text-secondary">{{if .Self.Source}}Nothing else: its values come directly from {{.Self.Source}}.{{else if .Self.Declared}}Nothing the wizard knows: no combinator derives it and its metadata names no source.{{else}}Nothing: MetricQ does not know this metric.{{end}}</p>{{end}}
 <h2 class="section-title">Used by <span class="section-count">{{if .DownErrors}}{{.DownErrors}} with errors{{end}}</span></h2>
-<ul class="trace-tree trace-root">{{template "trace_node" .Down}}</ul>
+{{if or .Down.Children .Down.Quiet}}<ul class="trace-tree trace-root">{{template "trace_children" .Down}}</ul>
+{{else}}<p class="text-secondary">No combined metric uses it{{if .Self.Consumers}}; its consumers are listed above{{end}}.</p>{{end}}
 {{end}}
 </div>
 {{end}}

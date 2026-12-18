@@ -417,6 +417,27 @@ func (g *traceGraph) downstream(ctx context.Context, name string, metadata map[s
 }
 
 // errors returns the number of nodes with errors in the tree.
+// childErrors counts errors below the node, not in it: the metric itself
+// stands above the trees.
+func (n *traceNode) childErrors() int {
+	total := 0
+	for _, c := range n.Children {
+		total += c.errors()
+	}
+	for _, c := range n.Quiet {
+		total += c.errors()
+	}
+	return total
+}
+
+// self is the metric itself, shown once above both trees: the upstream root
+// (problems, source or combinator) with the consumers found downstream.
+func self(up, down *traceNode) *traceNode {
+	n := *up
+	n.Children, n.Quiet, n.Consumers = nil, nil, down.Consumers
+	return &n
+}
+
 func (n *traceNode) errors() int {
 	total := 0
 	for _, p := range n.Problems {
@@ -506,8 +527,11 @@ func (n *traceNode) causes() []traceCause {
 }
 
 type tracePage struct {
-	Name       string
-	Back       string
+	Name string
+	Back string
+	// Self is the metric, shown once; Up and Down are its trees, of which
+	// only the children are shown.
+	Self       *traceNode
 	Up, Down   *traceNode
 	UpErrors   int
 	DownErrors int
@@ -546,7 +570,7 @@ func (u *ui) metricTrace(w http.ResponseWriter, r *http.Request, name string) {
 	timing.step("upstream")
 	down := graph.downstream(ctx, name, metadata, 0, map[string]bool{})
 	timing.step("downstream")
-	page := tracePage{Name: name, Back: back, Up: up, Down: down, UpErrors: up.errors(), DownErrors: down.errors(), Limited: graph.nodes >= traceMaxNodes}
+	page := tracePage{Name: name, Back: back, Self: self(up, down), Up: up, Down: down, UpErrors: up.childErrors(), DownErrors: down.childErrors(), Limited: graph.nodes >= traceMaxNodes}
 	page.Causes = up.causes()
 	// Whether the metric delivers data now outweighs every upstream signal:
 	// a client may not answer discovery and still send data.
