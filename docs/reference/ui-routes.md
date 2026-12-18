@@ -33,7 +33,8 @@ scan answer with `202 Accepted` and a job placeholder.
 | GET, POST | `/metrics/<name>/definition` | source definition editor / review; POST fields `source`, `config_hash`, `description`, `unit`, `back` |
 | POST | `/metrics/<name>/lifecycle` | single-metric action; form `action` |
 | GET | `/metrics/<name>/consumers` | consumers panel |
-| GET | `/metrics/<name>/trace` | dependency trace: what the metric depends on and what is built on it |
+| GET | `/metrics/<name>/trace` | dependency trace: the page with a placeholder, answered at once |
+| GET | `/metrics/<name>/trace?part=result` | fragment: the trace itself (verdict, *Depends on*, *Used by*), loaded by the placeholder |
 | GET | `/metrics/<name>/source-config` | fragment: entries of the source configuration that resemble the metric, the best one in full (the whole document if none resembles it), or the combinator entry of a combined metric; `?client=` names the producing client (the trace passes it, also for metrics without metadata) |
 | POST | `/metrics/<name>/scan` | health checks for one metric; answers `204` with `HX-Location` back to the requesting page |
 | GET | `/metrics/<name>/rate` | fragment: sampling rate measured from the stored data |

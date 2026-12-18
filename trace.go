@@ -415,19 +415,29 @@ type tracePage struct {
 	// enough for its rate: the metric delivers data, the causes are only
 	// remarks then.
 	FreshAt time.Time
+	// Error: the trace could not be built (shown in place of the result)
+	Error string
 }
 
+// metricTrace answers /metrics/<name>/trace at once with the page head and a
+// placeholder; the placeholder loads the trace itself (?part=result), which
+// takes seconds on a large cluster.
 func (u *ui) metricTrace(w http.ResponseWriter, r *http.Request, name string) {
+	back := metricBack(r.URL.Query().Get("back"))
+	if r.URL.Query().Get("part") != "result" {
+		u.render(w, r, "metric_trace", "Trace "+name, tracePage{Name: name, Back: back})
+		return
+	}
 	ctx := r.Context()
 	graph, err := u.loadTraceGraph(ctx)
 	if err != nil {
-		apiError(w, 502, err)
+		u.render(w, r, "metric_trace_result", "Trace "+name, tracePage{Name: name, Back: back, Error: err.Error()})
 		return
 	}
 	metadata, _ := u.service.metric(ctx, name)
 	up := graph.upstream(ctx, name, metadata, 0, map[string]bool{})
 	down := graph.downstream(ctx, name, metadata, 0, map[string]bool{})
-	page := tracePage{Name: name, Back: metricBack(r.URL.Query().Get("back")), Up: up, Down: down, UpErrors: up.errors(), DownErrors: down.errors(), Limited: graph.nodes >= traceMaxNodes}
+	page := tracePage{Name: name, Back: back, Up: up, Down: down, UpErrors: up.errors(), DownErrors: down.errors(), Limited: graph.nodes >= traceMaxNodes}
 	page.Causes = up.causes()
 	// Whether the metric delivers data now outweighs every upstream signal:
 	// a client may not answer discovery and still send data.
@@ -444,7 +454,7 @@ func (u *ui) metricTrace(w http.ResponseWriter, r *http.Request, name string) {
 	}
 	up.fold()
 	down.fold()
-	u.render(w, r, "metric_trace", "Trace "+name, page)
+	u.render(w, r, "metric_trace_result", "Trace "+name, page)
 }
 
 // metricLastValue answers the newest stored value of a metric as a small

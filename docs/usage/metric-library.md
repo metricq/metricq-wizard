@@ -166,7 +166,11 @@ Below the facts:
 
 *Trace dependencies* (metric page and catalog inspector,
 `/metrics/<name>/trace`) answers "why does this metric have no data?" by
-following the dependency graph in both directions:
+following the dependency graph in both directions. Building the graph reads
+clients, configurations and bindings and can take seconds on a large
+cluster, so the page opens at once with a spinner and grey placeholder rows,
+and loads the trace in their place (`?part=result`). If the trace cannot be
+built, the error appears there with *Try again*.
 
 - **Depends on**: for a combined metric, the inputs of its expression in the
   `transformer-*` configurations, recursively; for a plain metric, its source.

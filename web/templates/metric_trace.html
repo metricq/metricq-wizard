@@ -28,6 +28,19 @@
     <h1>Trace</h1>
     <div class="page-meta">Where the data of this metric comes from, and what builds on it. Values load as rows come into view.</div></div>
 </div>
+<div class="trace-result" hx-get="/metrics/{{path .Name}}/trace?part=result{{if .Back}}&amp;back={{urlquery .Back}}{{end}}" hx-trigger="load" hx-swap="outerHTML" aria-busy="true">
+  <section class="trace-verdict trace-loading"><p class="text-secondary mb-0"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Tracing {{.Name}}: reading clients, configurations and bindings…</p></section>
+  <h2 class="section-title">Depends on</h2>
+  <div class="trace-placeholder" aria-hidden="true"><span></span><span></span><span></span></div>
+  <h2 class="section-title">Used by</h2>
+  <div class="trace-placeholder" aria-hidden="true"><span></span><span></span></div>
+</div>
+{{end}}
+
+{{define "metric_trace_result"}}
+<div class="trace-result">
+{{if .Error}}<div class="alert alert-danger">The trace could not be built: {{.Error}} <a href="/metrics/{{path .Name}}/trace" hx-get="/metrics/{{path .Name}}/trace" hx-target="#content">Try again</a></div>
+{{else}}
 <section class="trace-verdict">
 {{if not .FreshAt.IsZero}}<p class="trace-ok"><span class="trace-status" aria-hidden="true"></span>This metric delivers data: its last value is {{since .FreshAt}} old.{{if .Causes}} Noticed upstream, without effect on it now:{{else}} If a dashboard shows nothing, check its query and time range.{{end}}</p>
 {{if .Causes}}<ul class="trace-causes trace-remarks">{{range .Causes}}<li><span class="trace-status trace-warning" aria-hidden="true"></span><span><a href="/metrics/{{path .Name}}/trace" hx-get="/metrics/{{path .Name}}/trace" hx-target="#content" hx-push-url="true">{{.Name}}</a>: {{.Text}}</span></li>{{end}}
@@ -42,6 +55,8 @@
 <ul class="trace-tree trace-root">{{template "trace_node" .Up}}</ul>
 <h2 class="section-title">Used by <span class="section-count">{{if .DownErrors}}{{.DownErrors}} with errors{{end}}</span></h2>
 <ul class="trace-tree trace-root">{{template "trace_node" .Down}}</ul>
+{{end}}
+</div>
 {{end}}
 
 {{define "metric_source_config"}}

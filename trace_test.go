@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 )
@@ -47,6 +49,23 @@ func problemTexts(n *traceNode) string {
 		parts = append(parts, p.Level+": "+p.Text)
 	}
 	return strings.Join(parts, "\n")
+}
+
+// The trace page answers without building the trace (a service without
+// manager or CouchDB would fail to); its placeholder loads the result.
+func TestTracePageAnswersBeforeTheTrace(t *testing.T) {
+	u, err := newUI(&service{}, newStaticAssets(os.DirFS("web"), false))
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := httptest.NewRecorder()
+	r := httptest.NewRequest("GET", "/metrics/a.x/trace?back=%2Fmetrics%3Fq%3Da", nil)
+	r.Header.Set("HX-Request", "true")
+	u.metricTrace(w, r, "a.x")
+	body := w.Body.String()
+	if w.Code != 200 || !strings.Contains(body, `hx-get="/metrics/a.x/trace?part=result&amp;back=%2Fmetrics%3Fq%3Da"`) || !strings.Contains(body, "spinner-border") {
+		t.Fatalf("%d\n%s", w.Code, body)
+	}
 }
 
 func TestTraceUpstreamFindsMissingInput(t *testing.T) {

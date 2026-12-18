@@ -406,6 +406,13 @@ dialog.dlg { border: 0; border-radius: 8px; box-shadow: 0 16px 48px rgba(15, 30,
 /* Trace: the verdict first, then the trees as quiet rows */
 .trace-verdict { margin: 8px 0 8px; max-width: 960px; }
 .trace-verdict h2 { font-size: 15px; font-weight: 600; margin: 0 0 8px; }
+/* while the trace is built: grey rows in the shape of the trees */
+.trace-placeholder { display: grid; gap: 10px; margin: 6px 0 12px; max-width: 560px; }
+.trace-placeholder span { display: block; height: 12px; border-radius: 4px; background: var(--line); animation: trace-pulse 1.4s ease-in-out infinite; }
+.trace-placeholder span:nth-child(2) { width: 70%; margin-left: 22px; }
+.trace-placeholder span:nth-child(3) { width: 55%; margin-left: 22px; }
+@keyframes trace-pulse { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .trace-placeholder span { animation: none; } }
 .trace-causes { list-style: none; margin: 0; padding: 0; }
 .trace-causes li { display: flex; gap: 10px; align-items: baseline; padding: 3px 0; }
 .trace-ok { display: flex; gap: 10px; align-items: baseline; margin: 0; color: var(--ink-2); }
