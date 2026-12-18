@@ -437,5 +437,11 @@ dialog.dlg { border: 0; border-radius: 8px; box-shadow: 0 16px 48px rgba(15, 30,
 .trace-config > summary { color: var(--ink-3); font-size: 12px; cursor: pointer; width: fit-content; }
 .trace-config[open] > summary { margin-bottom: 4px; }
 .trace-config-slot { max-width: 760px; }
+/* configuration entries resembling a metric: path, then the shared name parts */
+.config-hits { list-style: none; margin: 0 0 8px; padding: 0; }
+.config-hits li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 2px 0; }
+.config-hits a { font-weight: 500; overflow-wrap: anywhere; }
+.config-hit-parts { color: var(--ink-3); font-size: 12px; }
+.config-hit-parts code { color: var(--ink-2); background: var(--line); border-radius: 3px; padding: 0 4px; margin-left: 2px; font-size: 11px; }
 .config-entry { font-size: 12px; max-height: 18rem; overflow: auto; padding: 8px 10px; margin-bottom: 8px; }
 .lv { font-variant-numeric: tabular-nums; }

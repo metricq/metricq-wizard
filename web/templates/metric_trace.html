@@ -66,7 +66,7 @@
 {{with .Entry}}<pre class="config-entry">{{jsonPretty .}}</pre>{{end}}
 <a class="btn btn-sm btn-primary" href="{{.Exact}}" hx-get="{{.Exact}}" hx-target="#content" hx-push-url="true">Open the combinator entry</a>
 {{else if .Hits}}<div class="small text-secondary mb-1">Entries of {{.Source}} sharing the most name parts (a hint, names are derived by the source):</div>
-{{range .Hits}}<div class="list-item"><a href="{{.URL}}" hx-get="{{.URL}}" hx-target="#content" hx-push-url="true"><b>{{range $i, $p := .Path}}{{if $i}} › {{end}}{{$p}}{{end}}</b></a><small>matches {{range .Matched}}<span class="badge text-bg-light border fw-normal">{{.}}</span> {{end}}</small></div>{{end}}
+<ul class="config-hits">{{range .Hits}}<li><a href="{{.URL}}" hx-get="{{.URL}}" hx-target="#content" hx-push-url="true">{{range $i, $p := .Path}}{{if $i}} › {{end}}{{$p}}{{end}}</a><span class="config-hit-parts">matches{{range .Matched}} <code>{{.}}</code>{{end}}</span></li>{{end}}</ul>
 {{with .Entry}}<div class="small text-secondary mt-2 mb-1">Best match, {{range $i, $p := $.EntryPath}}{{if $i}} › {{end}}{{$p}}{{end}}:</div><pre class="config-entry">{{jsonPretty .}}</pre>{{end}}
 {{else}}<div class="text-secondary small mb-1">No entry of {{.Source}} resembles this metric name; its whole configuration:</div>
 {{with .Entry}}<pre class="config-entry">{{jsonPretty .}}</pre>{{end}}
