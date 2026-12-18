@@ -437,6 +437,10 @@ dialog.dlg { border: 0; border-radius: 8px; box-shadow: 0 16px 48px rgba(15, 30,
 .trace-config > summary { color: var(--ink-3); font-size: 12px; cursor: pointer; width: fit-content; }
 .trace-config[open] > summary { margin-bottom: 4px; }
 .trace-config-slot { max-width: 760px; }
+/* selection review: names and clients stay readable, the table scrolls */
+.selection-table th:nth-child(2) { min-width: 18rem; }
+.selection-table td:nth-child(3), .selection-table td:nth-child(7), .selection-table td:nth-child(6) { white-space: nowrap; }
+
 /* configuration entries resembling a metric: path, then the shared name parts */
 .config-hits { list-style: none; margin: 0 0 8px; padding: 0; }
 .config-hits li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 2px 0; }

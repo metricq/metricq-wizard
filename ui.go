@@ -589,6 +589,10 @@ func (u *ui) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		u.combine(w, r)
 	case p == "/workshop/selection" && r.Method == http.MethodPost:
 		u.workshopSelection(w, r)
+	case p == "/selection" && r.Method == http.MethodGet:
+		u.selectionPage(w, r)
+	case p == "/selection/metrics" && r.Method == http.MethodPost:
+		u.selectionMetrics(w, r)
 	case p == "/workshop/database" && r.Method == http.MethodPost:
 		u.saveDatabase(w, r)
 	case p == "/workshop/combinator" && r.Method == http.MethodPut:

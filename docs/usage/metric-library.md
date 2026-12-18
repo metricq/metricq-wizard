@@ -78,11 +78,18 @@ checkbox of a row (or click anywhere in the row outside its links; this
 works in every table with a checkbox column), the header checkbox for the whole page, *Select all …* (next to the result count)
 for every match of the current search (at most 20,000), or *In selection* on a
 metric page. The selection is stored in session storage for the current browser tab.
-The bar reports how many selected metrics are outside the visible results.
 
-While the selection is not empty, a bar below the navigation shows its size and
-**Store** and **Combine** as primary actions. **More** contains the other
-actions:
+While the selection is not empty, a bar at the bottom shows its size, the
+link **Review selection** and **Store** and **Combine** as primary actions. On
+the metric list it also says how many selected metrics are not among the
+visible results (`1 not on this page`); other pages show no such count.
+
+**Review selection** opens `/selection`: the selected metrics as table rows
+with description, source, unit, rate, history (stored, live-only, archived,
+hidden, open problem) and database. Unticking a row takes the metric out of
+the selection at once (the bar follows); names MetricQ does not know are
+marked *not declared* and counted above the table. The actions of the bar
+work on this page as everywhere. **More** contains the other actions:
 
 | Action | Effect |
 | --- | --- |
@@ -91,7 +98,6 @@ actions:
 | Store in database… | opens the [Workshop](metric-workshop.md) with the selection loaded |
 | Open in WebView | opens all selected metrics in WebView (only with `WIZARD_WEBVIEW_URL`) |
 | Open in codex | opens all selected metrics in metricq-codex for the last hour (only with `WIZARD_CODEX_URL`) |
-| Review selection | lists the selection; single metrics can be removed |
 | Clear | empties the selection |
 
 The selection is kept after an action, so several actions can follow each

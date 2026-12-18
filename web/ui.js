@@ -113,10 +113,14 @@
     const bar = document.getElementById('selection-bar');
     if (bar) {
       bar.hidden = selection.size === 0;
-      const visible = new Set([...document.querySelectorAll('#catalog-results [data-select-metric]')].map(x => x.dataset.selectMetric));
-      const outside = [...selection].filter(n => !visible.has(n)).length;
+      // only the metric list can hide selected metrics on other result pages
+      const list = document.querySelector('#catalog-results');
+      const visible = new Set([...(list?.querySelectorAll('[data-select-metric]') || [])].map(x => x.dataset.selectMetric));
+      const outside = list ? [...selection].filter(n => !visible.has(n)).length : 0;
       const hint = bar.querySelector('[data-selection-outside]');
-      if (hint) hint.textContent = outside ? outside + ' outside this page · review the selection before applying' : '';
+      if (hint) hint.textContent = outside ? outside + ' not on this page · ' : '';
+      const review = bar.querySelector('a[href="/selection"]');
+      if (review) review.hidden = location.pathname === '/selection';
       bar.querySelectorAll('[data-selection-count]').forEach((x) => { x.textContent = selection.size === 1 ? '1 metric' : selection.size + ' metrics'; });
       const webview = bar.querySelector('[data-selection-webview]');
       if (webview) webview.href = bar.dataset.webview + '#.now-1h*now*' + names().join('*');
@@ -181,7 +185,7 @@
   });
 
   document.addEventListener('click', async (event) => {
-    const button = event.target.closest('[data-select-all], [data-selection-action], [data-selection-show], [data-selection-clear], [data-selection-remove], [data-load-selection], [data-selection-dialog]');
+    const button = event.target.closest('[data-select-all], [data-selection-action], [data-selection-clear], [data-load-selection], [data-selection-dialog]');
     if (!button) return;
     if (button.matches('[data-select-all]')) {
       button.disabled = true;
@@ -202,24 +206,17 @@
         const modal = document.getElementById('modal');
         modal.innerHTML = await response.text(); htmx.process(modal); render(modal);
       } catch (error) { failed(error); }
-    } else if (button.matches('[data-selection-show]')) {
-      const modal = document.getElementById('modal');
-      const items = names().map((n) => '<tr><td><a href="/metrics/' + encodeURIComponent(n) + '">' + escapeHTML(n) + '</a></td><td><button type="button" class="btn btn-sm btn-outline-secondary" data-selection-remove="' + escapeHTML(n) + '">Remove</button></td></tr>').join('');
-      modal.innerHTML = '<dialog class="dlg panel" data-selection-list><div class="panel-title"><b>Selection</b><span><span data-selection-size>' + selection.size + '</span> metrics</span></div><div><table class="meta">' + items + '</table></div><div class="actions modal-actions"><button type="button" data-close-modal>Close</button></div></dialog>';
-    } else if (button.matches('[data-selection-remove]')) {
-      selection.delete(button.dataset.selectionRemove);
-      button.closest('tr').remove();
-      save();
     } else if (button.matches('[data-selection-clear]')) {
       selection = new Set();
       save();
+      // the review page shows the now empty selection
+      document.querySelector('[data-load-selection][data-allow-empty]')?.click();
     } else if (button.matches('[data-load-selection]')) {
-      if (selection.size === 0) { toast('The selection is empty. Select metrics in the Metric Library first.'); return; }
+      if (selection.size === 0 && !button.hasAttribute('data-allow-empty')) { toast('The selection is empty. Select metrics in the Metric Library first.'); return; }
       post(button.dataset.loadSelection, { metric: names() }, button.dataset.target).catch(failed);
     }
   });
 
-  const escapeHTML = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   // Forms marked data-with-selection send the selected metrics as metric=…
   document.addEventListener('htmx:configRequest', (event) => {
@@ -233,12 +230,12 @@
   document.addEventListener('htmx:afterSwap', (event) => {
     render(event.detail.target);
     const auto = event.detail.target.querySelector('[data-load-selection][data-auto]');
-    if (auto && selection.size > 0) auto.click();
+    if (auto && (selection.size > 0 || auto.hasAttribute('data-allow-empty'))) auto.click();
   });
   const start = () => {
     render();
     const auto = document.querySelector('[data-load-selection][data-auto]');
-    if (auto && selection.size > 0) auto.click();
+    if (auto && (selection.size > 0 || auto.hasAttribute('data-allow-empty'))) auto.click();
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

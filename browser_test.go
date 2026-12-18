@@ -556,6 +556,27 @@ func TestBrowserCatalogSelection(t *testing.T) {
 	if count() != "2 metrics" {
 		t.Errorf("selection after navigating: %q", count())
 	}
+	if hint := page.MustElement("#selection-bar [data-selection-outside]").MustText(); hint != "" {
+		t.Errorf("a page without the metric list counts metrics outside it: %q", hint)
+	}
+
+	// the review page lists both with their source; unticking one removes it
+	e.clickText(page, "#selection-bar a", "^Review selection$")
+	rows, err := page.Timeout(10 * time.Second).Elements("#selection-metrics tbody tr")
+	if err != nil || len(rows) != 2 {
+		t.Fatalf("selection review rows: %d, %v", len(rows), err)
+	}
+	if text := page.MustElement("#selection-metrics").MustText(); !strings.Contains(text, names[0]) || !strings.Contains(text, names[1]) {
+		t.Errorf("selection review lacks the names:\n%s", text)
+	}
+	rows[1].MustElement("[data-select-metric]").MustClick()
+	if count() != "1 metric" {
+		t.Errorf("after unticking on the review page: %q", count())
+	}
+	rows[1].MustElement("[data-select-metric]").MustClick()
+	if count() != "2 metrics" {
+		t.Errorf("after ticking again: %q", count())
+	}
 
 	e.clickText(page, "#selection-bar button", "^Combine…$")
 	dialog, err := page.Timeout(10 * time.Second).Element("dialog[open]")

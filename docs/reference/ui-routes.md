@@ -50,6 +50,8 @@ scan answer with `202 Accepted` and a job placeholder.
 | --- | --- | --- |
 | GET | `/workshop?selection=1&load=&load_id=` | *Store metrics* page; `selection=1` loads the selection on open |
 | POST | `/workshop/selection` | metric table for form `metric` (repeated) |
+| GET | `/selection` | selection review; the page posts the selection (kept in the tab's session storage) to the next route |
+| POST | `/selection/metrics` | fragment: the selected metrics (form `metric`, repeated) with source, unit, rate, history and database |
 | GET | `/workshop/metrics?…` | metric table; `load` is `source`, `database` or `transformer` with `load_id` the token |
 | POST | `/workshop/database` | form `database`, `metric` (repeated), `min.<m>`, `max.<m>`, `factor.<m>`, `reconfigure` |
 | GET | `/workshop/combine` | dialog *Combine…* |

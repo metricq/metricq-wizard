@@ -25,6 +25,7 @@ plugin_modbus.go     source-modbus plugin (hosts, query groups, registers)
 ui_sources.go        UI: source workbench (items, settings, metrics) driven by the plugins
 ui_nav.go            UI: start page (counts, attention, latest changes), sidebar links and badges
 ui_search.go         UI: search dialog findings (clients and metrics, grouped by kind)
+ui_selection.go      UI: selection review page (selected metrics with source, rate, history, database)
 database_view.go     readable view of a db-* configuration (settings, stored metrics, intervals)
 combined_view.go     Combined page: combinator sections, paged combined metrics with worker state
 source_locate.go     ranks source configuration entries by name parts shared with a metric

@@ -78,7 +78,7 @@
   </dialog>
   <div id="selection-bar" class="selection-bar" hidden data-webview="{{.WebviewURL}}" data-codex="{{.CodexURL}}">
     <b><span data-selection-count>0</span> selected</b>
-    <span data-selection-outside class="selection-context"></span>
+    <span class="selection-context"><span data-selection-outside></span><a class="link-light" href="/selection" hx-get="/selection" hx-target="#content" hx-push-url="true">Review selection</a></span>
     <span class="selection-actions">
       <a class="btn btn-sm btn-light" href="/workshop?selection=1" hx-get="/workshop?selection=1" hx-target="#content" hx-push-url="true">Store in database…</a>
       <button type="button" data-selection-dialog="/workshop/combine" class="btn btn-sm btn-outline-light">Combine…</button>
@@ -92,7 +92,6 @@
           <li><button type="button" data-selection-action="unhide" class="dropdown-item">Unhide</button></li>
           {{if .WebviewURL}}<li><a class="dropdown-item" data-selection-webview target="_blank" rel="noopener">Open in WebView{{icon "external"}}</a></li>{{end}}
           {{if .CodexURL}}<li><a class="dropdown-item" data-selection-codex target="_blank" rel="noopener">Open in codex{{icon "external"}}</a></li>{{end}}
-          <li><button type="button" data-selection-show class="dropdown-item">Review selection</button></li>
           <li><hr class="dropdown-divider"></li>
           <li><button type="button" data-selection-action="delete" class="dropdown-item text-danger">{{icon "trash"}}Delete metadata…</button></li>
         </ul>

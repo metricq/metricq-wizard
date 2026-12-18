@@ -1,0 +1,28 @@
+{{define "selection"}}
+<div class="page-head">
+  <div><a class="crumb" href="/metrics" hx-get="/metrics" hx-target="#content" hx-push-url="true">Metrics</a>
+    <h1>Selection</h1>
+    <div class="page-meta">The metrics selected in this browser tab. The actions in the bar below apply to all of them; untick a metric to take it out.</div></div>
+</div>
+<button type="button" hidden data-load-selection="/selection/metrics" data-target="#selection-metrics" data-auto data-allow-empty>Load</button>
+<div id="selection-metrics"><section class="panel p-4 text-secondary"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Loading the selected metrics…</section></div>
+{{end}}
+
+{{define "selection_metrics"}}
+{{if .Error}}<div class="alert alert-danger">{{.Error}}</div>{{end}}
+{{if .Rows}}
+{{if .Undeclared}}<div class="alert alert-warning">{{.Undeclared}} selected {{if eq .Undeclared 1}}name is{{else}}names are{{end}} not declared in MetricQ (deleted or never declared); actions on metadata skip {{if eq .Undeclared 1}}it{{else}}them{{end}}.</div>{{end}}
+<section class="panel">
+<div class="results-head"><span class="results-count">{{len .Rows}} selected</span></div>
+<div class="table-scroll"><table class="table table-hover align-middle mb-0 data-table selection-table"><thead><tr><th class="select-column"><input class="form-check-input" type="checkbox" data-select-page aria-label="Keep all"></th><th>Metric</th><th>Source</th><th>Unit</th><th>Rate</th><th>History</th><th>Database</th></tr></thead><tbody>
+{{range .Rows}}<tr><td class="select-column"><input class="form-check-input" type="checkbox" data-select-metric="{{.Name}}" aria-label="Keep {{.Name}} in the selection"></td>
+<td>{{if .Declared}}<a class="metric-name" href="/metrics/{{path .Name}}?back=%2Fselection" hx-get="/metrics/{{path .Name}}?back=%2Fselection" hx-target="#content" hx-push-url="true">{{.Name}}</a><span class="metric-description d-block small text-secondary">{{index .Metadata "description"}}</span>{{else}}<span class="metric-name">{{.Name}}</span> <span class="badge text-bg-warning">not declared</span>{{end}}</td>
+<td class="source-cell">{{with index .Metadata "source"}}<a href="{{clientURL (print .)}}" hx-get="{{clientURL (print .)}}" hx-target="#content" hx-push-url="true">{{.}}</a>{{end}}</td>
+<td>{{index .Metadata "unit"}}</td>
+<td class="text-nowrap">{{if .Declared}}{{rateText .Metadata}}{{end}}</td>
+<td>{{if .Declared}}{{template "lifecycle_chips" .Metadata}}{{end}}{{with .Issue}} <span class="row-problem {{.}}" title="Open problem from the last scan">{{if eq . "error"}}error{{else}}problem{{end}}</span>{{end}}</td>
+<td>{{with .Database}}<a href="{{clientURL .}}" hx-get="{{clientURL .}}" hx-target="#content" hx-push-url="true">{{.}}</a>{{else}}<span class="text-secondary">none</span>{{end}}</td></tr>{{end}}
+</tbody></table></div>
+</section>
+{{else if not .Error}}<div class="panel empty-state">The selection is empty. Select metrics with the checkboxes in <a href="/metrics" hx-get="/metrics" hx-target="#content" hx-push-url="true">Metrics</a> or on a metric's page.</div>{{end}}
+{{end}}
