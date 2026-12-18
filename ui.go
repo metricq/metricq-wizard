@@ -1084,7 +1084,7 @@ func (u *ui) client(w http.ResponseWriter, r *http.Request, rest string) {
 			apiError(w, 502, err)
 			return
 		}
-		if cfg != nil && strings.HasPrefix(token, "source-") {
+		if cfg != nil && hasWorkbench(token, cfg) {
 			u.source(w, r, rest)
 			return
 		}

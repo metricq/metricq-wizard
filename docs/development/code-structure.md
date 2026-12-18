@@ -17,6 +17,7 @@ plugin_bacnet.go     source-bacnet plugin (devices, object groups, RPC discovery
 plugin_lmgd.go       source-lmgd plugin (channels, measurement modes)
 plugin_snmp.go       source-snmp plugin (hosts and object collections as items)
 plugin_ipmi.go       source-ipmi plugin (host groups, sensors, source-side plugin checks)
+plugin_nsca.go       sink-nsca plugin (checks as items, ranges, durations, overrides)
 issue_db.go          SQLite file (or memory): open health issues, discovery answers and round, pending changes
 hostlist.go          host list expansion (node[01-10]) as the HTTP, IPMI and Modbus sources do it
 http_fetch.go        HTTP discovery with the source's logins (basic, cookie, Redfish)

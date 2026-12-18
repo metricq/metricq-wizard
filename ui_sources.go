@@ -17,17 +17,19 @@ import (
 
 type sourceWorkbench struct {
 	Token, Type, Plugin, ItemNoun string
-	Generic                       bool
-	Items                         []pluginItem
-	ItemsError                    string
-	Selected                      string
-	Global                        []fieldSpec
-	ConfigHash                    string
-	Answering, Known              bool
-	LastSeen, Version, Host       string
-	Backups                       []string
-	Config                        map[string]any
-	Discovery                     map[string]any
+	// Sink: the workbench of a sink (NSCA), without the source actions
+	Sink                    bool
+	Generic                 bool
+	Items                   []pluginItem
+	ItemsError              string
+	Selected                string
+	Global                  []fieldSpec
+	ConfigHash              string
+	Answering, Known        bool
+	LastSeen, Version, Host string
+	Backups                 []string
+	Config                  map[string]any
+	Discovery               map[string]any
 }
 
 type sourceItemPane struct {
@@ -45,6 +47,9 @@ type sourceMetricsPane struct {
 	Error     string
 	Total     int
 	Active    int
+	// Undeclared counts ticked metrics MetricQ does not know, for
+	// configured-only lists (a check of a sink that waits in vain)
+	Undeclared int
 }
 
 // answering reports whether a client answered the last discovery.
@@ -108,8 +113,13 @@ func (u *ui) sourceConfig(ctx context.Context, token string) (map[string]any, so
 	return cfg, pluginFor(token, cfg), nil
 }
 
+// sourceItemURL is the page of an item in the workbench; a sink's workbench
+// lives under /clients/ so the sidebar does not mark Sources.
 func sourceItemURL(token, id string) string {
 	u := "/sources/" + url.PathEscape(token)
+	if !strings.HasPrefix(token, "source-") {
+		u = "/clients/" + url.PathEscape(token)
+	}
 	if id != "" {
 		u += "?item=" + url.QueryEscape(id)
 	}
@@ -125,7 +135,7 @@ func (u *ui) sourceWorkbenchPage(w http.ResponseWriter, r *http.Request, token s
 		return
 	}
 	page := sourceWorkbench{Token: token, Type: valueText(cfg["type"]), Plugin: plugin.Name(), ItemNoun: plugin.ItemNoun(), Config: cfg,
-		ConfigHash: configEntryHash(cfg), Selected: r.URL.Query().Get("item")}
+		ConfigHash: configEntryHash(cfg), Selected: r.URL.Query().Get("item"), Sink: !strings.HasPrefix(token, "source-")}
 	_, page.Generic = plugin.(genericPlugin)
 	page.Items, err = plugin.Items(ctx, u.pluginEnv(ctx, token), cfg)
 	if err != nil {
@@ -310,7 +320,11 @@ func (u *ui) sourceMetricsPane(w http.ResponseWriter, r *http.Request, token, id
 	// candidates read from the device by the wizard, not data in MetricQ
 	if declared, err := u.service.metricsByNames(r.Context(), names); err == nil {
 		for i := range pane.List.Metrics {
-			_, pane.List.Metrics[i].Declared = declared[pane.List.Metrics[i].Name]
+			m := &pane.List.Metrics[i]
+			_, m.Declared = declared[m.Name]
+			if pane.List.Static && m.Active && m.Name != "" && !m.Declared {
+				pane.Undeclared++
+			}
 		}
 	}
 	u.render(w, r, "source_metrics_pane", token, pane)

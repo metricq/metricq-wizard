@@ -39,6 +39,8 @@ func TestUITemplatesRender(t *testing.T) {
 		{"raw_config", rawConfigPage{Token: "source-x", Action: "/sources/source-x/config", Target: "#source-message", Config: map[string]any{"a": 1}}},
 		{"source_workbench", sourceWorkbench{Token: "source-x", Plugin: "BACnet", ItemNoun: "device", Items: []pluginItem{{ID: "10.0.0.1", Name: "dev", Description: "IP", Metrics: 2}}, Selected: "10.0.0.1", Global: []fieldSpec{{Key: "a", Label: "A", Type: "text"}}, Config: map[string]any{"type": "source-bacnet"}, Answering: true}},
 		{"source_workbench", sourceWorkbench{Token: "source-y", Plugin: "generic", ItemNoun: "entry", Generic: true, Config: map[string]any{}}},
+		{"source_workbench", sourceWorkbench{Token: "sink-nsca-x", Plugin: "NSCA", ItemNoun: "check", Sink: true, Items: []pluginItem{{ID: "pue", Name: "pue", Metrics: 1}}, Global: []fieldSpec{{Key: "ignored_metrics", Label: "Ignored", Type: "lines", Value: "a.*"}}, Config: map[string]any{}}},
+		{"source_metrics_pane", sourceMetricsPane{Token: "sink-nsca-x", ID: "pue", Total: 1, Active: 1, Undeclared: 1, List: pluginMetricList{Static: true, Verb: "monitored", Add: "Add metrics", Metrics: []pluginMetric{{ID: "a.b", Name: "a.b", Active: true}}}}},
 		{"source_item_pane", sourceItemPane{Token: "source-x", ID: "a/0", ItemNoun: "entry", SupportsMetrics: true, Fields: []fieldSpec{{Key: "n", Label: "N", Type: "number", Required: true}, {Key: "s", Label: "S", Type: "select", Options: []string{"a", "b"}, Value: "b"}, {Key: "j", Label: "J", Type: "json", Value: "{}"}, {Key: "b", Label: "B", Type: "bool", Value: "true"}, {Key: "p", Label: "P", Type: "password"}, {Key: "l", Label: "L", Type: "label", Value: "x"}, {Type: "note", Value: "hint"}}}},
 		{"source_item_pane", sourceItemPane{Token: "source-x", New: true, ItemNoun: "device", Advertised: []pluginItem{{ID: "10.0.0.2", Name: "new"}}}},
 		{"source_item_pane", sourceItemPane{Error: "broken"}},
@@ -93,6 +95,17 @@ func TestUITemplatesRender(t *testing.T) {
 			}
 			if test.name == "clients" && !strings.Contains(w.Body.String(), `data-client-token="sink-x"`) {
 				t.Fatal("client row is missing topology filter token")
+			}
+			if pane, ok := test.data.(sourceMetricsPane); ok && pane.List.Static {
+				body := w.Body.String()
+				for _, want := range []string{">not declared<", "1 of these metrics is not declared", `name="add_metrics"`, "1 of 1 monitored"} {
+					if !strings.Contains(body, want) {
+						t.Errorf("configured-only metric list lacks %q", want)
+					}
+				}
+				if strings.Contains(body, "Rediscover") {
+					t.Error("configured-only metric list offers Rediscover")
+				}
 			}
 		})
 	}

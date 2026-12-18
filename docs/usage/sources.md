@@ -74,12 +74,45 @@ token and the configuration's shape).
 | SNMP | `source-snmp` (or a configuration with `snmp_object_collections`) | object collection and host (by address), listed in two groups | A host declares `<default_prefix>.<infix>.<suffix>` for every object of its **object collections**, so its metric table lists the collections (number of objects, the names they declare) and the selection is the host's `objects` list. A host without its own list reads `default_object_collections`; saving a selection gives it one. Host form: infix, description, community and interval (empty: the defaults). A **collection**'s table lists its objects by OID with editable suffix, short description, multiplier, interval and the `additional_metric_attributes` (e.g. `unit`); deselected objects are removed. Its form renames it (hosts and default collections follow) and adds an object (OID, stored with a leading dot as the source matches answers, suffix, short description, multiplier, interval). Suffixes are unique within a collection; a collection in use cannot be removed. *+ Add* creates a host or a collection. Global settings: prefix, community, interval, default collections (must exist), additional metadata attributes, worker processes. **Open source configuration** finds the host by the exact name. |
 | IPMI | `source-ipmi` (or a configuration with `ipmi_hosts`) | host group (host list, name prefixes, user, password) | The source runs `ipmi-sensors` itself, so the wizard cannot list what a BMC offers: the table lists the **configured sensors** (metric key → ipmi-sensors record names) with editable records (`a | b` for several), unit, description and offset; deselected sensors are removed. New sensors are added in the host group's sensors (JSON). The form checks what the source checks when it starts: as many names as hosts (host lists like `node[001-200]` are expanded), and per sensor one record name, or as many as its source-side plugin needs (`hyc_tenant`, `power_supply`: 4). An empty password keeps the current one; a host list that only changes its form (list or comma-separated) is kept as it was. Global settings: default interval, status log interval, `ipmi-sensors` command and parameters. **Open source configuration** finds the host group by the expanded name. |
 | Modbus | `source-modbus` (or a token with `modbus` and a list of hosts) | host entry (host list, name prefixes, slave ID) | Modbus devices do not describe their registers, so the table lists the **configured registers** per query group with editable address, unit and description; deselected registers are removed, and groups left empty with them (a host keeps at least one register). New registers are added in the host form's query groups (JSON), which are checked as the source's configuration model requires: at least one group, each with registers that have an integer address, and as many names as hosts. A plain number as global interval is stored as a number (strings are durations such as `100ms`). |
+| NSCA | a configuration with `checks` and a token containing `nsca` (or `nsca`, `checkmk`, `reporting_host`) | check (by service name) | A sink, not a source: see [NSCA sinks](#nsca-sinks). |
 | generic | anything else | every entry of a top-level list, and of a top-level object whose values are all objects (and always `devices`) | none; an entry is edited as JSON. Global settings are the configuration's top-level strings, numbers and booleans. |
 
 A source type without a dedicated plugin can always be edited generically or
 as raw JSON. A new plugin implements the `sourcePlugin` interface
 (`plugins.go`): items, item form, saving and removing an item, metric
 discovery and selection, global form and saving it.
+
+### NSCA sinks
+
+`metricq-sink-nsca` reports passive checks to Centreon/Nagios (via
+`send_nsca`) or as Checkmk local checks. Its configuration is edited in the
+same workbench, opened from its client page `/clients/<token>` (the sidebar
+marks *All clients*, the crumb leads there; *Store its metrics* and *its
+metrics* are left out, since a sink declares nothing).
+
+- **Items** are the checks, by service name, with a summary of their ranges
+  and timeout (`warn >48 · crit >64 · timeout 900s`) and the number of metrics.
+- **Metrics** are the check's configured metrics: nothing is discovered, so
+  there is no *Rediscover*. Unticked metrics are removed from the check; new
+  ones are entered by name (one per line) above the table and appended. A
+  metric MetricQ has no metadata for is marked *not declared*, with a count
+  above the table: the check waits for its values in vain. A column
+  *Override* shows which entry of the global `ignored_metrics` silences a
+  metric. A check keeps at least one metric.
+- **Check form**: service name (renaming moves the check; no spaces or
+  semicolons), timeout, warning and critical ranges (checked as the sink
+  requires: critical below ≤ warning below < warning above ≤ critical above),
+  ignored values, resend interval, debounce window, transition postprocessing
+  (`debounce`, `ignore_short_transitions` with a minimum duration,
+  `soft_fail` with a maximum fail count) and the check's Python plugins as
+  JSON. Durations are checked as metricq parses them (`30s`, `5min`, `1.5 h`;
+  a number alone means seconds). Keys the form does not know are kept. A new
+  check also takes its first metrics.
+- **Global settings**: reporting host, default resend interval, NSCA host,
+  port, `send_nsca` executable and configuration file (the `nsca` section is
+  written only when one of them is set; production sinks often get the host
+  on their command line), Checkmk directory and maximum age, and the
+  override `ignored_metrics` (metric names or prefixes ending in `.*`).
 
 ## Editing a metric definition
 

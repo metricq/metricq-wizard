@@ -39,7 +39,7 @@
     const label = pane?.querySelector('[data-active-count]');
     if (!label) return;
     const boxes = [...table.querySelectorAll('tbody input[name=metric]')];
-    label.textContent = boxes.filter(b => b.checked).length + ' of ' + boxes.length + ' active';
+    label.textContent = boxes.filter(b => b.checked).length + ' of ' + boxes.length + ' ' + (label.dataset.verb || 'active');
   };
   document.addEventListener('change', event => {
     const box = event.target;

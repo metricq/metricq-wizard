@@ -87,7 +87,8 @@ runs a minute after the wizard starts).
 
 `/clients/<token>` has no tabs: first the metrics, then a section *Client*
 with folds for the rarely needed parts. Sources open their
-[workbench](sources.md#workbench) instead.
+[workbench](sources.md#workbench) instead, and so do
+[NSCA sinks](sources.md#nsca-sinks), with their checks as items.
 
 The header shows whether the client answered the last discovery, its type,
 host and version, and the actions: *Show in topology* (its whole data flow),

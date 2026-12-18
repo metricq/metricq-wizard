@@ -1,10 +1,11 @@
 {{define "plugin_fields"}}<div class="row g-3">{{range .}}
   {{if eq .Type "note"}}<div class="col-12"><div class="field-note">{{.Value}}</div></div>
   {{else if eq .Type "bool"}}<div class="col-12"><label class="form-check"><input class="form-check-input" type="checkbox" name="{{.Key}}" value="true" {{if eq .Value "true"}}checked{{end}}> <span class="form-check-label">{{.Label}}</span></label>{{if .Help}}<div class="form-text">{{.Help}}</div>{{end}}</div>
-  {{else}}<div class="{{if eq .Type "json"}}col-12{{else}}col-md-6{{end}}">
+  {{else}}<div class="{{if or (eq .Type "json") (eq .Type "lines")}}col-12{{else}}col-md-6{{end}}">
     <label class="form-label" for="f-{{.Key}}">{{.Label}}{{if .Required}} <span class="text-danger" title="required">*</span>{{end}}</label>
     {{if eq .Type "label"}}<div class="form-control-plaintext fw-semibold" id="f-{{.Key}}">{{.Value}}</div>
     {{else if eq .Type "select"}}<select class="form-select" id="f-{{.Key}}" name="{{.Key}}">{{$v := .Value}}{{range .Options}}<option {{if eq . $v}}selected{{end}}>{{.}}</option>{{end}}</select>
+    {{else if eq .Type "lines"}}<textarea class="form-control font-monospace" rows="6" id="f-{{.Key}}" name="{{.Key}}" spellcheck="false" {{if .Required}}required{{end}}>{{.Value}}</textarea>
     {{else if eq .Type "json"}}<textarea class="form-control font-monospace" rows="{{if eq .Key "item"}}20{{else}}6{{end}}" id="f-{{.Key}}" name="{{.Key}}" spellcheck="false">{{.Value}}</textarea>
     {{else}}<input class="form-control" id="f-{{.Key}}" name="{{.Key}}" {{if eq .Type "password"}}type="password" autocomplete="new-password"{{else if eq .Type "number"}}type="number" step="any"{{else}}type="text"{{end}} value="{{.Value}}" {{with .Placeholder}}placeholder="{{.}}"{{end}} {{if .Required}}required{{end}}>{{end}}
     {{if .Help}}<div class="form-text">{{.Help}}</div>{{end}}
@@ -14,18 +15,19 @@
 {{define "source_workbench"}}
 <div class="page-head">
   <div>
-    <a class="crumb" href="/clients?kind=source" hx-get="/clients?kind=source" hx-target="#content" hx-push-url="true">Sources</a>
+    {{if .Sink}}<a class="crumb" href="/clients" hx-get="/clients" hx-target="#content" hx-push-url="true">All clients</a>
+    {{else}}<a class="crumb" href="/clients?kind=source" hx-get="/clients?kind=source" hx-target="#content" hx-push-url="true">Sources</a>{{end}}
     <h1>{{.Token}}</h1>
     <div class="page-meta">
       {{if .Answering}}<span class="badge text-bg-success">answering</span>{{else if .Known}}<span class="badge text-bg-danger">not answering</span>{{else}}<span class="badge text-bg-secondary">never seen</span>{{end}}
       {{with .Type}}<span>{{.}}</span>{{end}}
       {{with .Host}}<span>on {{.}}</span>{{end}}
       {{with .Version}}<span>version {{.}}</span>{{end}}
-      <a href="/metrics?f.source={{urlquery .Token}}" hx-get="/metrics?f.source={{urlquery .Token}}" hx-target="#content" hx-push-url="true">its metrics →</a>
+      {{if .Sink}}<span>{{.Plugin}} sink</span>{{else}}<a href="/metrics?f.source={{urlquery .Token}}" hx-get="/metrics?f.source={{urlquery .Token}}" hx-target="#content" hx-push-url="true">its metrics →</a>{{end}}
     </div>
   </div>
   <div class="page-actions">
-    <a class="btn btn-outline-secondary" href="/workshop?load=source&amp;load_id={{urlquery .Token}}" hx-get="/workshop?load=source&amp;load_id={{urlquery .Token}}" hx-target="#content" hx-push-url="true">Store its metrics…</a>
+    {{if not .Sink}}<a class="btn btn-outline-secondary" href="/workshop?load=source&amp;load_id={{urlquery .Token}}" hx-get="/workshop?load=source&amp;load_id={{urlquery .Token}}" hx-target="#content" hx-push-url="true">Store its metrics…</a>{{end}}
     <a class="btn btn-outline-secondary" href="/clients/dependencies?client={{urlquery .Token}}&amp;flow=chain" hx-get="/clients/dependencies?client={{urlquery .Token}}&amp;flow=chain" hx-target="#content" hx-push-url="true">Show in topology</a>
     <button class="btn btn-outline-secondary" hx-post="/sources/{{path .Token}}/reconfigure" hx-target="#source-message" hx-disabled-elt="this"{{if not .Answering}} hx-confirm="{{.Token}} did not answer the last discovery, so the reconfigure will probably wait 20 seconds and time out. Reconfigure anyway?" title="Not answering: the reconfigure will probably time out"{{end}}>Reconfigure</button>
   </div>
@@ -114,21 +116,25 @@
 <section class="panel metrics-pane">
   <form hx-post="/sources/{{path .Token}}/item/metrics?id={{urlquery .ID}}" hx-target="#modal" data-dirty-form>
   <div class="panel-title">
-    <b>Metrics <span class="text-secondary fw-normal" data-active-count>{{.Active}} of {{.Total}} active</span></b>
+    <b>Metrics <span class="text-secondary fw-normal" data-active-count data-verb="{{or .List.Verb "active"}}">{{.Active}} of {{.Total}} {{or .List.Verb "active"}}</span></b>
     <span class="d-flex gap-2 align-items-center">
       <input class="form-control form-control-sm" type="search" placeholder="Filter…" data-filter-rows="#plugin-metrics tbody" aria-label="Filter metrics" style="width:14rem">
-      <button type="button" class="btn btn-sm btn-outline-secondary" hx-get="/sources/{{path .Token}}/item/metrics?id={{urlquery .ID}}" hx-target="closest .metrics-pane" hx-swap="outerHTML">{{icon "refresh"}}Rediscover</button>
-      <button class="btn btn-sm btn-primary">Review selection…</button>
+      {{if not .List.Static}}<button type="button" class="btn btn-sm btn-outline-secondary" hx-get="/sources/{{path .Token}}/item/metrics?id={{urlquery .ID}}" hx-target="closest .metrics-pane" hx-swap="outerHTML">{{icon "refresh"}}Rediscover</button>{{end}}
+      <button class="btn btn-sm btn-primary">Review {{if .List.Static}}changes{{else}}selection{{end}}…</button>
     </span>
   </div>
   {{with .Error}}<div class="alert alert-warning m-3">{{.}}</div>{{end}}
   {{with .List.Note}}<div class="alert alert-warning m-3 mb-0">{{.}}</div>{{end}}
+  {{if .Undeclared}}<div class="alert alert-warning m-3 mb-0">{{.Undeclared}} of these metrics {{if eq .Undeclared 1}}is{{else}}are{{end}} not declared in MetricQ, so no values arrive for {{if eq .Undeclared 1}}it{{else}}them{{end}}.</div>{{end}}
+  {{with .List.Add}}<div class="p-3 border-bottom"><label class="form-label small" for="add-metrics">{{.}}</label>
+    <textarea class="form-control form-control-sm font-monospace" rows="2" id="add-metrics" name="add_metrics" spellcheck="false" placeholder="foo.bar.power"></textarea></div>{{end}}
   {{if .List.Metrics}}<div class="table-scroll"><table class="table table-hover align-middle mb-0" id="plugin-metrics">
     <thead><tr><th class="select-column"><input class="form-check-input" type="checkbox" data-check-all aria-label="Select all visible"></th><th>Metric</th>{{range .List.Columns}}<th>{{.Label}}</th>{{end}}</tr></thead>
     <tbody>{{$cols := .List.Columns}}{{range .List.Metrics}}{{$m := .}}<tr class="{{if .Missing}}row-missing{{end}}">
       <td class="select-column"><input class="form-check-input" type="checkbox" name="metric" value="{{.ID}}" {{if .Active}}checked{{end}} aria-label="Activate {{.ID}}"></td>
       <td>{{if .Name}}{{if .Declared}}<a class="metric-name" href="/metrics/{{path .Name}}" target="_blank" rel="noopener">{{.Name}}</a>{{else}}<span class="metric-name" title="Not declared in MetricQ yet">{{.Name}}</span>{{end}}{{if not (hasSuffix .Name .ID)}}<span class="metric-description">{{.ID}}</span>{{end}}{{else}}<span class="metric-name">{{.ID}}</span>{{end}}
-        {{if .Missing}}<span class="badge text-bg-warning" title="configured, but no longer offered">not offered</span>{{end}}</td>
+        {{if .Missing}}<span class="badge text-bg-warning" title="configured, but no longer offered">not offered</span>{{end}}
+        {{if and $.List.Static .Name (not .Declared)}}<span class="badge text-bg-warning" title="MetricQ has no metadata for this metric">not declared</span>{{end}}</td>
       {{range $c := $cols}}<td>{{if and .Editable (eq .Type "select")}}{{$v := index $m.Values .Key}}<select class="form-select form-select-sm" name="{{.Key}}.{{$m.ID}}" aria-label="{{.Label}} of {{$m.ID}}">{{range .Options}}<option {{if eq . $v}}selected{{end}}>{{.}}</option>{{end}}</select>{{else if .Editable}}<input class="form-control form-control-sm" name="{{.Key}}.{{$m.ID}}" value="{{index $m.Values .Key}}" {{if eq .Type "number"}}type="number" min="1" style="width:6rem"{{end}}>{{else}}{{index $m.Values .Key}}{{end}}</td>{{end}}
     </tr>{{end}}</tbody></table></div>
   {{else if not .Error}}<div class="empty-state">Nothing offered here.</div>{{end}}

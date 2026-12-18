@@ -22,7 +22,7 @@ import (
 // (metricq-wizard-plugin-source-*), without their per-user sessions.
 
 // fieldSpec is one form field. Type is text, number, password, select,
-// bool, json or label (read-only).
+// bool, json, lines (a text area, one entry per line) or label (read-only).
 type fieldSpec struct {
 	Key, Label, Help, Type string
 	Options                []string
@@ -66,6 +66,14 @@ type pluginMetricList struct {
 	Metrics []pluginMetric
 	// Note explains limitations of the list, e.g. a failed discovery.
 	Note string
+	// Static: the list is the configuration itself, nothing is discovered
+	// (no Rediscover, unticked metrics are removed).
+	Static bool
+	// Verb names the ticked state ("active" if empty, "monitored").
+	Verb string
+	// Add, if set, offers a field "add_metrics" for new metric names, with
+	// this text as its help.
+	Add string
 }
 
 // pluginEnv gives plugins access to the running source and the network.
@@ -101,12 +109,20 @@ type sourcePlugin interface {
 	SaveGlobal(cfg map[string]any, values url.Values) error
 }
 
+// hasWorkbench reports whether a client is edited in the workbench: every
+// source, and the sinks that have a plugin (NSCA).
+func hasWorkbench(token string, cfg map[string]any) bool {
+	return strings.HasPrefix(token, "source-") || nscaConfig(token, cfg)
+}
+
 // pluginFor picks the plugin of a source configuration by its "type" or,
 // for configurations without one, by its token and shape.
 func pluginFor(token string, cfg map[string]any) sourcePlugin {
 	kind := strings.ToLower(fmt.Sprint(cfg["type"]))
 	_, hostList := cfg["hosts"].([]any)
 	switch {
+	case nscaConfig(token, cfg):
+		return nscaPlugin{}
 	case strings.Contains(kind, "snmp") || cfg["snmp_object_collections"] != nil:
 		return snmpPlugin{}
 	case strings.Contains(kind, "ipmi") || cfg["ipmi_hosts"] != nil:

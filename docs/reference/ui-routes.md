@@ -65,7 +65,7 @@ scan answer with `202 Accepted` and a job placeholder.
 | PUT | `/clients` | create empty configuration; form `token` |
 | POST | `/clients/discover` | discovery job |
 | GET | `/clients/dependencies` | topology graph and dependency table; `client` presets the filter, `flow=chain` shows the whole data flow |
-| GET | `/clients/<token>` | client page (also for discovered clients without configuration) |
+| GET | `/clients/<token>` | client page (also for discovered clients without configuration); for sources and NSCA sinks the workbench, whose fragments and forms stay under `/sources/<token>/…` |
 | DELETE | `/clients/<token>` | delete the configuration and forget the discovery answer; form `config_hash` |
 | GET | `/clients/<token>/metrics` | fragment: the first 50 declared metrics (with total) and consumed metrics (with count) |
 | GET | `/clients/<token>/config?form=source` | fragment: raw configuration editor, loaded when its fold opens; `form=source` saves through `/sources/<token>/config` |
