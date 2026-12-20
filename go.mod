@@ -7,7 +7,7 @@ toolchain go1.26.12
 require (
 	github.com/go-rod/rod v0.116.2
 	github.com/metricq/metricq-go v0.0.0-20261201093455-d350b18738fa
-	golang.org/x/crypto v0.61.0
+	golang.org/x/crypto v0.62.0
 	modernc.org/sqlite v1.64.0
 )
 
