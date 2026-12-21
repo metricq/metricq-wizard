@@ -94,6 +94,7 @@ scan answer with `202 Accepted` and a job placeholder.
 | POST | `/sources/<token>/global` | review of the global settings; form fields, `config_hash` |
 | PUT | `/sources/<token>/config` | save raw configuration; form `config`, `config_hash`, `reconfigure` |
 | POST | `/sources/<token>/reconfigure` | reconfigure now, answer with the result (recorded) |
+| GET | `/sources/<token>/declared` | fragment: its metrics counted by history, each linking to the filtered catalog |
 | GET, POST | `/sources/<token>/backups/<id>` | inspect, restore |
 
 ## Metadata

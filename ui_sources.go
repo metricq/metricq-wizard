@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -345,6 +346,62 @@ func (u *ui) sourceMetricsPane(w http.ResponseWriter, r *http.Request, token, id
 }
 
 // pluginRouteFor reports whether a /sources/<token>/… path belongs to the workbench.
+// sourceDeclared counts the metrics naming a source as theirs, by history,
+// each linking to the catalog filtered to them: there they can be selected
+// and stored.
+type sourceDeclared struct {
+	Token  string
+	Counts []declaredCount
+	Error  string
+}
+
+type declaredCount struct {
+	History, Label, URL string
+	Total               int
+	// Exact is false for a lower bound; Legacy marks a manager that reports
+	// no totals and searches stored metrics only.
+	Exact, Legacy bool
+}
+
+// Legacy reports whether the manager could not count the metrics.
+func (p sourceDeclared) Legacy() bool {
+	for _, c := range p.Counts {
+		if c.Legacy {
+			return true
+		}
+	}
+	return false
+}
+
+func (u *ui) sourceDeclared(w http.ResponseWriter, r *http.Request, token string) {
+	page := sourceDeclared{Token: token}
+	histories := []struct{ value, label string }{
+		{catalogHistoryAll, "declared"}, {catalogHistoryUndecided, "undecided"},
+		{catalogHistoryStored, "stored"}, {catalogHistoryLive, "live only"},
+	}
+	page.Counts = make([]declaredCount, len(histories))
+	errs := make([]error, len(histories))
+	var wg sync.WaitGroup
+	for i, h := range histories {
+		q := catalogQuery{Mode: catalogModeName, History: h.value, Filter: map[string]string{"source": token}}
+		page.Counts[i] = declaredCount{History: h.value, Label: h.label, URL: "/metrics?" + q.values(0).Encode()}
+		wg.Add(1)
+		go func(i int, q catalogQuery) {
+			defer wg.Done()
+			result, err := u.service.catalog(r.Context(), q, nil)
+			page.Counts[i].Total, page.Counts[i].Exact, errs[i] = result.Total, result.Exact, err
+			if result.Legacy {
+				page.Counts[i].Legacy = true
+			}
+		}(i, q)
+	}
+	wg.Wait()
+	if err := errors.Join(errs...); err != nil {
+		page.Error = err.Error()
+	}
+	u.render(w, r, "source_declared", token, page)
+}
+
 func pluginRouteFor(parts []string) bool {
 	return len(parts) >= 2 && (parts[1] == "item" || parts[1] == "global") && !strings.Contains(parts[1], ".")
 }

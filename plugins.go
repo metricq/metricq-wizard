@@ -74,7 +74,17 @@ type pluginMetricList struct {
 	// Add, if set, offers a field "add_metrics" for new metric names, with
 	// this text as its help.
 	Add string
+	// UsedBy lists the items a shared list (an SNMP object collection)
+	// changes for; SharedName names the list.
+	SharedName string
+	UsedBy     []pluginItemRef
+	// AddField is the item settings field that adds an entry (e.g. "oid"):
+	// the pane offers a button that opens the settings there.
+	AddField, AddLabel string
 }
+
+// pluginItemRef names an item of the same client.
+type pluginItemRef struct{ ID, Name string }
 
 // pluginEnv gives plugins access to the running source and the network.
 type pluginEnv struct {

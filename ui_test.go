@@ -41,6 +41,7 @@ func TestUITemplatesRender(t *testing.T) {
 		{"source_workbench", sourceWorkbench{Token: "source-y", Plugin: "generic", ItemNoun: "entry", Generic: true, Config: map[string]any{}}},
 		{"source_workbench", sourceWorkbench{Token: "sink-nsca-x", Plugin: "NSCA", ItemNoun: "check", Sink: true, Items: []pluginItem{{ID: "pue", Name: "pue", Metrics: 1}}, Global: []fieldSpec{{Key: "ignored_metrics", Label: "Ignored", Type: "lines", Value: "a.*"}}, Config: map[string]any{}}},
 		{"source_metrics_pane", sourceMetricsPane{Token: "sink-nsca-x", ID: "pue", Total: 1, Active: 1, Undeclared: 1, List: pluginMetricList{Static: true, Verb: "monitored", Add: "Add metrics", Metrics: []pluginMetric{{ID: "a.b", Name: "a.b", Active: true}}}}},
+		{"source_metrics_pane", sourceMetricsPane{Token: "source-snmp", ID: "collection/c", Total: 1, Active: 1, List: pluginMetricList{Static: true, Verb: "kept", SharedName: "c", UsedBy: []pluginItemRef{{ID: "10.0.0.1", Name: "rack1"}}, AddField: "oid", AddLabel: "Add object…", Metrics: []pluginMetric{{ID: ".1.3.6", Active: true}}}}},
 		{"source_item_pane", sourceItemPane{Token: "source-x", ID: "a/0", ItemNoun: "entry", SupportsMetrics: true, Fields: []fieldSpec{{Key: "n", Label: "N", Type: "number", Required: true}, {Key: "s", Label: "S", Type: "select", Options: []string{"a", "b"}, Value: "b"}, {Key: "j", Label: "J", Type: "json", Value: "{}"}, {Key: "b", Label: "B", Type: "bool", Value: "true"}, {Key: "p", Label: "P", Type: "password"}, {Key: "l", Label: "L", Type: "label", Value: "x"}, {Type: "note", Value: "hint"}}}},
 		{"source_item_pane", sourceItemPane{Token: "source-x", New: true, ItemNoun: "device", Advertised: []pluginItem{{ID: "10.0.0.2", Name: "new"}}}},
 		{"source_item_pane", sourceItemPane{Error: "broken"}},
@@ -50,6 +51,10 @@ func TestUITemplatesRender(t *testing.T) {
 		{"workshop", workshopPage{Metrics: []uiMetric{{Name: "x", Metadata: map[string]any{"historic": false}}}, Sources: []map[string]any{{"id": "source-x"}}}},
 		{"workshop_metrics", workshopPage{Metrics: []uiMetric{{Name: "x", Metadata: map[string]any{"source": "source-x"}, Min: "1s", Max: "1d", Factor: 10}}, Databases: []map[string]any{{"id": "db-main"}}}},
 		{"workshop_metrics", workshopPage{Load: "source", LoadID: "source-x", LoadedOf: 30000, Metrics: []uiMetric{{Name: "x"}}}},
+		{"workshop_metrics", workshopPage{Load: "source", LoadID: "source-x", Metrics: []uiMetric{{Name: "s", Database: "db-a", Min: "1s", Max: "1d", Factor: 10, Metadata: map[string]any{"historic": true}}, {Name: "t", Metadata: map[string]any{"historic": true}}}}},
+		{"workshop_metrics", workshopPage{Metrics: []uiMetric{{Name: "s", Database: "db-a", Min: "1s", Max: "1d", Factor: 10, Metadata: map[string]any{"historic": true}}, {Name: "n", Min: "1s", Max: "1d", Factor: 10}}, Databases: []map[string]any{{"id": "db-a"}}}},
+		{"source_declared", sourceDeclared{Token: "source-x", Counts: []declaredCount{{History: "all", Label: "declared", URL: "/metrics?f.source=source-x", Total: 3, Exact: true}, {History: "undecided", Label: "undecided", URL: "/metrics?history=undecided", Total: 2, Exact: true}}}},
+		{"source_declared", sourceDeclared{Token: "source-x", Error: "manager down", Counts: []declaredCount{{History: "all", Label: "declared", URL: "/metrics", Legacy: true}}}},
 		{"change_preview", previewPage{ID: "p1", Plan: &changePlan{Summary: "Edit x", Docs: []docChange{{DB: "config", ID: "x", Before: map[string]any{"a": 1.0}, After: map[string]any{"a": 2.0}}}, Reconfigure: []string{"x"}, Skipped: map[string]string{"m": "historic"}, Warnings: []string{"w"}}, ReconfigureChecked: true}},
 		{"change_preview", previewPage{Error: "nothing"}},
 		{"change_result", changeResultPage{Change: &changeRecord{ID: "change-1", Summary: "Edit x", Status: "applied", Reconfigure: []reconfigureResult{{Token: "x", OK: false, Error: "timeout"}}}, Return: "/clients/x"}},
@@ -101,7 +106,15 @@ func TestUITemplatesRender(t *testing.T) {
 			if test.name == "clients" && !strings.Contains(w.Body.String(), `data-client-token="sink-x"`) {
 				t.Fatal("client row is missing topology filter token")
 			}
-			if pane, ok := test.data.(sourceMetricsPane); ok && pane.List.Static {
+			if pane, ok := test.data.(sourceMetricsPane); ok && pane.List.SharedName != "" {
+				body := w.Body.String()
+				for _, want := range []string{"Queried by", ">rack1<", "removed on save", `data-open-settings="#f-oid"`, "1 of 1 kept"} {
+					if !strings.Contains(body, want) {
+						t.Errorf("shared object list lacks %q", want)
+					}
+				}
+			}
+			if pane, ok := test.data.(sourceMetricsPane); ok && pane.List.Static && pane.List.Add != "" {
 				body := w.Body.String()
 				for _, want := range []string{">not declared<", "1 of these metrics is not declared", `name="add_metrics"`, "1 of 1 monitored"} {
 					if !strings.Contains(body, want) {

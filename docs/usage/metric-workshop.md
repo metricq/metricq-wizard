@@ -25,7 +25,13 @@ select the others in [Metrics](metric-library.md) (for example under
 ## Persisting metrics in a database
 
 Step 2, *Check the intervals*, shows the loaded metrics with how many can
-still be stored and how many are already stored (locked). The filter narrows
+still be stored and how many are already stored. Stored metrics are locked
+(a lock instead of a checkbox) and show their database and intervals as
+text: the database keeps their data in these intervals, and moving them would
+leave their history behind. If every loaded metric is stored, a notice says
+so and links the undecided metrics (of the loaded source) in Metrics; the
+interval inputs, *hide stored* and the header checkbox are then left out.
+The filter narrows
 the table, *hide stored* hides the locked rows, and the header checkbox checks
 or unchecks all visible rows that can be stored; a click anywhere in a row
 outside its inputs toggles that row. Each row shows the metric

@@ -85,6 +85,7 @@ type metricPage struct {
 // Other actions have no icon (see docs/development/code-structure.md).
 var buttonIcons = map[string]string{
 	"plus":     "M12 5v14M5 12h14",
+	"lock":     "M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3",
 	"trash":    "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3",
 	"refresh":  "M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5",
 	"external": "M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5",
@@ -1275,6 +1276,10 @@ func (u *ui) source(w http.ResponseWriter, r *http.Request, rest string) {
 	}
 	if len(parts) > 1 && parts[1] == "config" && r.Method == http.MethodPut {
 		u.saveRawConfig(w, r, token)
+		return
+	}
+	if len(parts) == 2 && parts[1] == "declared" && r.Method == http.MethodGet {
+		u.sourceDeclared(w, r, token)
 		return
 	}
 	if len(parts) > 1 && parts[1] == "reconfigure" && r.Method == http.MethodPost {

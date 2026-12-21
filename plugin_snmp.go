@@ -120,6 +120,25 @@ func snmpUsers(cfg map[string]any, name string) (own, byDefault int) {
 	return own, byDefault
 }
 
+// snmpUserHosts lists the hosts that query a collection, by address.
+func snmpUserHosts(cfg map[string]any, name string) []pluginItemRef {
+	isDefault := containsString(stringList(cfg["default_object_collections"]), name)
+	hosts := mapAt(cfg, "hosts")
+	out := []pluginItemRef{}
+	for _, address := range sortedKeys(hosts) {
+		host, _ := hosts[address].(map[string]any)
+		_, hasOwn := host["objects"]
+		if (hasOwn && containsString(stringList(host["objects"]), name)) || (!hasOwn && isDefault) {
+			label := valueText(host["infix"])
+			if label == "" {
+				label = address
+			}
+			out = append(out, pluginItemRef{ID: address, Name: label})
+		}
+	}
+	return out
+}
+
 func snmpUsersText(cfg map[string]any, name string) string {
 	own, byDefault := snmpUsers(cfg, name)
 	switch {
@@ -450,7 +469,7 @@ func (snmpPlugin) collectionObjects(cfg map[string]any, id string) (pluginMetric
 	}
 	columns := snmpObjectColumns(cfg)
 	list := pluginMetricList{Columns: append([]pluginColumn{{Key: "absolute", Label: "abs"}}, columns...),
-		Note: fmt.Sprintf("The objects of %s (%s). Deselected objects are removed; add objects in the collection settings.", name, snmpUsersText(cfg, name))}
+		Static: true, Verb: "kept", SharedName: name, UsedBy: snmpUserHosts(cfg, name), AddField: "oid", AddLabel: "Add object…"}
 	for _, oid := range sortedKeys(objects) {
 		object, _ := objects[oid].(map[string]any)
 		values := map[string]string{}

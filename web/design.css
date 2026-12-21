@@ -169,6 +169,9 @@ td, th, .kpi-value, .item-count, .sev-count, .issue-group-count { font-variant-n
 .change-feedback.level-warn { border-color: #efdcae; background: #fdfaf2; }
 .row-unbound td, .row-missing td { background: none; }
 .row-stored td { background: none; color: var(--ink-3); }
+.stored-mark { display: inline-flex; color: var(--ink-3); }
+.stored-mark .btn-icon { width: 16px; height: 16px; margin: 0; }
+.stored-value { font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* Tabs and segmented filters */
 .tab-links { border-bottom: 1px solid var(--line); gap: 24px; }
@@ -437,6 +440,31 @@ dialog.dlg { border: 0; border-radius: 8px; box-shadow: 0 16px 48px rgba(15, 30,
 .trace-config > summary { color: var(--ink-3); font-size: 12px; cursor: pointer; width: fit-content; }
 .trace-config[open] > summary { margin-bottom: 4px; }
 .trace-config-slot { max-width: 760px; }
+/* shared lists (SNMP object collections): who queries them, and unticked
+   rows shown as what they become: removed */
+#plugin-metrics td:nth-child(2) { min-width: 14rem; }
+.shared-users { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 16px 0; font-size: 13px; }
+.shared-user { padding: 1px 8px; border: 1px solid var(--line); border-radius: 999px; text-decoration: none; }
+.static-list .remove-mark { display: none; margin-left: 6px; }
+.static-list tr:has(input[name=metric]:not(:checked)) .remove-mark { display: inline-block; }
+.static-list tr:has(input[name=metric]:not(:checked)) td:not(.select-column) { opacity: .55; }
+.static-list tr:has(input[name=metric]:not(:checked)) .metric-name { text-decoration: line-through; }
+
+/* source page: its metrics by history, each a way into the catalog */
+.declared-strip { padding: 14px 16px; margin-bottom: 16px; }
+.declared-head .section-title { margin: 0; }
+.declared-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 10px; }
+.declared-counts { display: flex; flex-wrap: wrap; gap: 8px; }
+.declared-count { display: flex; flex-direction: column; min-width: 112px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); text-decoration: none; }
+.declared-count:hover { border-color: var(--accent); color: var(--accent); }
+.declared-number { font-size: 22px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.declared-label { font-size: 13px; color: var(--bs-secondary-color); }
+.declared-all { border-color: var(--accent); }
+.declared-all .declared-number { color: var(--accent); }
+.declared-undecided:not(.declared-none) { border-color: var(--warn); }
+.declared-none { opacity: .6; }
+.declared-hint { margin-top: 10px; font-size: 13px; }
+
 /* selection review: names and clients stay readable, the table scrolls */
 .selection-table th:nth-child(2) { min-width: 18rem; }
 .selection-table td:nth-child(3), .selection-table td:nth-child(7), .selection-table td:nth-child(6) { white-space: nowrap; }
