@@ -8,6 +8,7 @@
     const rows = input.dataset.filterRows ? container.querySelectorAll('tr') : container.querySelectorAll('a, [data-filter-item]');
     const hideStored = document.querySelector('[data-hide-stored]')?.checked;
     rows.forEach(row => {
+      if (row.classList.contains('add-row')) return; // always there to add to
       const text = row.textContent.toLowerCase() + ' ' + [...row.querySelectorAll('input')].map(i => i.value.toLowerCase()).join(' ');
       row.hidden = !words.every(w => text.includes(w)) || (hideStored && row.classList.contains('row-stored'));
     });
@@ -41,19 +42,6 @@
     const boxes = [...table.querySelectorAll('tbody input[name=metric]')];
     label.textContent = boxes.filter(b => b.checked).length + ' of ' + boxes.length + ' ' + (label.dataset.verb || 'active');
   };
-  // "Add object…" in a metrics table: the adding happens in the item
-  // settings below, so open them there and put the cursor in the field.
-  document.addEventListener('click', event => {
-    const button = event.target.closest?.('[data-open-settings]');
-    if (!button) return;
-    const field = document.querySelector(button.dataset.openSettings);
-    const details = field?.closest('details');
-    if (!field || !details) return;
-    details.open = true;
-    field.scrollIntoView({block: 'center', behavior: 'smooth'});
-    field.focus({preventScroll: true});
-  });
-
   document.addEventListener('change', event => {
     const box = event.target;
     if (box.matches?.('[data-check-all]')) {

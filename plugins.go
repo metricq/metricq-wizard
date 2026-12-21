@@ -74,13 +74,15 @@ type pluginMetricList struct {
 	// Add, if set, offers a field "add_metrics" for new metric names, with
 	// this text as its help.
 	Add string
-	// UsedBy lists the items a shared list (an SNMP object collection)
-	// changes for; SharedName names the list.
+	// SharedName names a list that is an item of its own and shared by
+	// others (an SNMP object collection): the pane offers Rename… and
+	// Remove…, and UsedBy lists the items it changes for.
 	SharedName string
 	UsedBy     []pluginItemRef
-	// AddField is the item settings field that adds an entry (e.g. "oid"):
-	// the pane offers a button that opens the settings there.
-	AddField, AddLabel string
+	// AddRow, if set, ends the table with an empty row for a new entry: its
+	// key (field "new.key", this text as placeholder) and the editable
+	// columns (fields "new.<column>").
+	AddRow string
 }
 
 // pluginItemRef names an item of the same client.

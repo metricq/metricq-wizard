@@ -445,6 +445,15 @@ dialog.dlg { border: 0; border-radius: 8px; box-shadow: 0 16px 48px rgba(15, 30,
 #plugin-metrics td:nth-child(2) { min-width: 14rem; }
 .shared-users { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 16px 0; font-size: 13px; }
 .shared-user { padding: 1px 8px; border: 1px solid var(--line); border-radius: 999px; text-decoration: none; }
+.shared-actions { display: inline-flex; align-items: center; gap: 12px; margin-left: auto; }
+.rename-shared summary { color: var(--accent); cursor: pointer; list-style: none; }
+.rename-shared summary::-webkit-details-marker { display: none; }
+.rename-shared[open] summary { display: none; }
+.rename-shared-form { display: inline-flex; gap: 6px; }
+.rename-shared-form input { width: 14rem; }
+.add-row td { background: var(--page); }
+.add-mark { display: inline-flex; color: var(--ink-3); }
+.add-mark .btn-icon { margin: 0; }
 .static-list .remove-mark { display: none; margin-left: 6px; }
 .static-list tr:has(input[name=metric]:not(:checked)) .remove-mark { display: inline-block; }
 .static-list tr:has(input[name=metric]:not(:checked)) td:not(.select-column) { opacity: .55; }

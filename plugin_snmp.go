@@ -185,24 +185,6 @@ func snmpHostFields(host map[string]any) []fieldSpec {
 	}
 }
 
-// snmpObjectFields is the form part that adds an object to a collection.
-func snmpObjectFields() []fieldSpec {
-	return []fieldSpec{
-		{Key: "oid", Label: "New object: OID", Help: "numeric, e.g. .1.3.6.1.4.1.318.1.1.12.1.16.0; leave empty to add nothing", Type: "text"},
-		{Key: "suffix", Label: "Name suffix", Type: "text"},
-		{Key: "short_description", Label: "Short description", Type: "text"},
-		{Key: "multiplier", Label: "Multiplier", Help: "empty: 1", Type: "text"},
-		{Key: "obj_interval", Label: "Interval [s]", Help: "empty: the host's interval", Type: "text"},
-	}
-}
-
-func snmpCollectionFields(cfg map[string]any, name string) []fieldSpec {
-	return append([]fieldSpec{
-		{Type: "note", Value: fmt.Sprintf("Collection %s is %s. Renaming it updates the hosts and the default collections.", name, snmpUsersText(cfg, name))},
-		{Key: "name", Label: "Name", Type: "text", Value: name, Required: true},
-	}, snmpObjectFields()...)
-}
-
 func (snmpPlugin) ItemFields(cfg map[string]any, id string) ([]fieldSpec, error) {
 	if id == "" {
 		fields := []fieldSpec{
@@ -217,11 +199,10 @@ func (snmpPlugin) ItemFields(cfg map[string]any, id string) ([]fieldSpec, error)
 		return append(fields, host...), nil
 	}
 	if strings.HasPrefix(id, snmpCollectionItem) {
-		name, _, err := snmpCollection(cfg, id)
-		if err != nil {
-			return nil, err
-		}
-		return snmpCollectionFields(cfg, name), nil
+		// everything happens in its table: objects, the add row, Rename… and
+		// Remove…; there are no settings of its own
+		_, _, err := snmpCollection(cfg, id)
+		return nil, err
 	}
 	host, err := snmpHost(cfg, id)
 	if err != nil {
@@ -275,8 +256,8 @@ func (p snmpPlugin) SaveItem(cfg map[string]any, id string, values url.Values) (
 	return id, true, applyFields(host, snmpHostFields(host), values)
 }
 
-// saveCollection renames a collection (and every reference to it) and adds
-// an object if an OID is given.
+// saveCollection renames a collection and every reference to it; objects
+// are added and edited in its table (saveObjects).
 func (snmpPlugin) saveCollection(cfg map[string]any, id string, values url.Values) (string, bool, error) {
 	name, objects, err := snmpCollection(cfg, id)
 	if err != nil {
@@ -314,29 +295,40 @@ func (snmpPlugin) saveCollection(cfg map[string]any, id string, values url.Value
 			}
 		}
 	}
-	if oid := strings.TrimSpace(values.Get("oid")); oid != "" {
-		if !snmpOIDPattern.MatchString(oid) {
-			return "", false, fmt.Errorf("%q is not a numeric OID", oid)
-		}
-		if !strings.HasPrefix(oid, ".") {
-			oid = "." + oid // the source matches answers as ".<OID>"
-		}
-		if _, exists := objects[oid]; exists {
-			return "", false, fmt.Errorf("the collection already reads %s", oid)
-		}
-		object := map[string]any{"suffix": strings.TrimSpace(values.Get("suffix")), "short_description": strings.TrimSpace(values.Get("short_description"))}
-		if err := snmpSetNumber(object, "multiplier", values.Get("multiplier")); err != nil {
-			return "", false, err
-		}
-		if err := snmpSetNumber(object, "interval", values.Get("obj_interval")); err != nil {
-			return "", false, err
-		}
-		objects[oid] = object
-		if err := checkSNMPObjects(objects); err != nil {
-			return "", false, err
+	return snmpCollectionItem + newName, true, nil
+}
+
+// snmpAddObject adds the object of the add row (OID in "new.key", columns in
+// "new.<column>") to a collection; nothing if the OID is empty.
+func snmpAddObject(cfg map[string]any, objects map[string]any, values url.Values) error {
+	field := func(key string) string { return strings.TrimSpace(values.Get("new." + key)) }
+	oid := field("key")
+	if oid == "" {
+		return nil
+	}
+	if !snmpOIDPattern.MatchString(oid) {
+		return fmt.Errorf("%q is not a numeric OID", oid)
+	}
+	if !strings.HasPrefix(oid, ".") {
+		oid = "." + oid // the source matches answers as ".<OID>"
+	}
+	if _, exists := objects[oid]; exists {
+		return fmt.Errorf("the collection already reads %s", oid)
+	}
+	object := map[string]any{}
+	for _, c := range snmpObjectColumns(cfg) {
+		text := field(c.Key)
+		switch {
+		case c.Key == "multiplier" || c.Key == "interval":
+			if err := snmpSetNumber(object, c.Key, text); err != nil {
+				return fmt.Errorf("new object: %v", err)
+			}
+		case text != "" || c.Key == "suffix" || c.Key == "short_description":
+			object[c.Key] = text
 		}
 	}
-	return snmpCollectionItem + newName, true, nil
+	objects[oid] = object
+	return nil
 }
 
 func snmpSetNumber(object map[string]any, key, text string) error {
@@ -469,7 +461,7 @@ func (snmpPlugin) collectionObjects(cfg map[string]any, id string) (pluginMetric
 	}
 	columns := snmpObjectColumns(cfg)
 	list := pluginMetricList{Columns: append([]pluginColumn{{Key: "absolute", Label: "abs"}}, columns...),
-		Static: true, Verb: "kept", SharedName: name, UsedBy: snmpUserHosts(cfg, name), AddField: "oid", AddLabel: "Add object…"}
+		Static: true, Verb: "kept", SharedName: name, UsedBy: snmpUserHosts(cfg, name), AddRow: "OID of a new object"}
 	for _, oid := range sortedKeys(objects) {
 		object, _ := objects[oid].(map[string]any)
 		values := map[string]string{}
@@ -544,6 +536,9 @@ func (snmpPlugin) saveObjects(cfg map[string]any, id string, active []string, va
 				}
 			}
 		}
+	}
+	if err := snmpAddObject(cfg, objects, values); err != nil {
+		return err
 	}
 	return checkSNMPObjects(objects)
 }

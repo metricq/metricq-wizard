@@ -41,7 +41,7 @@ func TestUITemplatesRender(t *testing.T) {
 		{"source_workbench", sourceWorkbench{Token: "source-y", Plugin: "generic", ItemNoun: "entry", Generic: true, Config: map[string]any{}}},
 		{"source_workbench", sourceWorkbench{Token: "sink-nsca-x", Plugin: "NSCA", ItemNoun: "check", Sink: true, Items: []pluginItem{{ID: "pue", Name: "pue", Metrics: 1}}, Global: []fieldSpec{{Key: "ignored_metrics", Label: "Ignored", Type: "lines", Value: "a.*"}}, Config: map[string]any{}}},
 		{"source_metrics_pane", sourceMetricsPane{Token: "sink-nsca-x", ID: "pue", Total: 1, Active: 1, Undeclared: 1, List: pluginMetricList{Static: true, Verb: "monitored", Add: "Add metrics", Metrics: []pluginMetric{{ID: "a.b", Name: "a.b", Active: true}}}}},
-		{"source_metrics_pane", sourceMetricsPane{Token: "source-snmp", ID: "collection/c", Total: 1, Active: 1, List: pluginMetricList{Static: true, Verb: "kept", SharedName: "c", UsedBy: []pluginItemRef{{ID: "10.0.0.1", Name: "rack1"}}, AddField: "oid", AddLabel: "Add object…", Metrics: []pluginMetric{{ID: ".1.3.6", Active: true}}}}},
+		{"source_metrics_pane", sourceMetricsPane{Token: "source-snmp", ID: "collection/c", Total: 1, Active: 1, List: pluginMetricList{Static: true, Verb: "kept", SharedName: "c", UsedBy: []pluginItemRef{{ID: "10.0.0.1", Name: "rack1"}}, AddRow: "OID of a new object", Columns: []pluginColumn{{Key: "suffix", Label: "Suffix", Editable: true, Type: "text"}}, Metrics: []pluginMetric{{ID: ".1.3.6", Active: true}}}}},
 		{"source_item_pane", sourceItemPane{Token: "source-x", ID: "a/0", ItemNoun: "entry", SupportsMetrics: true, Fields: []fieldSpec{{Key: "n", Label: "N", Type: "number", Required: true}, {Key: "s", Label: "S", Type: "select", Options: []string{"a", "b"}, Value: "b"}, {Key: "j", Label: "J", Type: "json", Value: "{}"}, {Key: "b", Label: "B", Type: "bool", Value: "true"}, {Key: "p", Label: "P", Type: "password"}, {Key: "l", Label: "L", Type: "label", Value: "x"}, {Type: "note", Value: "hint"}}}},
 		{"source_item_pane", sourceItemPane{Token: "source-x", New: true, ItemNoun: "device", Advertised: []pluginItem{{ID: "10.0.0.2", Name: "new"}}}},
 		{"source_item_pane", sourceItemPane{Error: "broken"}},
@@ -108,7 +108,7 @@ func TestUITemplatesRender(t *testing.T) {
 			}
 			if pane, ok := test.data.(sourceMetricsPane); ok && pane.List.SharedName != "" {
 				body := w.Body.String()
-				for _, want := range []string{"Queried by", ">rack1<", "removed on save", `data-open-settings="#f-oid"`, "1 of 1 kept"} {
+				for _, want := range []string{"Queried by", ">rack1<", "removed on save", `name="new.key"`, `name="new.suffix"`, `form="rename-shared"`, `id="rename-shared"`, "Objects of c", "1 of 1 kept"} {
 					if !strings.Contains(body, want) {
 						t.Errorf("shared object list lacks %q", want)
 					}

@@ -68,15 +68,20 @@ func TestSNMPCollectionsAsItems(t *testing.T) {
 	if err != nil || id != "collection/ups" {
 		t.Fatalf("new collection = %q, %v", id, err)
 	}
-	add := url.Values{"name": {"ups"}, "oid": {"1.3.6.1.4.1.1"}, "suffix": {"load"}, "short_description": {"load"}, "multiplier": {"0.1"}}
-	if _, _, err := p.SaveItem(cfg, id, add); err != nil {
+	// objects are added in the table's add row
+	add := url.Values{"new.key": {"1.3.6.1.4.1.1"}, "new.suffix": {"load"}, "new.short_description": {"load"}, "new.multiplier": {"0.1"}}
+	if err := p.SaveMetrics(cfg, id, nil, add); err != nil {
 		t.Fatal(err)
 	}
 	if got, _ := json.Marshal(mapAt(cfg, "snmp_object_collections")["ups"]); string(got) != `{".1.3.6.1.4.1.1":{"multiplier":0.1,"short_description":"load","suffix":"load"}}` {
 		t.Fatalf("ups = %s", got)
 	}
-	if _, _, err := p.SaveItem(cfg, id, url.Values{"name": {"ups"}, "oid": {".1.3.6.1.4.1.2"}, "suffix": {"load"}, "short_description": {"x"}}); err == nil {
+	again := url.Values{"new.key": {".1.3.6.1.4.1.2"}, "new.suffix": {"load"}, "new.short_description": {"x"}}
+	if err := p.SaveMetrics(cfg, id, []string{".1.3.6.1.4.1.1"}, again); err == nil {
 		t.Fatal("a second object with the same suffix must be refused")
+	}
+	if fields, err := p.ItemFields(cfg, id); err != nil || len(fields) != 0 {
+		t.Fatalf("a collection has no settings of its own: %+v, %v", fields, err)
 	}
 
 	// objects are rows with editable fields, unit from the additional attributes
